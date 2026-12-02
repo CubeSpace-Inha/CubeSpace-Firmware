@@ -1,0 +1,10 @@
+# CUBE SPACE: 패드가 큐브 6개 + 스캔 1을 동시에(docs/02-펌웨어/01-구조-빌드.md 1.1절)
+# 설치본 기본값은 연결 3·활동 6·재시도 켬·IRAM 꺼짐이라, 6개를 받으려면 이 네 값으로 라이브러리를 다시 빌드해야 한다.
+# NimBLE 동시 연결 수: 큐브 6개 전부를 한 패드가 중앙(central)으로 붙든다.
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6
+# 컨트롤러 BLE 동시 활동 수: 연결 6 + 스캔 1.
+CONFIG_BT_CTRL_BLE_MAX_ACT=7
+# 연결 재시도 끔: 재시도 시점은 펌웨어가 직접 정하므로 NimBLE의 자동 재시도(기본 켜짐)를 끈다.
+CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT=n
+# gptimer 제어 함수를 IRAM에 둔다(기본 꺼짐): 플래시 접근 중에도 타이머를 다룰 수 있다.
+CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM=y

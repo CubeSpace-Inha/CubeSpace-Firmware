@@ -1,0 +1,137 @@
+#pragma once
+// 패드 <-> PC 시리얼 줄 해석과 패드 그림 색 규칙(스펙 7.3·7.4절). 순수 함수, Arduino 헤더 없음
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+#include "cube_pad_protocol.h"
+
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING };
+
+constexpr size_t PL_CELLS = 384;  // 24 x 16
+
+struct PadCmd {
+  PadCmdKind kind;
+  uint8_t slot;  // 1~6
+  uint16_t ms;   // ident
+  bool on;       // error
+  CpLed led;
+  char cells[PL_CELLS];
+};
+
+// 한 줄(끝 개행은 있어도 없어도 된다)을 읽는다. 모양이 틀리면 false
+static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
+  while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
+  if (n == 0) return false;
+  out->kind = PC_NONE;
+  if (line[0] == 'W') {
+    if (n != 1 + PL_CELLS) return false;
+    for (size_t i = 0; i < PL_CELLS; i++) {
+      char ch = line[1 + i];
+      bool ok = ch == '.' || ch == 'r' || ch == 'w' || (ch >= '1' && ch <= '6') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+      if (!ok) return false;
+      out->cells[i] = ch;
+    }
+    out->kind = PC_FRAME;
+    return true;
+  }
+  // 쉼표로 나눈다(조각 최대 5개, 길이 제한)
+  char buf[48];
+  if (n >= sizeof buf) return false;
+  memcpy(buf, line, n);
+  buf[n] = 0;
+  const char* f[5];
+  size_t nf = 0;
+  f[nf++] = buf;
+  for (size_t i = 0; i < n; i++)
+    if (buf[i] == ',') {
+      if (nf == 5) return false;
+      buf[i] = 0;
+      f[nf++] = buf + i + 1;
+    }
+  // 부호 없는 십진수(최대 maxv)
+  auto num = [](const char* s, unsigned maxv, unsigned* v) {
+    if (!*s) return false;
+    unsigned x = 0;
+    for (; *s; s++) {
+      if (*s < '0' || *s > '9') return false;
+      x = x * 10 + (unsigned)(*s - '0');
+      if (x > maxv) return false;
+    }
+    *v = x;
+    return true;
+  };
+  auto hex = [](char ch) -> int {
+    if (ch >= '0' && ch <= '9') return ch - '0';
+    if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+    if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+    return -1;
+  };
+  unsigned s = 0, v = 0;
+  if (!strcmp(f[0], "hello")) {
+    if (nf != 1) return false;
+    out->kind = PC_HELLO;
+    return true;
+  }
+  if (!strcmp(f[0], "ping")) {  // 앱이 살아 있다는 신호(pad_out.h PcWatch)
+    if (nf != 1) return false;
+    out->kind = PC_PING;
+    return true;
+  }
+  if (nf < 2 || !num(f[1], 6, &s) || s < 1) return false;
+  out->slot = (uint8_t)s;
+  if (!strcmp(f[0], "ack") || !strcmp(f[0], "unlink")) {
+    if (nf != 2) return false;
+    out->kind = f[0][0] == 'a' ? PC_ACK : PC_UNLINK;
+    return true;
+  }
+  if (!strcmp(f[0], "ident")) {
+    if (nf != 3 || !num(f[2], 65535, &v)) return false;
+    out->kind = PC_IDENT;
+    out->ms = (uint16_t)v;
+    return true;
+  }
+  if (!strcmp(f[0], "error")) {
+    if (nf != 3 || !num(f[2], 1, &v)) return false;
+    out->kind = PC_ERROR;
+    out->on = v == 1;
+    return true;
+  }
+  if (!strcmp(f[0], "led")) {
+    if (nf != 5 || strlen(f[2]) != 6 || strlen(f[4]) != 16 || !num(f[3], 1, &v)) return false;
+    uint8_t rgb[3], rows[8];
+    for (int i = 0; i < 6; i++) {
+      int h = hex(f[2][i]);
+      if (h < 0) return false;
+      if (i % 2 == 0) rgb[i / 2] = (uint8_t)(h << 4); else rgb[i / 2] |= (uint8_t)h;
+    }
+    for (int i = 0; i < 16; i++) {
+      int h = hex(f[4][i]);
+      if (h < 0) return false;
+      if (i % 2 == 0) rows[i / 2] = (uint8_t)(h << 4); else rows[i / 2] |= (uint8_t)h;
+    }
+    out->led.r = rgb[0]; out->led.g = rgb[1]; out->led.b = rgb[2];
+    out->led.blink = v == 1;
+    memcpy(out->led.rows, rows, 8);
+    out->kind = PC_LED;
+    return true;
+  }
+  return false;
+}
+
+// 패드 그림 한 칸의 색. ms는 깜빡임 기준 시각, level은 밝기(255 = 전체)
+// 글자 1~6 = 앱의 큐브 슬롯 1~6 색(pad-sim COLORS), a~f 느린(1000 ms)·A~F 빠른(250 ms) 깜빡, r 빨강 500 ms, w 흰색 느린 깜빡
+static inline void pl_cell_color(char code, uint32_t ms, uint8_t level, uint8_t rgb[3]) {
+  static const uint8_t PAL[6][3] = {{0x7c, 0x5c, 0xff}, {0x12, 0xb5, 0xd6}, {0xf0, 0x45, 0x7a},
+                                    {0xff, 0x8a, 0x1f}, {0x22, 0xc5, 0x5e}, {0xea, 0xb3, 0x08}};
+  rgb[0] = rgb[1] = rgb[2] = 0;
+  uint8_t base[3];
+  uint32_t period = 0;  // 0이면 계속 켜 둔다
+  if (code >= '1' && code <= '6') memcpy(base, PAL[code - '1'], 3);
+  else if (code >= 'a' && code <= 'f') { memcpy(base, PAL[code - 'a'], 3); period = 1000; }
+  else if (code >= 'A' && code <= 'F') { memcpy(base, PAL[code - 'A'], 3); period = 250; }
+  else if (code == 'r') { base[0] = 255; base[1] = base[2] = 0; period = 500; }
+  else if (code == 'w') { base[0] = base[1] = base[2] = 255; period = 1000; }
+  else return;
+  if (period && (ms % period) >= period / 2) return;  // 주기의 앞 절반만 켬
+  for (int i = 0; i < 3; i++) rgb[i] = (uint8_t)((base[i] * (uint32_t)level) / 255);
+}

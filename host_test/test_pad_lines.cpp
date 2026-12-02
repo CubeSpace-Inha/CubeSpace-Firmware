@@ -1,0 +1,82 @@
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include "pad_lines.h"
+
+static bool P(const std::string& s, PadCmd* c) { return pl_parse(s.c_str(), s.size(), c); }
+static int sum(const uint8_t* v) { return v[0] + v[1] + v[2]; }
+
+int main() {
+  PadCmd c;
+  assert(pl_parse("ack,3", 5, &c) && c.kind == PC_ACK && c.slot == 3);
+  assert(pl_parse("ident,2,200", 11, &c) && c.kind == PC_IDENT && c.slot == 2 && c.ms == 200);
+  assert(pl_parse("led,1,FFDC00,1,183C7EFFFF7E3C18", 31, &c) && c.kind == PC_LED && c.led.g == 0xDC && c.led.blink && c.led.rows[3] == 0xFF);
+  std::string w = "W" + std::string(384, '.'); w[1] = 'a';
+  assert(pl_parse(w.c_str(), w.size(), &c) && c.kind == PC_FRAME && c.cells[0] == 'a' && c.cells[1] == '.');
+  assert(!pl_parse("W...", 4, &c));      // 길이 틀림
+  assert(!pl_parse("ack,7", 5, &c));     // 슬롯 1~6
+  assert(!pl_parse("ack,0", 5, &c));
+
+  // 앱 pad-usb lines.ts의 out.* 가 만드는 줄 그대로(끝 개행 포함)
+  assert(P("hello\n", &c) && c.kind == PC_HELLO);
+  assert(P("ping\n", &c) && c.kind == PC_PING);  // 앱이 살아 있다는 신호(1 s마다)
+  assert(!P("ping,1\n", &c));
+  assert(P("ack,6\n", &c) && c.kind == PC_ACK && c.slot == 6);
+  assert(P("unlink,4\n", &c) && c.kind == PC_UNLINK && c.slot == 4);
+  assert(P("ident,1,200\r\n", &c) && c.kind == PC_IDENT && c.ms == 200);
+  assert(P("led,2,0A0B0C,0,0001020304050607\n", &c) && c.kind == PC_LED && c.slot == 2 && c.led.r == 0x0A && c.led.b == 0x0C && !c.led.blink && c.led.rows[7] == 0x07);
+  assert(P("error,5,1\n", &c) && c.kind == PC_ERROR && c.slot == 5 && c.on);
+  assert(P("error,5,0\n", &c) && c.kind == PC_ERROR && !c.on);
+  std::string wl = w + "\n";
+  assert(P(wl, &c) && c.kind == PC_FRAME);
+  std::string all = "W";
+  for (int i = 0; i < 384; i++) all += "1a2b3c4d5e6fA.BrCwDEF"[i % 21];
+  assert(P(all, &c) && c.cells[383] == all[384]);
+  assert(!P("W" + std::string(383, '.') + "x", &c));   // 모르는 글자
+  assert(!P("error,5,2", &c) && !P("error,0,1", &c));
+  assert(!P("led,1,FFDC0,1,183C7EFFFF7E3C18", &c));     // 색 6자리
+  assert(!P("led,1,FFDC00,1,183C7EFFFF7E3C1", &c));     // 도안 16자리
+  assert(!P("led,1,FFDC00,2,183C7EFFFF7E3C18", &c));
+  assert(!P("ident,1,x", &c) && !P("ident,1,70000", &c));
+  assert(!P("ack,3,4", &c) && !P("hello,1", &c) && !P("", &c) && !P("#boot", &c) && !P("zzz", &c));
+
+  uint8_t rgb[3];
+  pl_cell_color('a', 0, 12, rgb); assert(sum(rgb) > 0);
+  pl_cell_color('a', 600, 12, rgb); assert(sum(rgb) == 0);   // 느린 깜빡 꺼진 반
+  pl_cell_color('.', 0, 12, rgb); assert(sum(rgb) == 0);
+  pl_cell_color('?', 0, 12, rgb); assert(sum(rgb) == 0);
+
+  // 켜 둔 색: 앱 큐브 색 표(슬롯 1~6), 밝기 level = 255 기준 비율
+  pl_cell_color('1', 5000, 255, rgb); assert(rgb[0] == 0x7c && rgb[1] == 0x5c && rgb[2] == 0xff);
+  pl_cell_color('2', 5000, 255, rgb); assert(rgb[0] == 0x12 && rgb[1] == 0xb5 && rgb[2] == 0xd6);
+  pl_cell_color('6', 5000, 255, rgb); assert(rgb[0] == 0xea && rgb[1] == 0xb3 && rgb[2] == 0x08);
+  pl_cell_color('2', 5000, 0, rgb); assert(sum(rgb) == 0);
+  uint8_t half[3]; pl_cell_color('4', 0, 128, half);
+  assert(half[0] == (0xff * 128) / 255 && half[1] == (0x8a * 128) / 255 && half[2] == (0x1f * 128) / 255);
+
+  // 느린 깜빡: 주기 1000 ms, 앞 절반 켬
+  uint8_t on[3];
+  pl_cell_color('c', 0, 255, on); assert(on[0] == 0xf0 && on[1] == 0x45 && on[2] == 0x7a);
+  pl_cell_color('c', 499, 255, rgb); assert(sum(rgb) > 0);
+  pl_cell_color('c', 500, 255, rgb); assert(sum(rgb) == 0);
+  pl_cell_color('c', 999, 255, rgb); assert(sum(rgb) == 0);
+  pl_cell_color('c', 1000, 255, rgb); assert(sum(rgb) > 0);
+  // 빠른 깜빡: 250 ms
+  pl_cell_color('C', 0, 255, rgb); assert(rgb[0] == on[0] && rgb[1] == on[1] && rgb[2] == on[2]);
+  pl_cell_color('C', 124, 255, rgb); assert(sum(rgb) > 0);
+  pl_cell_color('C', 125, 255, rgb); assert(sum(rgb) == 0);
+  pl_cell_color('C', 250, 255, rgb); assert(sum(rgb) > 0);
+  // 빨강 점멸 500 ms, 흰색 느린 깜빡
+  pl_cell_color('r', 0, 255, rgb); assert(rgb[0] == 255 && rgb[1] == 0 && rgb[2] == 0);
+  pl_cell_color('r', 250, 255, rgb); assert(sum(rgb) == 0);
+  pl_cell_color('r', 500, 255, rgb); assert(rgb[0] == 255);
+  pl_cell_color('w', 0, 255, rgb); assert(rgb[0] == 255 && rgb[1] == 255 && rgb[2] == 255);
+  pl_cell_color('w', 500, 255, rgb); assert(sum(rgb) == 0);
+  // 마지막 칸 글자 F: 슬롯 6
+  pl_cell_color('f', 0, 255, rgb); assert(rgb[0] == 0xea);
+  pl_cell_color('F', 0, 255, rgb); assert(rgb[0] == 0xea);
+
+  std::puts("test_pad_lines ok");
+  return 0;
+}

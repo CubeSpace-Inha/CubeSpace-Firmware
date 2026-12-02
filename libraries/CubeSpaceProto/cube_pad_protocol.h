@@ -1,0 +1,103 @@
+#pragma once
+// 큐브 <-> 패드 BLE 프로토콜
+// 이 파일이 원본이다. 고치면 큐브(esp32s3-matrix/final_final_gyro_fixed)와 패드(esp32s3-zero/pad_test) 폴더에 같은 파일을 복사한다
+// 설계 문서: Obsidian 09_장치_동작_기능/큐브-패드_연결_설계.md
+#include <stdint.h>
+
+// 큐브가 GATT 서버(주변기기), 패드가 클라이언트(중앙)다. 패드가 서비스 UUID로 큐브를 찾아 최대 4개까지 연결한다
+#define CP_SERVICE_UUID "5c1b0000-7a2e-4f1c-9d3b-2f6a8e4b1c00"
+#define CP_RX_UUID "5c1b0001-7a2e-4f1c-9d3b-2f6a8e4b1c00"  // 패드 -> 큐브 (write)
+#define CP_TX_UUID "5c1b0002-7a2e-4f1c-9d3b-2f6a8e4b1c00"  // 큐브 -> 패드 (notify)
+
+// 패드 -> 큐브. 첫 바이트가 종류다
+enum : uint8_t {
+  CMD_ASSIGN = 0x01,  // [01][slot]        슬롯(1~4) 배정. 큐브가 이미 놓여 있으면 PLACED를 다시 보내고, 책상 5 s로 끈 적외선을 다시 켠다
+  CMD_ACK = 0x02,     // [02][slot][cell]  패드가 이 큐브를 인식함 -> 큐브가 연결 상태가 됨
+  CMD_APP = 0x03,     // [03][이름...]     app 이름(18자 이하). 이름이 없으면 null
+  CMD_ICON = 0x04,    // [04][idx][최대 16바이트]  8x8 아이콘 조각. 전체 193바이트(RGB 192 + CRC-8 1)
+  CMD_TASK = 0x05,    // [05][state]       0 없음, 1 진행, 2 완료, 3 실패
+  CMD_UNLINK = 0x06,  // [06]              연결 해제. 큐브는 인식 없음으로 돌아가 5 s 뒤 적외선을 끄고 120 s 가만하면 잔다
+  CMD_ERROR = 0x07,   // [07][on]          큰 에러 표시(테두리 빨강 깜빡임). on 1 켬, 0 끔
+  CMD_IDENT = 0x08,   // [08][t]           식별: 불빛을 t x 10 ms 동안 끈다(최대 2550 ms)
+  CMD_LED = 0x09,     // [09][R][G][B][깜빡임][도안 8바이트]  13바이트. 도안은 한 줄 8비트 8줄
+                      // 깜빡임이 켜진 도안은 찾기: 어느 상태든(안 묶임 · 패드 밖) 5 s 또는 깜빡임 없는 CMD_LED까지 그린다
+};
+
+// 큐브 -> 패드. [종류][seq][slot]. seq는 보낼 때마다 1씩 커진다
+enum : uint8_t {
+  EV_PLACED = 0x81,   // S1 눌림(패드에 놓임)
+  EV_REMOVED = 0x82,  // S1 떼어짐
+  EV_TAP1 = 0x83,     // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정). 12/01 조작표로 되살림
+  EV_TAP2 = 0x84,
+  EV_TURN_R = 0x85,   // 쓰지 않음(2026-12-01): 돌림은 모두 EV_DIAL로 보낸다. 번호는 다시 쓰지 않게 남겨 둔다
+  EV_TURN_L = 0x86,   // 쓰지 않음(위와 같다)
+  EV_BATT = 0x87,     // [87][seq][slot][mV 상위][mV 하위][퍼센트][상태 0 배터리/1 도크/2 USB]  7바이트. 1분마다, 10% 미만이면 10초마다
+  EV_DIAL = 0x88,     // [88][seq][slot][단계]  4바이트. 놓은 방향에서 돌려 둔 정도(셔틀 다이얼). 단계가 바뀔 때 보내고,
+                      // 0이 아닌 동안 1 s마다 같은 단계를 다시, 0으로 오면 300 ms 뒤 0을 한 번 더(PC는 되풀이를 무시). 뗄 때는 REMOVED 다음에 0
+                      // 앱 · AI 프리셋 · effort 넘기기와 Yes/No 고르기에 모두 쓴다. 무엇을 할지는 PC가 모드를 보고 정한다
+  EV_TAP3 = 0x89,     // 세 번 두드림. AI 모드에서 effort 조절 모드로 들어간다(모드는 PC가 정한다)
+                      // 단계(int8): -2 왼쪽 많이 · -1 왼쪽 조금 · 0 제자리 · +1 오른쪽 조금 · +2 오른쪽 많이
+  EV_DOCK = 0x8A,     // [8A][seq][slot]  도크에 올라감
+  EV_LOWBATT = 0x8B,  // [8B][seq][slot]  배터리 부족으로 곧 꺼짐
+  EV_ACCEL = 0x8C,    // [8C][seq][slot][ax i16][ay i16]  mg, 리틀 엔디언, 큐브 기준 수평. 패드 위에서 움직이는 동안만
+                      // 중력(느린 저역 통과 값)을 뺀 값이라 기울기는 빠지고 움직임만 남는다(고역 통과에 가까움)
+  EV_SLEEP = 0x8D,    // [8D][seq][slot]  유휴로 잠듦
+};
+
+constexpr uint8_t BATT_STATE_BATT = 0, BATT_STATE_DOCK = 1, BATT_STATE_USB = 2;
+
+constexpr uint8_t ICON_CHUNK = 16;    // 조각 하나의 데이터 크기
+constexpr uint8_t ICON_BYTES = 193;   // RGB 192 + CRC-8 1
+constexpr uint8_t ICON_CHUNKS = 13;   // ceil(193 / 16)
+
+// 패킷을 바이트로 만들고 읽는 순수 함수(Arduino 헤더 없음, 호스트 시험용). 반환값은 바이트 수다
+struct CpLed { uint8_t r, g, b; bool blink; uint8_t rows[8]; };
+
+static inline uint8_t cp_led(uint8_t* out, uint8_t r, uint8_t g, uint8_t b, bool blink, const uint8_t rows[8]) {
+  out[0] = CMD_LED; out[1] = r; out[2] = g; out[3] = b; out[4] = blink ? 1 : 0;
+  for (uint8_t i = 0; i < 8; i++) out[5 + i] = rows[i];
+  return 13;
+}
+
+static inline bool cp_parse_led(const uint8_t* p, uint8_t n, CpLed* out) {
+  if (n < 13 || p[0] != CMD_LED) return false;
+  out->r = p[1]; out->g = p[2]; out->b = p[3]; out->blink = p[4] != 0;
+  for (uint8_t i = 0; i < 8; i++) out->rows[i] = p[5 + i];
+  return true;
+}
+
+static inline uint8_t cp_ident(uint8_t* out, uint16_t ms) {
+  uint16_t t = ms / 10;
+  out[0] = CMD_IDENT; out[1] = t > 255 ? 255 : (uint8_t)t;  // 1바이트에 맞춰 2550 ms에서 자른다
+  return 2;
+}
+
+static inline uint8_t cp_event(uint8_t* out, uint8_t type, uint8_t seq, uint8_t slot) {
+  out[0] = type; out[1] = seq; out[2] = slot;
+  return 3;
+}
+
+// mV는 빅 엔디언: 받은 큐브 코드(sendBatt)와 같게 맞춘다
+static inline uint8_t cp_batt(uint8_t* out, uint8_t seq, uint8_t slot, uint16_t mv, uint8_t pct, uint8_t state) {
+  out[0] = EV_BATT; out[1] = seq; out[2] = slot;
+  out[3] = (uint8_t)(mv >> 8); out[4] = (uint8_t)(mv & 0xFF); out[5] = pct; out[6] = state;
+  return 7;
+}
+
+static inline uint8_t cp_dial(uint8_t* out, uint8_t seq, uint8_t slot, int8_t level) {
+  out[0] = EV_DIAL; out[1] = seq; out[2] = slot; out[3] = (uint8_t)level;
+  return 4;
+}
+
+static inline uint8_t cp_error(uint8_t* out, bool on) {
+  out[0] = CMD_ERROR; out[1] = on ? 1 : 0;
+  return 2;
+}
+
+// 가속도는 리틀 엔디언(mg). 배터리 mV(빅 엔디언)와 다르니 섞지 않는다
+static inline uint8_t cp_accel(uint8_t* out, uint8_t seq, uint8_t slot, int16_t ax, int16_t ay) {
+  out[0] = EV_ACCEL; out[1] = seq; out[2] = slot;
+  out[3] = (uint8_t)(ax & 0xFF); out[4] = (uint8_t)((uint16_t)ax >> 8);
+  out[5] = (uint8_t)(ay & 0xFF); out[6] = (uint8_t)((uint16_t)ay >> 8);
+  return 7;
+}

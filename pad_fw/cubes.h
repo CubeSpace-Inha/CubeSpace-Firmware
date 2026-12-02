@@ -1,0 +1,29 @@
+#pragma once
+// 큐브 BLE 중앙(스펙 6.1·7.2·7.3절). 무선은 코어 0의 연결 태스크와 칸마다 쓰기 태스크가 하고, loop는 상태를 읽고 사건을 꺼내고 명령을 넣기만 한다
+#include <stdint.h>
+#include "cube_pad_protocol.h"
+
+// 큐브 알림 하나. gen은 칸 세대: 칸에 큐브가 새로 붙을 때마다 1씩 큼
+struct CubeEv {
+  uint8_t slot, n;  // slot 1 ~ 6, n = 바이트 수
+  uint8_t d[8];
+  uint16_t gen;
+  uint32_t ms;  // 패드가 받은 시각(millis)
+};
+
+// 버린 수(누적): 알림(사건 큐가 참), 명령(쓰기 대기열이 참), 연결 변수 바꾸기 실패
+struct CubeStats {
+  uint32_t events, cmds, params;
+};
+
+uint8_t cubesSlots();  // 쓸 수 있는 칸 수(라이브러리 연결 수가 6보다 작으면 그 값, 태스크를 못 만들었으면 더 적게)
+bool cubesBegin();     // 태스크를 모두 만들었으면 true
+// 칸의 지금 연결 상태(이것이 기준이다). 붙어 있으면 true와 세대·큐브 MAC. 막히지 않는다
+bool cubesLink(uint8_t slot, uint16_t* gen, char mac[18]);
+bool cubesPeek(CubeEv* e);  // 다음 알림을 보기만 한다(없으면 false)
+bool cubesPoll(CubeEv* e);  // 다음 알림을 꺼낸다
+CubeStats cubesStats();
+// gen은 loop가 PC에 알린 세대. 칸의 큐브가 그 뒤 바뀌었으면 쓰기 태스크가 버린다
+void cubesSend(uint8_t slot, uint16_t gen, const uint8_t* d, uint8_t n);  // ASSIGN·ACK·UNLINK·IDENT: 에러·LED보다 먼저
+void cubesSetLed(uint8_t slot, uint16_t gen, const CpLed& led);           // 칸마다 마지막 값만 보낸다
+void cubesSetError(uint8_t slot, uint16_t gen, bool on);
