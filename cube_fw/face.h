@@ -38,7 +38,7 @@ struct FaceOut {
 };
 
 // IMU 오류(센서 끊김 화면): 값을 아직 못 믿거나(가속도가 1 g에서 벗어난 채 시작) 0.35 s 넘게 안 옴.
-// 켜거나 깬 뒤 IMU_GRACE_MS 동안은 보지 않는다: 들어 올려 깨우면 첫 값이 흔들려 빨간 테두리가 잠깐 떴다(12/03 QA)
+// 켜거나 깬 뒤 IMU_GRACE_MS 동안은 보지 않는다: 들어 올려 깨우면 첫 값이 흔들려 빨간 테두리가 잠깐 떴다
 constexpr uint32_t IMU_GRACE_MS = 500, IMU_SILENT_MS = 350;
 inline bool imuFault(uint32_t sinceBoot, bool valid, uint32_t sinceSample) {
   return sinceBoot >= IMU_GRACE_MS && (!valid || sinceSample > IMU_SILENT_MS);
@@ -185,7 +185,7 @@ class Face {
     if (dizzy || landing || air) o.icon = false;
     // 다이얼 그림은 다이얼 단계(PC가 넘기는 방향)만 따른다. 기울임(tiltX)으로는 그리지 않는다:
     // 시안에 기울임 그림이 없고, 손에 든 큐브를 기울이거나 돌려도 회전으로 보이지 않게
-    // 패드가 인식하지 않은 큐브(책상 위)의 다이얼은 앱이 버리므로 그리지 않는다(12/03 QA)
+    // 패드가 인식하지 않은 큐브(책상 위)의 다이얼은 앱이 버리므로 그리지 않는다
     if (!o.icon && in.recognised && !dizzy && !landing && !air) st = withTilt(st, in.dial);
     gauge(in.dial, now, o);
     if (st != prev_) { prev_ = st; stateAt_ = now; }

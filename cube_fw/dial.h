@@ -13,7 +13,7 @@ class Dial {
   static constexpr float REST_DPS = 1.0f;
   static constexpr float REST_MS = 1000.0f;
   // 가만할 때 이 안이면 각도를 0으로 다시 잡는다. 0단계(SLOW_DEG 아래)에서 가만하면 어느 각도든 지금 방향이 새 0이다:
-  // 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열리지 않게(12/03 QA). 1단계 이상에서 쉬면 그 단계를 지킨다
+  // 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열리지 않게. 1단계 이상에서 쉬면 그 단계를 지킨다
   static constexpr float REZERO_DEG = 10.0f;
 
   static int8_t levelFor(float angle, int8_t cur) {

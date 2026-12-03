@@ -349,7 +349,7 @@ static void test_dial_gauge_steps() {
   assert(r.last.icon && r.last.gauge == 0);
 }
 
-// 12/03 QA: 패드가 인식하지 않은 큐브(책상 위, 무선만)는 앱이 다이얼을 버리므로 반원을 그리지 않는다
+// 패드가 인식하지 않은 큐브(책상 위, 무선만)는 앱이 다이얼을 버리므로 반원을 그리지 않는다
 static void test_gauge_only_when_recognised() {
   Rig r;
   FaceIn desk; desk.radio = true; desk.onPad = true; desk.dial = 1;
@@ -357,7 +357,7 @@ static void test_gauge_only_when_recognised() {
   assert(r.last.state == State::Searching);
 }
 
-// 12/03 QA: 들어 올려 깨우면 첫 IMU 값이 1 g에서 벗어나 '센서 끊김'(빨간 테두리)이 잠깐 떴다. 깬 뒤 IMU_GRACE_MS는 판정하지 않는다
+// 들어 올려 깨우면 첫 IMU 값이 1 g에서 벗어나 '센서 끊김'(빨간 테두리)이 잠깐 떴다. 깬 뒤 IMU_GRACE_MS는 판정하지 않는다
 static void test_imu_fault_grace_after_wake() {
   assert(!imuFault(100, false, 100));                    // 깬 직후: 흔들려 아직 못 믿어도 오류가 아니다
   assert(!imuFault(IMU_GRACE_MS - 1, false, 400));

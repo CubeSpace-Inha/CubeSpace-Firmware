@@ -446,7 +446,7 @@ static void test_dock_pin_stuck_low_in_hand() {
   assert(r.n(EV_DOCK) == 1);                     // 이제 LOW는 진짜 도크
 }
 
-// 도크에 비스듬히 걸쳐 S1이 몇 초 눌렸다가 미끄러져 제자리에 앉아도 도크로 본다(12/03 QA: 1 s면 핀을 버려 도크 잠 대신 유휴 잠)
+// 도크에 비스듬히 걸쳐 S1이 몇 초 눌렸다가 미끄러져 제자리에 앉아도 도크로 본다(1 s면 핀을 버려 도크 잠 대신 유휴 잠)
 static void test_tilted_on_dock_then_seated() {
   Rig r;
   CubeIn tilted = pressed(); tilted.dockPin = true;

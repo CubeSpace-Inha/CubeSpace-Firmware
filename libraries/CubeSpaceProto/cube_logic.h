@@ -43,7 +43,7 @@ class CubeLogic {
   static constexpr uint32_t S1_DEBOUNCE_MS = 30;
   static constexpr uint32_t DOCK_CONFIRM_MS = 500;
   // 'DOCK_N LOW + S1 눌림'이 이만큼 이어지면 핀을 믿지 않는다. 1 s였을 때는 도크에 비스듬히 걸쳐 S1이 눌렸다가
-  // 미끄러져 앉은 큐브도 핀을 버려 도크 잠 대신 유휴 잠으로 갔다(12/03 QA). 도크 핀 하드웨어는 고쳐져 10 s로 늘렸다
+  // 미끄러져 앉은 큐브도 핀을 버려 도크 잠 대신 유휴 잠으로 갔다. 도크 핀 하드웨어는 고쳐져 10 s로 늘렸다
   static constexpr uint32_t DOCK_PIN_BAD_MS = 10000;
   static constexpr uint16_t DOCK_MV = 4400;           // 초과면 USB 5 V가 배터리 핀에 보임(도크에서는 셀 전압이라 핀으로 본다)
   static constexpr uint16_t DOCK_OFF_MV = 4300;       // 도크 확정 뒤에는 이 아래로 내려가야 떨어진 것(떨림 방지)

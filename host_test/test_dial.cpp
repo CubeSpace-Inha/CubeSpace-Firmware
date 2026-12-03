@@ -86,7 +86,7 @@ static void test_rest_rezero_near_zero() {
   assert(r.run(3.0f, 10.0f) == 0);  // 이어 30도 돌려도 아직 0단계
 }
 
-// 12/03 QA: 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열렸다(30도 → 2 s 가만 → 20도 = 50도, 1단계).
+// 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열렸다(30도 → 2 s 가만 → 20도 = 50도, 1단계).
 // 0단계에서 1 s 넘게 가만하면 새 0이라 쌓이지 않는다. 1단계 이상에서 쉬면 그 단계를 지킨다(test_hold_then_back)
 static void test_twist_does_not_accumulate() {
   Rig r;
