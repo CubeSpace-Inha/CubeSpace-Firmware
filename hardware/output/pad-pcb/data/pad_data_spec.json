@@ -1,0 +1,876 @@
+{
+ "name": "pad-data",
+ "zip": "PAD_DATA_R1_gerbers.zip",
+ "outline": [
+  [
+   0,
+   0
+  ],
+  [
+   15.24,
+   0
+  ],
+  [
+   15.24,
+   53.34
+  ],
+  [
+   0,
+   53.34
+  ]
+ ],
+ "parts": [
+  {
+   "ref": "RP0",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 5.08,
+   "y": 46.99,
+   "rot": 180.0,
+   "pads": {
+    "1": "DATA0",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     46.99
+    ],
+    "2": [
+     1.27,
+     46.99
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0.95,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RP1",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 5.08,
+   "y": 44.45,
+   "rot": 180.0,
+   "pads": {
+    "1": "DATA1",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     44.45
+    ],
+    "2": [
+     1.27,
+     44.45
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0.45,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RP2",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 5.08,
+   "y": 41.91,
+   "rot": 180.0,
+   "pads": {
+    "1": "DATA2",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     41.91
+    ],
+    "2": [
+     1.27,
+     41.91
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    -0.05,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RP3",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 5.08,
+   "y": 39.37,
+   "rot": 180.0,
+   "pads": {
+    "1": "DATA3",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     39.37
+    ],
+    "2": [
+     1.27,
+     39.37
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    2.55,
+    -0.55,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "U-P2",
+   "value": "SN74AHCT125N",
+   "lib": "Package_DIP",
+   "fp": "DIP-14_W7.62mm",
+   "side": "F",
+   "x": 7.62,
+   "y": 24.13,
+   "rot": 0.0,
+   "pads": {
+    "1": "OE_N",
+    "2": "DATA0",
+    "3": "Y0",
+    "4": "OE_N",
+    "5": "DATA1",
+    "6": "Y1",
+    "7": "GND",
+    "8": "Y2",
+    "9": "DATA2",
+    "10": "OE_N",
+    "11": "Y3",
+    "12": "DATA3",
+    "13": "OE_N",
+    "14": "+5V_BUF"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     16.51
+    ],
+    "2": [
+     3.81,
+     19.05
+    ],
+    "3": [
+     3.81,
+     21.59
+    ],
+    "4": [
+     3.81,
+     24.13
+    ],
+    "5": [
+     3.81,
+     26.67
+    ],
+    "6": [
+     3.81,
+     29.21
+    ],
+    "7": [
+     3.81,
+     31.75
+    ],
+    "8": [
+     11.43,
+     31.75
+    ],
+    "9": [
+     11.43,
+     29.21
+    ],
+    "10": [
+     11.43,
+     26.67
+    ],
+    "11": [
+     11.43,
+     24.13
+    ],
+    "12": [
+     11.43,
+     21.59
+    ],
+    "13": [
+     11.43,
+     19.05
+    ],
+    "14": [
+     11.43,
+     16.51
+    ]
+   },
+   "h": 5.33,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": {
+    "rect": [
+     2.75,
+     14.035,
+     12.48,
+     34.225
+    ]
+   },
+   "custom": null
+  },
+  {
+   "ref": "RD0",
+   "value": "330",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 1.27,
+   "y": 17.78,
+   "rot": 90.0,
+   "pads": {
+    "1": "Y0",
+    "2": "LED0_IN"
+   },
+   "targets": {
+    "1": [
+     1.27,
+     21.59
+    ],
+    "2": [
+     1.27,
+     13.97
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": {
+    "rect": [
+     -0.18,
+     12.92,
+     2.72,
+     22.64
+    ]
+   },
+   "custom": null
+  },
+  {
+   "ref": "RD1",
+   "value": "330",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 1.27,
+   "y": 33.02,
+   "rot": 270.0,
+   "pads": {
+    "1": "Y1",
+    "2": "LED1_IN"
+   },
+   "targets": {
+    "1": [
+     1.27,
+     29.21
+    ],
+    "2": [
+     1.27,
+     36.83
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": {
+    "rect": [
+     -0.18,
+     28.16,
+     2.72,
+     37.88
+    ]
+   },
+   "custom": null
+  },
+  {
+   "ref": "RD3",
+   "value": "330",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 13.97,
+   "y": 20.32,
+   "rot": 90.0,
+   "pads": {
+    "1": "Y3",
+    "2": "LED3_IN"
+   },
+   "targets": {
+    "1": [
+     13.97,
+     24.13
+    ],
+    "2": [
+     13.97,
+     16.51
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": {
+    "rect": [
+     12.52,
+     15.46,
+     15.42,
+     25.18
+    ]
+   },
+   "custom": null
+  },
+  {
+   "ref": "RD2",
+   "value": "330",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 13.97,
+   "y": 35.56,
+   "rot": 270.0,
+   "pads": {
+    "1": "Y2",
+    "2": "LED2_IN"
+   },
+   "targets": {
+    "1": [
+     13.97,
+     31.75
+    ],
+    "2": [
+     13.97,
+     39.37
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": {
+    "rect": [
+     12.52,
+     30.7,
+     15.42,
+     40.42
+    ]
+   },
+   "custom": null
+  },
+  {
+   "ref": "C-U2",
+   "value": "100n",
+   "lib": "Capacitor_THT",
+   "fp": "C_Rect_L4.0mm_W2.5mm_P2.50mm",
+   "side": "F",
+   "x": 12.7,
+   "y": 11.43,
+   "rot": 0.0,
+   "pads": {
+    "1": "+5V_BUF",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     11.43
+    ],
+    "2": [
+     13.97,
+     11.43
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    10.45,
+    5.18,
+    14.95,
+    11.18
+   ],
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RPD0",
+   "value": "10k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 1.27,
+   "y": 5.08,
+   "rot": 90.0,
+   "pads": {
+    "1": "LED0_IN",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     1.27,
+     8.89
+    ],
+    "2": [
+     1.27,
+     1.27
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RPD1",
+   "value": "10k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 3.81,
+   "y": 5.08,
+   "rot": 90.0,
+   "pads": {
+    "1": "LED1_IN",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     8.89
+    ],
+    "2": [
+     3.81,
+     1.27
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0.56,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RPD2",
+   "value": "10k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 6.35,
+   "y": 5.08,
+   "rot": 90.0,
+   "pads": {
+    "1": "LED2_IN",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     6.35,
+     8.89
+    ],
+    "2": [
+     6.35,
+     1.27
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    1.12,
+    0,
+    0
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  },
+  {
+   "ref": "RPD3",
+   "value": "10k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "F",
+   "x": 8.89,
+   "y": 5.08,
+   "rot": 90.0,
+   "pads": {
+    "1": "LED3_IN",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     8.89
+    ],
+    "2": [
+     8.89,
+     1.27
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    -1.26,
+    30.7,
+    90
+   ],
+   "flat_body": null,
+   "courtyard": null,
+   "custom": null
+  }
+ ],
+ "wires": [
+  {
+   "ref": "J_DIN0",
+   "x": 3.81,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "DATA0",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DIN1",
+   "x": 6.35,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "DATA1",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DIN2",
+   "x": 8.89,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "DATA2",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DIN3",
+   "x": 11.43,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "DATA3",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_CGND",
+   "x": 1.27,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "GND",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_5VL",
+   "x": 13.97,
+   "y": 52.07,
+   "side": "F",
+   "smd": false,
+   "net": "+5V_BUF",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_OE",
+   "x": 13.97,
+   "y": 46.99,
+   "side": "F",
+   "smd": false,
+   "net": "OE_N",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DOUT0",
+   "x": 1.27,
+   "y": 11.43,
+   "side": "F",
+   "smd": false,
+   "net": "LED0_IN",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DOUT1",
+   "x": 3.81,
+   "y": 11.43,
+   "side": "F",
+   "smd": false,
+   "net": "LED1_IN",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DOUT2",
+   "x": 6.35,
+   "y": 11.43,
+   "side": "F",
+   "smd": false,
+   "net": "LED2_IN",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DOUT3",
+   "x": 8.89,
+   "y": 11.43,
+   "side": "F",
+   "smd": false,
+   "net": "LED3_IN",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DGND",
+   "x": 11.43,
+   "y": 1.27,
+   "side": "F",
+   "smd": false,
+   "net": "GND",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  }
+ ],
+ "keepouts": [
+  {
+   "layer": "B",
+   "rect": [
+    2.3,
+    43.64,
+    6.3,
+    47.64
+   ],
+   "why": "받침 돌기",
+   "kind": "copper"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    3.7,
+    3.04,
+    7.7,
+    7.04
+   ],
+   "why": "받침 돌기",
+   "kind": "copper"
+  }
+ ],
+ "zones": [
+  {
+   "layer": "B",
+   "rect": [
+    0,
+    0,
+    15.24,
+    53.34
+   ],
+   "max_h": 1.5
+  },
+  {
+   "layer": "F",
+   "rect": [
+    0,
+    0,
+    15.24,
+    53.34
+   ],
+   "max_h": 6.4
+  }
+ ],
+ "rules": {
+  "clear": 0.2,
+  "edge": 0.3,
+  "via_d": 0.6,
+  "via_drill": 0.3,
+  "width": {
+   "+5V_BUF": 0.5,
+   "GND": 0.5,
+   "*": 0.3
+  }
+ },
+ "net_class_wide": [
+  "+5V_BUF",
+  "GND"
+ ],
+ "texts": [
+  {
+   "text": "PAD DATA R1",
+   "side": "B",
+   "x": 7.62,
+   "y": 20.0
+  },
+  {
+   "text": "BOTTOM",
+   "side": "B",
+   "x": 7.62,
+   "y": 30.0
+  },
+  {
+   "text": "5V",
+   "side": "F",
+   "x": 13.97,
+   "y": 50.25
+  },
+  {
+   "text": "5V",
+   "side": "B",
+   "x": 13.97,
+   "y": 50.25
+  },
+  {
+   "text": "D3",
+   "side": "F",
+   "x": 11.43,
+   "y": 50.25
+  },
+  {
+   "text": "D3",
+   "side": "B",
+   "x": 11.43,
+   "y": 50.25
+  }
+ ],
+ "fixed": [
+  "U-P2"
+ ],
+ "silk_w": 0.15,
+ "fab_apart": true,
+ "faces": {
+  "F": "면 A",
+  "B": "면 B"
+ },
+ "apart": [
+  {
+   "a": [
+    "DATA0",
+    "DATA1",
+    "DATA2",
+    "DATA3"
+   ],
+   "b": [
+    "+5V_BUF",
+    "Y0",
+    "Y1",
+    "Y2",
+    "Y3",
+    "LED0_IN",
+    "LED1_IN",
+    "LED2_IN",
+    "LED3_IN"
+   ],
+   "gap": 0.5,
+   "why": "GPIO–5 V"
+  },
+  {
+   "a": [
+    "+5V_BUF"
+   ],
+   "b": [
+    "LED3_IN",
+    "OE_N"
+   ],
+   "gap": 0.5,
+   "why": "+5V_BUF 곁"
+  }
+ ]
+}

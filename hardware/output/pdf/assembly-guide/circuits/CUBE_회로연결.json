@@ -1,0 +1,476 @@
+{
+  "parts": {
+    "A1": {
+      "value": "Waveshare ESP32-S3-Matrix",
+      "pins": {
+        "5V": "V_A1",
+        "G": "GND",
+        "3V3": "3V3",
+        "GPIO1": "IR_GATE",
+        "GPIO2": "CONTACT_N",
+        "GPIO4": "VBAT_ADC",
+        "GPIO5": "DOCK_N",
+        "GPIO6": "PWR_HOLD",
+        "GPIO7": "BTN_N"
+      },
+      "note": "상용 개발보드. 나머지 외부 패드 미연결. GPIO7 내부 풀업 사용.",
+      "kind": "module"
+    },
+    "U1": {
+      "value": "TP4056 + 보호회로 / SZH-LIP001",
+      "pins": {
+        "IN+": "DOCK5V",
+        "IN-": "GND",
+        "OUT+": "VBAT",
+        "OUT-": "GND",
+        "B+": "BAT_PLUS",
+        "B-": "BAT_MINUS"
+      },
+      "note": "IN-/OUT- 내부 공통 여부와 보호 경로 실물 확인. 내부 Rprog를 10k로 교체하는 시험안.",
+      "kind": "module"
+    },
+    "B1": {
+      "value": "TW602030 / 1S 3.7V 300mAh",
+      "pins": {
+        "+": "BAT_PLUS",
+        "-": "BAT_MINUS"
+      },
+      "note": "셀 허용 충전전류·커넥터 극성 확인.",
+      "kind": "battery"
+    },
+    "J-BAT": {
+      "value": "분리형 2핀 커넥터",
+      "pins": {
+        "1": "BAT_PLUS",
+        "2": "BAT_MINUS"
+      },
+      "note": "핀 1/2는 본 도면의 극성 정의. 실제 하우징 번호·극성 확인.",
+      "kind": "connector"
+    },
+    "P1": {
+      "value": "도크 + 접점",
+      "pins": {
+        "1": "DOCK_RAW"
+      },
+      "note": "",
+      "kind": "contact"
+    },
+    "P2": {
+      "value": "도크 - 접점",
+      "pins": {
+        "1": "GND"
+      },
+      "note": "",
+      "kind": "contact"
+    },
+    "SW2": {
+      "value": "TL1015AF160QG",
+      "pins": {
+        "1": "BTN",
+        "2": "GND"
+      },
+      "note": "E-Switch 순간 버튼. 상부 작동, 전기 단자 2개.",
+      "kind": "switch"
+    },
+    "S1": {
+      "value": "Omron D2F-01FL-D",
+      "pins": {
+        "NO": "CONTACT_N",
+        "COM": "GND",
+        "NC": null
+      },
+      "note": "",
+      "kind": "switch"
+    },
+    "Q1": {
+      "value": "2N3904 / TO-92",
+      "pins": {
+        "B": "IR_B",
+        "C": "IR_K",
+        "E": "GND"
+      },
+      "note": "B/C/E로 식별. onsemi 예: 1=E, 2=B, 3=C. 다른 제조사 대조 필수.",
+      "kind": "NPN"
+    },
+    "Q2": {
+      "value": "AO3401A",
+      "pins": {
+        "1G": "PWR_GATE",
+        "2S": "VBAT",
+        "3D": "V_A1"
+      },
+      "note": "P채널. 내부 다이오드 때문에 OFF가 USB 역급전 차단을 보장하지 않음.",
+      "kind": "PMOS"
+    },
+    "Q3": {
+      "value": "MMBT3904-7-F",
+      "pins": {
+        "1B": "Q3_B",
+        "2E": "GND",
+        "3C": "PWR_GATE"
+      },
+      "note": "",
+      "kind": "NPN"
+    },
+    "Q4": {
+      "value": "MMBT3904-7-F",
+      "pins": {
+        "1B": "Q4_B",
+        "2E": "GND",
+        "3C": "DOCK_N"
+      },
+      "note": "R1 보완. R6/R7 분압 대신 LOW 활성 입력.",
+      "kind": "NPN"
+    },
+    "D1": {
+      "value": "TSAL4400 / 940nm",
+      "pins": {
+        "A": "IR_A",
+        "K": "IR_K"
+      },
+      "note": "",
+      "kind": "LED"
+    },
+    "D2": {
+      "value": "1N5819",
+      "pins": {
+        "A": "DOCK_RAW",
+        "K": "DOCK5V"
+      },
+      "note": "",
+      "kind": "D"
+    },
+    "D3": {
+      "value": "1N4148W",
+      "pins": {
+        "A": "PWR_GATE",
+        "K": "BTN"
+      },
+      "note": "",
+      "kind": "D"
+    },
+    "D4": {
+      "value": "1N4148W",
+      "pins": {
+        "A": "GND",
+        "K": "Q3_B"
+      },
+      "note": "",
+      "kind": "D"
+    },
+    "D5": {
+      "value": "1N4148W",
+      "pins": {
+        "A": "BTN_N",
+        "K": "BTN"
+      },
+      "note": "",
+      "kind": "D"
+    },
+    "D6": {
+      "value": "1N4148W",
+      "pins": {
+        "A": "PWR_HOLD",
+        "K": "HOLD_ISO"
+      },
+      "note": "",
+      "kind": "D"
+    },
+    "R1": {
+      "value": "47 ohm",
+      "pins": {
+        "1": "3V3",
+        "2": "IR_A"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R2": {
+      "value": "1k",
+      "pins": {
+        "1": "IR_GATE",
+        "2": "IR_B"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R3": {
+      "value": "100k",
+      "pins": {
+        "1": "IR_B",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R4": {
+      "value": "200k",
+      "pins": {
+        "1": "V_A1",
+        "2": "VBAT_ADC"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R5": {
+      "value": "100k",
+      "pins": {
+        "1": "VBAT_ADC",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R8": {
+      "value": "10k",
+      "pins": {
+        "1": "3V3",
+        "2": "CONTACT_N"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R9": {
+      "value": "100k",
+      "pins": {
+        "1": "VBAT",
+        "2": "PWR_GATE"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R10": {
+      "value": "10k",
+      "pins": {
+        "1": "HOLD_ISO",
+        "2": "Q3_B"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R11": {
+      "value": "100k",
+      "pins": {
+        "1": "Q3_B",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R12": {
+      "value": "100k",
+      "pins": {
+        "1": "DOCK_PULSE",
+        "2": "Q3_B"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R13": {
+      "value": "47k",
+      "pins": {
+        "1": "DOCK5V",
+        "2": "Q4_B"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R14": {
+      "value": "100k",
+      "pins": {
+        "1": "Q4_B",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "R15": {
+      "value": "10k",
+      "pins": {
+        "1": "3V3",
+        "2": "DOCK_N"
+      },
+      "note": "",
+      "kind": "R"
+    },
+    "C1": {
+      "value": "10nF",
+      "pins": {
+        "1": "CONTACT_N",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "C"
+    },
+    "C2": {
+      "value": "100nF",
+      "pins": {
+        "1": "VBAT_ADC",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "C"
+    },
+    "C3": {
+      "value": "10uF ceramic",
+      "pins": {
+        "1": "DOCK5V",
+        "2": "DOCK_PULSE"
+      },
+      "note": "",
+      "kind": "C"
+    },
+    "C4": {
+      "value": "100uF ceramic",
+      "pins": {
+        "1": "V_A1",
+        "2": "GND"
+      },
+      "note": "",
+      "kind": "C"
+    }
+  },
+  "nets": {
+    "3V3": [
+      "A1.3V3",
+      "R1.1",
+      "R8.1",
+      "R15.1"
+    ],
+    "BAT_MINUS": [
+      "U1.B-",
+      "B1.-",
+      "J-BAT.2"
+    ],
+    "BAT_PLUS": [
+      "U1.B+",
+      "B1.+",
+      "J-BAT.1"
+    ],
+    "BTN": [
+      "SW2.1",
+      "D3.K",
+      "D5.K"
+    ],
+    "BTN_N": [
+      "A1.GPIO7",
+      "D5.A"
+    ],
+    "CONTACT_N": [
+      "A1.GPIO2",
+      "S1.NO",
+      "R8.2",
+      "C1.1"
+    ],
+    "DOCK5V": [
+      "U1.IN+",
+      "D2.K",
+      "R13.1",
+      "C3.1"
+    ],
+    "DOCK_N": [
+      "A1.GPIO5",
+      "Q4.3C",
+      "R15.2"
+    ],
+    "DOCK_PULSE": [
+      "R12.1",
+      "C3.2"
+    ],
+    "DOCK_RAW": [
+      "P1.1",
+      "D2.A"
+    ],
+    "GND": [
+      "A1.G",
+      "U1.IN-",
+      "U1.OUT-",
+      "P2.1",
+      "SW2.2",
+      "S1.COM",
+      "Q1.E",
+      "Q3.2E",
+      "Q4.2E",
+      "D4.A",
+      "R3.2",
+      "R5.2",
+      "R11.2",
+      "R14.2",
+      "C1.2",
+      "C2.2",
+      "C4.2"
+    ],
+    "HOLD_ISO": [
+      "D6.K",
+      "R10.1"
+    ],
+    "IR_A": [
+      "D1.A",
+      "R1.2"
+    ],
+    "IR_B": [
+      "Q1.B",
+      "R2.2",
+      "R3.1"
+    ],
+    "IR_GATE": [
+      "A1.GPIO1",
+      "R2.1"
+    ],
+    "IR_K": [
+      "Q1.C",
+      "D1.K"
+    ],
+    "PWR_GATE": [
+      "Q2.1G",
+      "Q3.3C",
+      "D3.A",
+      "R9.2"
+    ],
+    "PWR_HOLD": [
+      "A1.GPIO6",
+      "D6.A"
+    ],
+    "Q3_B": [
+      "Q3.1B",
+      "D4.K",
+      "R10.2",
+      "R11.1",
+      "R12.2"
+    ],
+    "Q4_B": [
+      "Q4.1B",
+      "R13.2",
+      "R14.1"
+    ],
+    "VBAT": [
+      "U1.OUT+",
+      "Q2.2S",
+      "R9.1"
+    ],
+    "VBAT_ADC": [
+      "A1.GPIO4",
+      "R4.2",
+      "R5.1",
+      "C2.1"
+    ],
+    "V_A1": [
+      "A1.5V",
+      "Q2.3D",
+      "R4.1",
+      "C4.1"
+    ]
+  },
+  "descriptions": {
+    "GND": "보호된 OUT- 기준 공통선. 배터리 B-와 외부 단락 금지.",
+    "V_A1": "Q2를 지난 배터리 전압. A1의 5V 이름 패드로 들어가지만 승압된 5V가 아님.",
+    "PWR_GATE": "Q2 게이트. LOW이면 전원 ON.",
+    "BTN": "순간 버튼 공통 노드. 누르면 GND.",
+    "BTN_N": "GPIO7 입력. 내부 풀업 사용, 버튼 누름 LOW.",
+    "Q3_B": "전원 유지용 Q3 베이스. GPIO6과 도크 연결 펄스가 구동.",
+    "DOCK_N": "GPIO5 입력. 도크 전압이 있으면 LOW.",
+    "CONTACT_N": "GPIO2 입력. 바닥 스위치가 닫히면 LOW.",
+    "VBAT_ADC": "GPIO4 ADC. Q2 뒤 전압의 1/3(200k/100k, ADC ATTEN2 범위).",
+    "IR_GATE": "GPIO1 출력. HIGH일 때 Q1을 통해 IR LED 구동."
+  }
+}

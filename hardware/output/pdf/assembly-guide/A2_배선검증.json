@@ -1,0 +1,1080 @@
+{
+  "review_date": "2026-10-11",
+  "result": "NOT_VERIFIED",
+  "routes": [
+    {
+      "step": 47,
+      "title": "내부선 01: (1,1)와 (2,0) 잇기",
+      "net": "DOCK_RAW",
+      "a": [
+        1,
+        1
+      ],
+      "b": [
+        2,
+        0
+      ],
+      "path": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 48,
+      "title": "내부선 02: (3,0)와 (4,1) 잇기",
+      "net": "DOCK5V",
+      "a": [
+        3,
+        0
+      ],
+      "b": [
+        4,
+        1
+      ],
+      "path": [
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          1
+        ]
+      ]
+    },
+    {
+      "step": 49,
+      "title": "내부선 03: (4,1)와 (4,2) 잇기",
+      "net": "DOCK5V",
+      "a": [
+        4,
+        1
+      ],
+      "b": [
+        4,
+        2
+      ],
+      "path": [
+        [
+          4,
+          1
+        ],
+        [
+          4,
+          2
+        ]
+      ]
+    },
+    {
+      "step": 50,
+      "title": "내부선 04: (0,3)와 (3,4) 잇기",
+      "net": "DOCK_N",
+      "a": [
+        0,
+        3
+      ],
+      "b": [
+        3,
+        4
+      ],
+      "path": [
+        [
+          0,
+          3
+        ],
+        [
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 51,
+      "title": "내부선 05: (2,7)와 (4,8) 잇기",
+      "net": "GND",
+      "a": [
+        2,
+        7
+      ],
+      "b": [
+        4,
+        8
+      ],
+      "path": [
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          8
+        ]
+      ]
+    },
+    {
+      "step": 52,
+      "title": "내부선 06: (2,7)와 (4,4) 잇기",
+      "net": "GND",
+      "a": [
+        2,
+        7
+      ],
+      "b": [
+        4,
+        4
+      ],
+      "path": [
+        [
+          2,
+          7
+        ],
+        [
+          4,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 53,
+      "title": "내부선 07: (4,4)와 (6,3) 잇기",
+      "net": "GND",
+      "a": [
+        4,
+        4
+      ],
+      "b": [
+        6,
+        3
+      ],
+      "path": [
+        [
+          4,
+          4
+        ],
+        [
+          6,
+          3
+        ]
+      ]
+    },
+    {
+      "step": 54,
+      "title": "내부선 08: (6,3)와 (8,4) 잇기",
+      "net": "GND",
+      "a": [
+        6,
+        3
+      ],
+      "b": [
+        8,
+        4
+      ],
+      "path": [
+        [
+          6,
+          3
+        ],
+        [
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 55,
+      "title": "내부선 09: (8,4)와 (9,4) 잇기",
+      "net": "GND",
+      "a": [
+        8,
+        4
+      ],
+      "b": [
+        9,
+        4
+      ],
+      "path": [
+        [
+          8,
+          4
+        ],
+        [
+          9,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 56,
+      "title": "내부선 10: (11,3)와 (9,8) 잇기",
+      "net": "GND",
+      "a": [
+        11,
+        3
+      ],
+      "b": [
+        9,
+        8
+      ],
+      "path": [
+        [
+          11,
+          3
+        ],
+        [
+          9,
+          8
+        ]
+      ]
+    },
+    {
+      "step": 57,
+      "title": "내부선 11: (8,7)와 (9,8) 잇기",
+      "net": "GND",
+      "a": [
+        8,
+        7
+      ],
+      "b": [
+        9,
+        8
+      ],
+      "path": [
+        [
+          8,
+          7
+        ],
+        [
+          9,
+          8
+        ]
+      ]
+    },
+    {
+      "step": 58,
+      "title": "내부선 12: (9,4)와 (11,3) 잇기",
+      "net": "GND",
+      "a": [
+        9,
+        4
+      ],
+      "b": [
+        11,
+        3
+      ],
+      "path": [
+        [
+          9,
+          4
+        ],
+        [
+          11,
+          3
+        ]
+      ]
+    },
+    {
+      "step": 59,
+      "title": "내부선 13: (11,3)와 (10,1) 잇기",
+      "net": "GND",
+      "a": [
+        11,
+        3
+      ],
+      "b": [
+        10,
+        1
+      ],
+      "path": [
+        [
+          11,
+          3
+        ],
+        [
+          10,
+          2
+        ],
+        [
+          10,
+          1
+        ]
+      ]
+    },
+    {
+      "step": 60,
+      "title": "내부선 14: (10,1)와 (9,0) 잇기",
+      "net": "GND",
+      "a": [
+        10,
+        1
+      ],
+      "b": [
+        9,
+        0
+      ],
+      "path": [
+        [
+          10,
+          1
+        ],
+        [
+          9,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 61,
+      "title": "내부선 15: (9,0)와 (8,0) 잇기",
+      "net": "GND",
+      "a": [
+        9,
+        0
+      ],
+      "b": [
+        8,
+        0
+      ],
+      "path": [
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 62,
+      "title": "내부선 16: (8,0)와 (7,0) 잇기",
+      "net": "GND",
+      "a": [
+        8,
+        0
+      ],
+      "b": [
+        7,
+        0
+      ],
+      "path": [
+        [
+          8,
+          0
+        ],
+        [
+          7,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 63,
+      "title": "내부선 17: (6,2)와 (7,1) 잇기",
+      "net": "V5_A1",
+      "a": [
+        6,
+        2
+      ],
+      "b": [
+        7,
+        1
+      ],
+      "path": [
+        [
+          6,
+          2
+        ],
+        [
+          7,
+          1
+        ]
+      ]
+    },
+    {
+      "step": 64,
+      "title": "내부선 18: (7,1)와 (8,1) 잇기",
+      "net": "V5_A1",
+      "a": [
+        7,
+        1
+      ],
+      "b": [
+        8,
+        1
+      ],
+      "path": [
+        [
+          7,
+          1
+        ],
+        [
+          8,
+          1
+        ]
+      ]
+    },
+    {
+      "step": 65,
+      "title": "내부선 19: (9,2)와 (9,3) 잇기",
+      "net": "VBAT_ADC",
+      "a": [
+        9,
+        2
+      ],
+      "b": [
+        9,
+        3
+      ],
+      "path": [
+        [
+          9,
+          2
+        ],
+        [
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "step": 66,
+      "title": "내부선 20: (9,3)와 (10,3) 잇기",
+      "net": "VBAT_ADC",
+      "a": [
+        9,
+        3
+      ],
+      "b": [
+        10,
+        3
+      ],
+      "path": [
+        [
+          9,
+          3
+        ],
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    {
+      "step": 67,
+      "title": "내부선 21: (10,3)와 (10,4) 잇기",
+      "net": "VBAT_ADC",
+      "a": [
+        10,
+        3
+      ],
+      "b": [
+        10,
+        4
+      ],
+      "path": [
+        [
+          10,
+          3
+        ],
+        [
+          10,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 68,
+      "title": "내부선 22: (0,4)와 (0,5) 잇기",
+      "net": "V3",
+      "a": [
+        0,
+        4
+      ],
+      "b": [
+        0,
+        5
+      ],
+      "path": [
+        [
+          0,
+          4
+        ],
+        [
+          0,
+          5
+        ]
+      ]
+    },
+    {
+      "step": 69,
+      "title": "내부선 23: (0,5)와 (1,5) 잇기",
+      "net": "V3",
+      "a": [
+        0,
+        5
+      ],
+      "b": [
+        1,
+        5
+      ],
+      "path": [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          5
+        ]
+      ]
+    },
+    {
+      "step": 70,
+      "title": "내부선 24: (1,5)와 (1,6) 잇기",
+      "net": "V3",
+      "a": [
+        1,
+        5
+      ],
+      "b": [
+        1,
+        6
+      ],
+      "path": [
+        [
+          1,
+          5
+        ],
+        [
+          1,
+          6
+        ]
+      ]
+    },
+    {
+      "step": 71,
+      "title": "내부선 25: (4,5)와 (5,5) 잇기",
+      "net": "IR_A",
+      "a": [
+        4,
+        5
+      ],
+      "b": [
+        5,
+        5
+      ],
+      "path": [
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ]
+      ]
+    },
+    {
+      "step": 72,
+      "title": "내부선 26: (6,5)와 (8,5) 잇기",
+      "net": "IR_K",
+      "a": [
+        6,
+        5
+      ],
+      "b": [
+        8,
+        5
+      ],
+      "path": [
+        [
+          6,
+          5
+        ],
+        [
+          8,
+          5
+        ]
+      ]
+    },
+    {
+      "step": 73,
+      "title": "내부선 27: (3,8)와 (4,7) 잇기",
+      "net": "IR_GATE",
+      "a": [
+        3,
+        8
+      ],
+      "b": [
+        4,
+        7
+      ],
+      "path": [
+        [
+          3,
+          8
+        ],
+        [
+          4,
+          7
+        ]
+      ]
+    },
+    {
+      "step": 74,
+      "title": "내부선 28: (7,7)와 (7,8) 잇기",
+      "net": "IR_B",
+      "a": [
+        7,
+        7
+      ],
+      "b": [
+        7,
+        8
+      ],
+      "path": [
+        [
+          7,
+          7
+        ],
+        [
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "step": 75,
+      "title": "내부선 29: (7,7)와 (8,6) 잇기",
+      "net": "IR_B",
+      "a": [
+        7,
+        7
+      ],
+      "b": [
+        8,
+        6
+      ],
+      "path": [
+        [
+          7,
+          7
+        ],
+        [
+          8,
+          6
+        ]
+      ]
+    },
+    {
+      "step": 76,
+      "title": "내부선 30: (3,7)와 (4,6) 잇기",
+      "net": "CONTACT_N",
+      "a": [
+        3,
+        7
+      ],
+      "b": [
+        4,
+        6
+      ],
+      "path": [
+        [
+          3,
+          7
+        ],
+        [
+          4,
+          6
+        ]
+      ]
+    },
+    {
+      "step": 77,
+      "title": "내부선 31: (4,6)와 (5,6) 잇기",
+      "net": "CONTACT_N",
+      "a": [
+        4,
+        6
+      ],
+      "b": [
+        5,
+        6
+      ],
+      "path": [
+        [
+          4,
+          6
+        ],
+        [
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "step": 78,
+      "title": "내부선 32: (5,6)와 (6,6) 잇기",
+      "net": "CONTACT_N",
+      "a": [
+        5,
+        6
+      ],
+      "b": [
+        6,
+        6
+      ],
+      "path": [
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ]
+    },
+    {
+      "step": 79,
+      "title": "내부선 33: (6,0)와 (7,2) 잇기",
+      "net": "PWR_GATE",
+      "a": [
+        6,
+        0
+      ],
+      "b": [
+        7,
+        2
+      ],
+      "path": [
+        [
+          6,
+          0
+        ],
+        [
+          7,
+          2
+        ]
+      ]
+    },
+    {
+      "step": 80,
+      "title": "내부선 34: (7,2)와 (7,3) 잇기",
+      "net": "PWR_GATE",
+      "a": [
+        7,
+        2
+      ],
+      "b": [
+        7,
+        3
+      ],
+      "path": [
+        [
+          7,
+          2
+        ],
+        [
+          7,
+          3
+        ]
+      ]
+    },
+    {
+      "step": 81,
+      "title": "내부선 35: (4,0)와 (5,0) 잇기",
+      "net": "BTN",
+      "a": [
+        4,
+        0
+      ],
+      "b": [
+        5,
+        0
+      ],
+      "path": [
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ]
+    },
+    {
+      "step": 82,
+      "title": "내부선 36: (5,3)와 (6,4) 잇기",
+      "net": "Q3_B",
+      "a": [
+        5,
+        3
+      ],
+      "b": [
+        6,
+        4
+      ],
+      "path": [
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 83,
+      "title": "내부선 37: (6,4)와 (7,4) 잇기",
+      "net": "Q3_B",
+      "a": [
+        6,
+        4
+      ],
+      "b": [
+        7,
+        4
+      ],
+      "path": [
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          4
+        ]
+      ]
+    },
+    {
+      "step": 84,
+      "title": "내부선 38: (3,3)와 (5,4) 잇기",
+      "net": "HOLD_ISO",
+      "a": [
+        3,
+        3
+      ],
+      "b": [
+        5,
+        4
+      ],
+      "path": [
+        [
+          3,
+          3
+        ],
+        [
+          5,
+          4
+        ]
+      ]
+    }
+  ],
+  "electrical": {
+    "nets": 21,
+    "endpoint_errors": [],
+    "disconnected_nets": [],
+    "passed": true,
+    "guide_only_edges": 0,
+    "cad_only_edges": 0
+  },
+  "crossings": [
+    {
+      "steps": [
+        51,
+        73
+      ],
+      "nets": [
+        "GND",
+        "IR_GATE"
+      ],
+      "point": [
+        3.333333,
+        7.666667
+      ],
+      "under_charger": true
+    },
+    {
+      "steps": [
+        53,
+        82
+      ],
+      "nets": [
+        "GND",
+        "Q3_B"
+      ],
+      "point": [
+        5.333333,
+        3.333333
+      ],
+      "under_charger": true
+    },
+    {
+      "steps": [
+        53,
+        84
+      ],
+      "nets": [
+        "GND",
+        "HOLD_ISO"
+      ],
+      "point": [
+        4.5,
+        3.75
+      ],
+      "under_charger": true
+    },
+    {
+      "steps": [
+        58,
+        67
+      ],
+      "nets": [
+        "GND",
+        "VBAT_ADC"
+      ],
+      "point": [
+        10.0,
+        3.5
+      ],
+      "under_charger": true
+    },
+    {
+      "steps": [
+        63,
+        79
+      ],
+      "nets": [
+        "V5_A1",
+        "PWR_GATE"
+      ],
+      "point": [
+        6.666667,
+        1.333333
+      ],
+      "under_charger": false
+    }
+  ],
+  "foreign_pin_approaches": [],
+  "nominal_top_body_overlaps": [
+    {
+      "step": 54,
+      "part": "Q3",
+      "projected_overlap_mm": 1.6755,
+      "nominal_body_height_mm": 1.0
+    },
+    {
+      "step": 79,
+      "part": "Q2",
+      "projected_overlap_mm": 1.6755,
+      "nominal_body_height_mm": 1.0
+    },
+    {
+      "step": 84,
+      "part": "Q4",
+      "projected_overlap_mm": 1.4767,
+      "nominal_body_height_mm": 1.0
+    }
+  ],
+  "crowded_junctions": [
+    {
+      "hole": [
+        11,
+        3
+      ],
+      "jumper_ends": 3,
+      "terminals": [
+        "C2.2"
+      ]
+    }
+  ],
+  "route_review_steps": [
+    54,
+    79,
+    84
+  ],
+  "diameter_scenarios": [
+    {
+      "wire_od_mm": 0.5,
+      "crossing_wire_height_mm": 1.0,
+      "height_allowance_mm": 0.2,
+      "crossing_required_mm": 1.2,
+      "legacy_1_1mm_budget_margin_mm": -0.1,
+      "document_1_5mm_budget_margin_mm": 0.3,
+      "over_1mm_body_required_mm": 1.7
+    },
+    {
+      "wire_od_mm": 0.6,
+      "crossing_wire_height_mm": 1.2,
+      "height_allowance_mm": 0.2,
+      "crossing_required_mm": 1.4,
+      "legacy_1_1mm_budget_margin_mm": -0.3,
+      "document_1_5mm_budget_margin_mm": 0.1,
+      "over_1mm_body_required_mm": 1.8
+    },
+    {
+      "wire_od_mm": 0.8,
+      "crossing_wire_height_mm": 1.6,
+      "height_allowance_mm": 0.2,
+      "crossing_required_mm": 1.8,
+      "legacy_1_1mm_budget_margin_mm": -0.7,
+      "document_1_5mm_budget_margin_mm": -0.3,
+      "over_1mm_body_required_mm": 2.0
+    }
+  ],
+  "assumptions": {
+    "pitch_mm": 2.54,
+    "charger_grid_rectangle": [
+      0.38188976377952766,
+      1.610236220472441,
+      10.618110236220474,
+      8.303149606299213
+    ],
+    "step59_uses_current_text_waypoint": [
+      10,
+      2
+    ],
+    "component_bodies": "nominal rectangles in perfboard.py, not measured outlines",
+    "height_allowance_mm": 0.2,
+    "allowance_is": "illustrative margin for bending/assembly; not measured solder height",
+    "legacy_top_height_budget_mm": 1.1,
+    "document_top_height_budget_mm": 1.5,
+    "common_od_scenarios": "geometric comparisons only; not an AWG30 assignment to power nets",
+    "pad_diameter_and_solder_envelope": "unknown; center distances do not certify pad clearance",
+    "finite_width_corridor_and_bend_radius": "not globally routed or certified"
+  },
+  "unknowns": [
+    "actual wire OD and conductor/current suitability by net",
+    "actual board pad/hole diameter and solder envelope",
+    "measured SMD outlines, component/pin heights and rework access",
+    "fully specified routes and layers; crossing stack and bend radius",
+    "U1 underside clearance, actual tape/foam compression and ME-1a CAD update",
+    "assembled A2 height and CT-13b enclosure fit"
+  ],
+  "references": [
+    {
+      "label": "Jonard: AWG30 Kynar OD 0.50mm",
+      "url": "https://jonard.com/libraries/catalog_2021_1/files/basic-html/page79.html"
+    },
+    {
+      "label": "Adafruit: AWG30 silicone OD 0.80mm",
+      "url": "https://www.adafruit.com/product/2051"
+    }
+  ],
+  "input_hashes": {
+    "output/pdf/assembly-guide/START_조립가이드.html": "0473193f57070cbbee960a9935d179c9bcb95c59ad687dfece4ce81e4a5aa783",
+    "work/cube/perfboard.py": "f45fdc382a67edb928326452f220917f494039555b7eddef8c27b6b0076aa02c",
+    "work/cube/params.py": "a3aca4f475efaab3d67405cafe368be60e0a228833add2ab56f9ccbb1c172193"
+  }
+}

@@ -1,0 +1,13 @@
+부품,값,발자국,면,x,y,회전
+Q-P4,NTMS10P02R2G,Adafruit 1212 PTH 1/1.7,면 A,10.16,17.78,0
+Q-P3,NTMS10P02R2G,Adafruit 1212 PTH 1/1.7,면 A,27.94,17.78,0
+RB,4.7k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,19.05,5.08,90
+RA1,47k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,15.96,7.42,90
+RE3,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,22.14,7.42,90
+Q-P1,MMBT3904,SOT-23,면 B,7.94,5.08,180
+RA2,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,11.43,7.42,270
+R_G4,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,3.81,7.42,90
+Q-P2,MMBT3904,SOT-23,면 B,25.08,7.62,0
+RE1,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,28.11,7.42,90
+RE2,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,31.20,7.42,90
+R_G,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,면 A,34.29,7.42,90

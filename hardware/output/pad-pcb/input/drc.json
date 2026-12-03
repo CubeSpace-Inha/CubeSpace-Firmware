@@ -1,0 +1,16 @@
+{
+ "source": "pcbnew WriteDRCReport (KiCad 10.0.6), 저장한 pad-input.kicad_pcb",
+ "violations": [],
+ "unconnected_items": [],
+ "warnings": {
+  "silk_over_copper": 5
+ },
+ "harness_baseline": [
+  {
+   "type": "unresolved_variable",
+   "description": "Unresolved text variable",
+   "severity": "error",
+   "items": []
+  }
+ ]
+}

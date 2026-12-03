@@ -1,0 +1,16 @@
+{
+  "CUBE": {
+    "components": 35,
+    "pins": 84,
+    "nets": 23,
+    "pages": 1,
+    "rendered_pins": 84
+  },
+  "PAD": {
+    "components": 526,
+    "pins": 1987,
+    "nets": 498,
+    "pages": 3,
+    "rendered_pins": 1987
+  }
+}

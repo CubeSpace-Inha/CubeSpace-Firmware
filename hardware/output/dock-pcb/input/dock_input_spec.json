@@ -1,0 +1,270 @@
+{
+ "name": "dock-input",
+ "zip": "DOCK_INPUT_R1_gerbers.zip",
+ "outline": [
+  [
+   0,
+   0
+  ],
+  [
+   15.24,
+   0
+  ],
+  [
+   15.24,
+   7.62
+  ],
+  [
+   0,
+   7.62
+  ]
+ ],
+ "parts": [],
+ "wires": [
+  {
+   "ref": "J_DC+",
+   "x": 1.27,
+   "y": 6.35,
+   "side": "F",
+   "smd": true,
+   "net": "BUS5V",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_BUS+",
+   "x": 13.97,
+   "y": 6.35,
+   "side": "F",
+   "smd": true,
+   "net": "BUS5V",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_CD+",
+   "x": 8.89,
+   "y": 6.35,
+   "side": "F",
+   "smd": false,
+   "net": "BUS5V",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "J_DC-",
+   "x": 1.27,
+   "y": 1.27,
+   "side": "F",
+   "smd": true,
+   "net": "GND",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_BUS-",
+   "x": 13.97,
+   "y": 1.27,
+   "side": "F",
+   "smd": true,
+   "net": "GND",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_CD-",
+   "x": 8.89,
+   "y": 1.27,
+   "side": "F",
+   "smd": false,
+   "net": "GND",
+   "w": 1.8,
+   "h": 1.8,
+   "drill": 1.0
+  },
+  {
+   "ref": "STRIP_BUS5V_1",
+   "x": 7.62,
+   "y": 6.3,
+   "side": "F",
+   "smd": true,
+   "net": "BUS5V",
+   "w": 14.6,
+   "h": 2.0,
+   "drill": null
+  },
+  {
+   "ref": "STRIP_GND_1",
+   "x": 7.62,
+   "y": 1.32,
+   "side": "F",
+   "smd": true,
+   "net": "GND",
+   "w": 14.6,
+   "h": 2.0,
+   "drill": null
+  }
+ ],
+ "keepouts": [],
+ "silk": [
+  {
+   "side": "B",
+   "pts": [
+    [
+     10.49,
+     6.35
+    ],
+    [
+     11.49,
+     6.35
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_CD+ +"
+  },
+  {
+   "side": "B",
+   "pts": [
+    [
+     10.99,
+     5.85
+    ],
+    [
+     10.99,
+     6.85
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_CD+ +"
+  },
+  {
+   "side": "B",
+   "pts": [
+    [
+     10.49,
+     1.27
+    ],
+    [
+     11.49,
+     1.27
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_CD- -"
+  },
+  {
+   "side": "F",
+   "pts": [
+    [
+     0.77,
+     4.45
+    ],
+    [
+     1.77,
+     4.45
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_DC+ +"
+  },
+  {
+   "side": "F",
+   "pts": [
+    [
+     1.27,
+     3.95
+    ],
+    [
+     1.27,
+     4.95
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_DC+ +"
+  },
+  {
+   "side": "F",
+   "pts": [
+    [
+     0.77,
+     2.67
+    ],
+    [
+     1.77,
+     2.67
+    ]
+   ],
+   "width": 0.2,
+   "why": "J_DC- -"
+  }
+ ],
+ "zones": [
+  {
+   "layer": "F",
+   "rect": [
+    0,
+    0,
+    15.24,
+    7.62
+   ],
+   "max_h": 8.0
+  },
+  {
+   "layer": "B",
+   "rect": [
+    0,
+    0,
+    15.24,
+    7.62
+   ],
+   "max_h": 8.0
+  }
+ ],
+ "rules": {
+  "clear": 0.2,
+  "edge": 0.3,
+  "via_d": 0.6,
+  "via_drill": 0.3,
+  "width": {
+   "BUS5V": 0.5,
+   "GND": 0.5,
+   "*": 0.3
+  }
+ },
+ "net_class_wide": [
+  "BUS5V",
+  "GND"
+ ],
+ "texts": [
+  {
+   "text": "+5V",
+   "side": "F",
+   "x": 3.9,
+   "y": 4.2
+  },
+  {
+   "text": "GND",
+   "side": "F",
+   "x": 12.2,
+   "y": 3.4
+  },
+  {
+   "text": "DOCK IN R1",
+   "side": "B",
+   "x": 7.62,
+   "y": 3.81
+  }
+ ],
+ "fixed": [],
+ "silk_w": 0.15,
+ "fab_apart": true,
+ "faces": {
+  "F": "면 A",
+  "B": "면 B"
+ }
+}

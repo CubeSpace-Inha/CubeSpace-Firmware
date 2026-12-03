@@ -1,0 +1,30 @@
+부품,값,발자국,면,x,y,회전
+D2,1N5819,D_DO-41_SOD81_P7.62mm_Horizontal,아랫면,7.86,19.07,180
+R4,200k,R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal,아랫면,20.32,16.51,0
+R5,100k,R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal,아랫면,26.67,13.97,90
+R1,47,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,아랫면,14.81,12.80,0
+D1,TSAL4400,LED_D3.0mm,아랫면,15.24,8.89,180
+Q1,2N3904,TO-92_Inline_Wide,아랫면,21.59,6.35,270
+R8,10k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,아랫면,7.62,7.40,0
+R2,1k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,아랫면,14.84,4.31,0
+R3,100k,R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal,아랫면,15.24,1.27,180
+Q2,AO3401A,SOT-23,아랫면,17.41,20.32,0
+R9,100k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,윗면,16.51,20.57,270
+D3,1N4148W,D_SOD-123,아랫면,14.22,20.32,270
+D5,1N4148W,D_SOD-123,윗면,13.97,19.60,90
+C4,100u,C_1210_3225Metric_Pad1.33x2.70mm_HandSolder,윗면,19.40,20.30,270
+Q3,MMBT3904,SOT-23,아랫면,21.42,12.38,270
+D4,1N4148W,D_SOD-123,윗면,19.90,10.82,0
+R11,100k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,아랫면,6.00,10.90,270
+R10,10k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,아랫면,18.65,9.30,90
+R12,100k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,윗면,8.60,16.60,270
+C3,10u,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,아랫면,10.16,16.43,180
+D6,1N4148W,D_SOD-123,윗면,5.25,16.20,180
+Q4,MMBT3904,SOT-23,윗면,10.37,10.00,180
+R13,47k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,윗면,11.73,15.74,90
+R14,100k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,아랫면,8.90,10.05,180
+R15,10k,R_0805_2012Metric_Pad1.20x1.40mm_HandSolder,윗면,6.21,11.86,0
+C2,100n,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,윗면,21.00,15.00,180
+C1,10n,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,아랫면,7.16,3.45,180
+C3B (NC),10u,C_0805_2012Metric_Pad1.18x1.45mm_HandSolder,아랫면,8.89,13.52,270
+D2B (NC),PMEG2010ER,Nexperia_CFP3_SOD-123W,아랫면,5.45,16.22,180

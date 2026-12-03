@@ -1,0 +1,367 @@
+{
+ "name": "dock_pogo",
+ "zip": "DOCK_POGO_R1_gerbers.zip",
+ "outline": [
+  [
+   0,
+   0
+  ],
+  [
+   22.86,
+   0
+  ],
+  [
+   22.86,
+   13.2
+  ],
+  [
+   0,
+   13.2
+  ]
+ ],
+ "parts": [
+  {
+   "ref": "P+",
+   "value": "0906-1-15-20-75-14-11-0",
+   "lib": null,
+   "fp": "PTH 0.7/1.6",
+   "side": "F",
+   "x": 3.81,
+   "y": 3.81,
+   "rot": 0.0,
+   "pads": {
+    "1": "POGO+"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     3.81
+    ]
+   },
+   "h": 4.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    2.8955,
+    2.8955,
+    4.7245,
+    4.7245
+   ],
+   "courtyard": null,
+   "custom": [
+    {
+     "num": "1",
+     "x": 3.81,
+     "y": 3.81,
+     "w": 1.6,
+     "h": 1.6,
+     "shape": "circle",
+     "drill": 0.7,
+     "net": "POGO+"
+    }
+   ]
+  },
+  {
+   "ref": "P-",
+   "value": "0906-1-15-20-75-14-11-0",
+   "lib": null,
+   "fp": "PTH 0.7/1.6",
+   "side": "F",
+   "x": 19.05,
+   "y": 3.81,
+   "rot": 0.0,
+   "pads": {
+    "1": "GND"
+   },
+   "targets": {
+    "1": [
+     19.05,
+     3.81
+    ]
+   },
+   "h": 4.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    18.1355,
+    2.8955,
+    19.9645,
+    4.7245
+   ],
+   "courtyard": null,
+   "custom": [
+    {
+     "num": "1",
+     "x": 19.05,
+     "y": 3.81,
+     "w": 1.6,
+     "h": 1.6,
+     "shape": "circle",
+     "drill": 0.7,
+     "net": "GND"
+    }
+   ]
+  },
+  {
+   "ref": "H1",
+   "value": "M2x5 둥근머리 탭핑",
+   "lib": null,
+   "fp": "NPTH 2.2",
+   "side": "B",
+   "x": 3.81,
+   "y": 11.43,
+   "rot": 0.0,
+   "pads": {
+    "1": null
+   },
+   "targets": {
+    "1": [
+     3.81,
+     11.43
+    ]
+   },
+   "h": 1.4,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    1.91,
+    9.53,
+    5.71,
+    13.33
+   ],
+   "courtyard": null,
+   "custom": [
+    {
+     "num": "1",
+     "x": 3.81,
+     "y": 11.43,
+     "w": 2.2,
+     "h": 2.2,
+     "shape": "circle",
+     "drill": 2.2,
+     "net": null
+    }
+   ]
+  },
+  {
+   "ref": "H2",
+   "value": "M2x5 둥근머리 탭핑",
+   "lib": null,
+   "fp": "NPTH 2.2",
+   "side": "B",
+   "x": 19.05,
+   "y": 11.43,
+   "rot": 0.0,
+   "pads": {
+    "1": null
+   },
+   "targets": {
+    "1": [
+     19.05,
+     11.43
+    ]
+   },
+   "h": 1.4,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    17.15,
+    9.53,
+    20.95,
+    13.33
+   ],
+   "courtyard": null,
+   "custom": [
+    {
+     "num": "1",
+     "x": 19.05,
+     "y": 11.43,
+     "w": 2.2,
+     "h": 2.2,
+     "shape": "circle",
+     "drill": 2.2,
+     "net": null
+    }
+   ]
+  }
+ ],
+ "wires": [
+  {
+   "ref": "J_BP",
+   "x": 1.27,
+   "y": 3.81,
+   "side": "B",
+   "smd": true,
+   "net": "BUS5V",
+   "w": 1.9,
+   "h": 3.0,
+   "drill": null
+  },
+  {
+   "ref": "J_PTC1",
+   "x": 1.27,
+   "y": 1.27,
+   "side": "B",
+   "smd": true,
+   "net": "BUS5V",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_PTC2",
+   "x": 6.35,
+   "y": 1.27,
+   "side": "B",
+   "smd": true,
+   "net": "POGO+",
+   "w": 1.9,
+   "h": 1.9,
+   "drill": null
+  },
+  {
+   "ref": "J_BN",
+   "x": 21.59,
+   "y": 3.81,
+   "side": "B",
+   "smd": true,
+   "net": "GND",
+   "w": 1.9,
+   "h": 3.0,
+   "drill": null
+  }
+ ],
+ "keepouts": [
+  {
+   "layer": "F",
+   "rect": [
+    0,
+    0,
+    22.86,
+    13.2
+   ],
+   "why": "면 A는 바닥판 밑면에 밀착: 배선·비아 없음",
+   "kind": "route"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    1.66,
+    9.28,
+    5.96,
+    13.58
+   ],
+   "why": "나사 머리",
+   "kind": "route"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    16.9,
+    9.28,
+    21.2,
+    13.58
+   ],
+   "why": "나사 머리",
+   "kind": "route"
+  }
+ ],
+ "zones": [
+  {
+   "layer": "F",
+   "rect": [
+    0,
+    0,
+    22.86,
+    13.2
+   ],
+   "max_h": 4.6
+  },
+  {
+   "layer": "B",
+   "rect": [
+    0,
+    0,
+    22.86,
+    13.2
+   ],
+   "max_h": 8.0
+  }
+ ],
+ "rules": {
+  "clear": 0.2,
+  "edge": 0.3,
+  "via_d": 0.6,
+  "via_drill": 0.3,
+  "width": {
+   "BUS5V": 1.0,
+   "GND": 1.0,
+   "POGO+": 1.0,
+   "*": 0.3
+  }
+ },
+ "net_class_wide": [
+  "BUS5V",
+  "GND",
+  "POGO+"
+ ],
+ "texts": [
+  {
+   "text": "DOCK POGO R1",
+   "side": "F",
+   "x": 11.43,
+   "y": 7.6
+  },
+  {
+   "text": "BOTTOM",
+   "side": "B",
+   "x": 11.43,
+   "y": 7.6
+  }
+ ],
+ "silk": [
+  {
+   "side": "B",
+   "pts": [
+    [
+     2.615,
+     2.31
+    ],
+    [
+     2.615,
+     5.31
+    ]
+   ],
+   "width": 0.2,
+   "why": "버스 맨선 멈춤(BP–P+ 사이)"
+  }
+ ],
+ "silk_w": 0.15,
+ "fab_apart": true,
+ "faces": {
+  "F": "면 A",
+  "B": "면 B"
+ },
+ "fixed": [
+  "P+",
+  "P-",
+  "H1",
+  "H2"
+ ]
+}

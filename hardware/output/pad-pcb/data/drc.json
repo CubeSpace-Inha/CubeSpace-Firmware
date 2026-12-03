@@ -1,0 +1,17 @@
+{
+ "source": "pcbnew WriteDRCReport (KiCad 10.0.6), 저장한 pad-data.kicad_pcb",
+ "violations": [],
+ "unconnected_items": [],
+ "warnings": {
+  "silk_edge_clearance": 10,
+  "silk_over_copper": 2
+ },
+ "harness_baseline": [
+  {
+   "type": "unresolved_variable",
+   "description": "Unresolved text variable",
+   "severity": "error",
+   "items": []
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "id": "matrix",
+    "file": "product-images/matrix.webp",
+    "source": "https://docs.waveshare.com/assets/images/ESP32-S3-Matrix_entity_2-428f0e82a4f163a365edecbc756f9176.webp",
+    "bytes": 62326
+  },
+  {
+    "id": "perfboard-comparison",
+    "file": "product-images/perfboard.jpg",
+    "source": "https://ecimg.cafe24img.com/pg897b72522316021/icfactory/web/product/big/20240403/56f4dee61c43119bef8b51d86089c41e.jpg",
+    "bytes": 69480
+  },
+  {
+    "id": "contact",
+    "pending": "사용자 지정 제품 사진 확인 대기"
+  },
+  {
+    "id": "button",
+    "pending": "사용자 지정 제품 사진 확인 대기"
+  },
+  {
+    "id": "ir",
+    "file": "product-images/ir.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/010/195/993/TSAL4400_sml.jpg",
+    "bytes": 3446
+  },
+  {
+    "id": "sensor",
+    "file": "product-images/sensor.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/200/291/319/PT204-6B_sml.jpg",
+    "bytes": 2688
+  },
+  {
+    "id": "zero",
+    "file": "product-images/zero.webp",
+    "source": "https://docs.waveshare.com/assets/images/ESP32-S3-Zero-details-intro-68b42f5b97375cfbcc968728848c48e3.webp",
+    "bytes": 49062
+  },
+  {
+    "id": "mux",
+    "file": "product-images/mux.jpg",
+    "source": "https://www.icbanq.com/icdownload/data/ICBShop/Product/l582.JPG",
+    "bytes": 20369
+  },
+  {
+    "id": "strip-comparison",
+    "file": "product-images/strip-comparison.jpg",
+    "source": "https://www.bestlightingbuy.com/media/catalog/product/cache/712x550/4mm-wide-ws2812-2020-addressable-rgb-led-strip,-5v,-200-120-90-leds-m-density-available-1.jpg",
+    "bytes": 38203
+  },
+  {
+    "id": "buffer",
+    "file": "product-images/buffer.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/100/620/497/Mfg_296%7E4040049%7EN%7E14_sml%28200x200%29.jpg",
+    "bytes": 4243
+  },
+  {
+    "id": "pmos",
+    "file": "product-images/pmos.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/003/213/067/785%7EPO-00001%7E%7E3_sml%28200x200%29.jpg",
+    "bytes": 3259
+  },
+  {
+    "id": "power",
+    "file": "product-images/power.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/300/316/231/MFG_GST60A_sml.jpg",
+    "bytes": 5074
+  },
+  {
+    "id": "battery",
+    "file": "product-images/battery.jpg",
+    "source": "https://www.devicemart.co.kr/data/collect_img/kind_0/goods/large/1360745.jpg",
+    "bytes": 82677
+  },
+  {
+    "id": "schottky",
+    "file": "product-images/schottky.jpg",
+    "source": "https://www.devicemart.co.kr/data/collect_img/kind_0/goods/large/200601261930540.jpg",
+    "bytes": 40470
+  },
+  {
+    "id": "npn",
+    "file": "product-images/npn.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/030/973/298/31%7ESOT23-3%7EF%2CN%2CSA%7E3_sml.jpg",
+    "bytes": 4135
+  },
+  {
+    "id": "strip",
+    "pending": "사용자 지정 제품 사진 확인 대기"
+  },
+  {
+    "id": "irtransistor",
+    "file": "product-images/irtransistor.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/003/199/932/488%7EMKT-ZA03D%7E%7E3_sml%28200x200%29.jpg",
+    "bytes": 2870
+  },
+  {
+    "id": "signaldiode",
+    "file": "product-images/signaldiode.jpg",
+    "source": "https://mm.digikey.com/Volume0/opasdata/d220001/derivates/1/003/250/994/MFG_31%7ESOD123%7E%7E2_sml%28200x200%29.jpg",
+    "bytes": 3933
+  },
+  {
+    "id": "charger",
+    "file": "product-images/charger.png",
+    "source": "https://www.devicemart.co.kr/data/goods/1/2022/04/_tmp_61bb6892dafbbafcbe74f748f29149827817view.png",
+    "bytes": 127985
+  }
+]

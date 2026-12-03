@@ -1,0 +1,65 @@
+{
+  "review_date": "2026-10-11",
+  "overview": "DESIGN_전체설계.html",
+  "electrical_connection_checks": {
+    "cube_components": 35,
+    "cube_terminals": 84,
+    "cube_nets": 23,
+    "A2_nets_match_circuit_source": true,
+    "viewer_connection_data_unchanged": true
+  },
+  "existing_cad_tests": {
+    "passed": 45,
+    "inputs": "current unmeasured params.py assumptions",
+    "certifies_updated_material_or_wire_fit": false
+  },
+  "html_checks": {
+    "local_links_and_images": 86,
+    "broken_local_references": 0,
+    "duplicate_ids": 0,
+    "javascript_syntax": "passed",
+    "isolated_script_function_checks": "passed",
+    "browser_layout": "not completed; concurrent browser control conflict"
+  },
+  "pending": [
+    "H1: measured 35/40 size decision",
+    "H3: battery connector fit",
+    "H4: ME-1a dimensions not reflected in CAD",
+    "H15: purchased NPN model differs from archived circuit label",
+    "H16: actual acrylic thickness and window fit",
+    "CT-13b: actual wire, connector and battery clearance"
+  ],
+  "source_hashes": {
+    "hardware/work/cube/params.py": "a3aca4f475efaab3d67405cafe368be60e0a228833add2ab56f9ccbb1c172193",
+    "hardware/work/circuit_data.py": "8e6eb7ff823b30588f5ef730607c445f061fb382890fe98ac239b8cda6b36932",
+    "hardware/output/pdf/assembly-guide/DESIGN_전체설계.html": "ae49e0fff72dddafc5bdffc58999af8ceb9f167b2f688dfb35c2e4ce8c37dc36"
+  },
+  "a2_wiring_review": {
+    "report": "A2_배선검증.html",
+    "data": "A2_배선검증.json",
+    "result": "NOT_VERIFIED",
+    "guide_jumpers": 38,
+    "a2_nets": 21,
+    "electrical_connectivity_passed": true,
+    "foreign_pad_center_hit_steps": [
+      52,
+      56
+    ],
+    "nominal_body_overlap_steps": [
+      54,
+      79,
+      84
+    ],
+    "interior_wire_crossings": 5,
+    "under_legacy_charger_crossings": 4,
+    "focused_tests_passed": 14,
+    "measured_fit_certified": false,
+    "route_or_height_review_required": [
+      52,
+      54,
+      56,
+      79,
+      84
+    ]
+  }
+}

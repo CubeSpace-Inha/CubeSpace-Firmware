@@ -1,0 +1,36 @@
+﻿부품명,규격,종류,비고
+A1,Waveshare ESP32-S3-Matrix,module,상용 개발보드. 나머지 외부 패드 미연결. GPIO7 내부 풀업 사용.
+U1,TP4056 + 보호회로 / SZH-LIP001,module,IN-/OUT- 내부 공통 여부와 보호 경로 실물 확인. 내부 Rprog를 10k로 교체하는 시험안.
+B1,TW602030 / 1S 3.7V 300mAh,battery,셀 허용 충전전류·커넥터 극성 확인.
+J-BAT,분리형 2핀 커넥터,connector,핀 1/2는 본 도면의 극성 정의. 실제 하우징 번호·극성 확인.
+P1,도크 + 접점,contact,
+P2,도크 - 접점,contact,
+SW2,TL1015AF160QG,switch,"E-Switch 순간 버튼. 상부 작동, 전기 단자 2개."
+S1,Omron D2F-01FL-D,switch,
+Q1,2N3904 / TO-92,NPN,"B/C/E로 식별. onsemi 예: 1=E, 2=B, 3=C. 다른 제조사 대조 필수."
+Q2,AO3401A,PMOS,P채널. 내부 다이오드 때문에 OFF가 USB 역급전 차단을 보장하지 않음.
+Q3,MMBT3904-7-F,NPN,
+Q4,MMBT3904-7-F,NPN,R1 보완. R6/R7 분압 대신 LOW 활성 입력.
+D1,TSAL4400 / 940nm,LED,
+D2,1N5819,D,
+D3,1N4148W,D,
+D4,1N4148W,D,
+D5,1N4148W,D,
+D6,1N4148W,D,
+R1,47 ohm,R,
+R2,1k,R,
+R3,100k,R,
+R4,200k,R,
+R5,100k,R,
+R8,10k,R,
+R9,100k,R,
+R10,10k,R,
+R11,100k,R,
+R12,100k,R,
+R13,47k,R,
+R14,100k,R,
+R15,10k,R,
+C1,10nF,C,
+C2,100nF,C,
+C3,10uF ceramic,C,
+C4,100uF ceramic,C,

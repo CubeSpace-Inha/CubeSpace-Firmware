@@ -1,0 +1,1249 @@
+{
+ "outline": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   30.48,
+   0.0
+  ],
+  [
+   30.48,
+   17.86
+  ],
+  [
+   25.48,
+   22.86
+  ],
+  [
+   5.0,
+   22.86
+  ],
+  [
+   0.0,
+   17.86
+  ]
+ ],
+ "parts": [
+  {
+   "ref": "D2",
+   "value": "1N5819",
+   "lib": "Diode_THT",
+   "fp": "D_DO-41_SOD81_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 7.62,
+   "y": 19.05,
+   "rot": 180.0,
+   "pads": {
+    "1": "DOCK5V",
+    "2": "DOCK_RAW"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     19.05
+    ],
+    "2": [
+     3.81,
+     19.05
+    ]
+   },
+   "h": 2.7,
+   "nc": false,
+   "move": [
+    0.24,
+    0.02,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R4",
+   "value": "200k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 20.32,
+   "y": 16.51,
+   "rot": 0.0,
+   "pads": {
+    "1": "V5_A1",
+    "2": "VBAT_ADC"
+   },
+   "targets": {
+    "1": [
+     16.51,
+     16.51
+    ],
+    "2": [
+     24.13,
+     16.51
+    ]
+   },
+   "h": 1.9,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R5",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0204_L3.6mm_D1.6mm_P5.08mm_Horizontal",
+   "side": "B",
+   "x": 26.67,
+   "y": 13.97,
+   "rot": 90.0,
+   "pads": {
+    "1": "VBAT_ADC",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     26.67,
+     16.51
+    ],
+    "2": [
+     26.67,
+     11.43
+    ]
+   },
+   "h": 1.9,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R1",
+   "value": "47",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 7.62,
+   "y": 8.89,
+   "rot": 0.0,
+   "pads": {
+    "1": "V3",
+    "2": "IR_A"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     8.89
+    ],
+    "2": [
+     11.43,
+     8.89
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    7.19,
+    3.91,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D1",
+   "value": "TSAL4400",
+   "lib": "LED_THT",
+   "fp": "LED_D3.0mm",
+   "side": "B",
+   "x": 15.24,
+   "y": 8.89,
+   "rot": 180.0,
+   "pads": {
+    "1": "IR_K",
+    "2": "IR_A"
+   },
+   "targets": {
+    "1": [
+     16.51,
+     8.89
+    ],
+    "2": [
+     13.97,
+     8.89
+    ]
+   },
+   "h": 5.3,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "Q1",
+   "value": "2N3904",
+   "lib": "Package_TO_SOT_THT",
+   "fp": "TO-92_Inline_Wide",
+   "side": "B",
+   "x": 21.59,
+   "y": 6.35,
+   "rot": 270.0,
+   "pads": {
+    "1": "GND",
+    "2": "IR_B",
+    "3": "IR_K"
+   },
+   "targets": {
+    "1": [
+     21.59,
+     3.81
+    ],
+    "2": [
+     21.59,
+     6.35
+    ],
+    "3": [
+     21.59,
+     8.89
+    ]
+   },
+   "h": 4.2,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": [
+    20.574,
+    2.794,
+    27.686,
+    9.906
+   ]
+  },
+  {
+   "ref": "R8",
+   "value": "10k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 7.62,
+   "y": 6.35,
+   "rot": 0.0,
+   "pads": {
+    "1": "V3",
+    "2": "CONTACT_N"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     6.35
+    ],
+    "2": [
+     11.43,
+     6.35
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    1.05,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 15.24,
+   "y": 3.81,
+   "rot": 0.0,
+   "pads": {
+    "1": "IR_GATE",
+    "2": "IR_B"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     3.81
+    ],
+    "2": [
+     19.05,
+     3.81
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    -0.4,
+    0.5,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R3",
+   "value": "100k",
+   "lib": "Resistor_THT",
+   "fp": "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal",
+   "side": "B",
+   "x": 15.24,
+   "y": 1.27,
+   "rot": 180.0,
+   "pads": {
+    "1": "IR_B",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     19.05,
+     1.27
+    ],
+    "2": [
+     11.43,
+     1.27
+    ]
+   },
+   "h": 2.5,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "Q2",
+   "value": "AO3401A",
+   "lib": "Package_TO_SOT_SMD",
+   "fp": "SOT-23",
+   "side": "B",
+   "x": 17.78,
+   "y": 20.32,
+   "rot": 22.890552,
+   "pads": {
+    "1": "PWR_GATE",
+    "2": "VBAT",
+    "3": "V5_A1"
+   },
+   "targets": {
+    "1": [
+     16.655,
+     21.27
+    ],
+    "2": [
+     16.655,
+     19.37
+    ],
+    "3": [
+     18.905,
+     20.32
+    ]
+   },
+   "h": 1.25,
+   "nc": false,
+   "move": [
+    0,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R9",
+   "value": "100k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "F",
+   "x": 16.51,
+   "y": 20.32,
+   "rot": 270.0,
+   "pads": {
+    "1": "VBAT",
+    "2": "PWR_GATE"
+   },
+   "targets": {
+    "1": [
+     16.51,
+     19.05
+    ],
+    "2": [
+     16.51,
+     21.59
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    0,
+    0.25,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D3",
+   "value": "1N4148W",
+   "lib": "Diode_SMD",
+   "fp": "D_SOD-123",
+   "side": "B",
+   "x": 13.97,
+   "y": 20.32,
+   "rot": 270.0,
+   "pads": {
+    "1": "BTN",
+    "2": "PWR_GATE"
+   },
+   "targets": {
+    "1": [
+     13.97,
+     19.05
+    ],
+    "2": [
+     13.97,
+     21.59
+    ]
+   },
+   "h": 1.35,
+   "nc": false,
+   "move": [
+    0.25,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D5",
+   "value": "1N4148W",
+   "lib": "Diode_SMD",
+   "fp": "D_SOD-123",
+   "side": "F",
+   "x": 13.97,
+   "y": 17.78,
+   "rot": 90.0,
+   "pads": {
+    "1": "BTN",
+    "2": "BTN_N"
+   },
+   "targets": {
+    "1": [
+     13.97,
+     19.05
+    ],
+    "2": [
+     13.97,
+     16.51
+    ]
+   },
+   "h": 1.35,
+   "nc": false,
+   "move": [
+    0,
+    1.82,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "C4",
+   "value": "100u",
+   "lib": "Capacitor_SMD",
+   "fp": "C_1210_3225Metric_Pad1.33x2.70mm_HandSolder",
+   "side": "F",
+   "x": 20.32,
+   "y": 21.59,
+   "rot": 0.0,
+   "pads": {
+    "1": "V5_A1",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     19.05,
+     21.59
+    ],
+    "2": [
+     21.59,
+     21.59
+    ]
+   },
+   "h": 2.8,
+   "nc": false,
+   "move": [
+    -0.92,
+    -1.29,
+    270
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "Q3",
+   "value": "MMBT3904",
+   "lib": "Package_TO_SOT_SMD",
+   "fp": "SOT-23",
+   "side": "B",
+   "x": 20.32,
+   "y": 12.7,
+   "rot": 296.565051,
+   "pads": {
+    "1": "Q3_B",
+    "2": "GND",
+    "3": "PWR_GATE"
+   },
+   "targets": {
+    "1": [
+     19.37,
+     11.75
+    ],
+    "2": [
+     21.27,
+     11.75
+    ],
+    "3": [
+     20.32,
+     13.65
+    ]
+   },
+   "h": 1.11,
+   "nc": false,
+   "move": [
+    1.1,
+    0,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D4",
+   "value": "1N4148W",
+   "lib": "Diode_SMD",
+   "fp": "D_SOD-123",
+   "side": "F",
+   "x": 20.32,
+   "y": 11.43,
+   "rot": 0.0,
+   "pads": {
+    "1": "Q3_B",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     19.05,
+     11.43
+    ],
+    "2": [
+     21.59,
+     11.43
+    ]
+   },
+   "h": 1.35,
+   "nc": false,
+   "move": [
+    -0.42,
+    -0.61,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R11",
+   "value": "100k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "B",
+   "x": 16.51,
+   "y": 12.7,
+   "rot": 270.0,
+   "pads": {
+    "1": "Q3_B",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     16.51,
+     11.43
+    ],
+    "2": [
+     16.51,
+     13.97
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    -10.51,
+    -1.8,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R10",
+   "value": "10k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "B",
+   "x": 5.08,
+   "y": 16.51,
+   "rot": 0.0,
+   "pads": {
+    "1": "HOLD_ISO",
+    "2": "Q3_B"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     16.51
+    ],
+    "2": [
+     6.35,
+     16.51
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    13.57,
+    -7.21,
+    90
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R12",
+   "value": "100k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "F",
+   "x": 7.62,
+   "y": 16.51,
+   "rot": 180.0,
+   "pads": {
+    "1": "DOCK_PULSE",
+    "2": "Q3_B"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     16.51
+    ],
+    "2": [
+     6.35,
+     16.51
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    0.98,
+    0.09,
+    90
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "C3",
+   "value": "10u",
+   "lib": "Capacitor_SMD",
+   "fp": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+   "side": "B",
+   "x": 10.16,
+   "y": 16.51,
+   "rot": 180.0,
+   "pads": {
+    "1": "DOCK5V",
+    "2": "DOCK_PULSE"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     16.51
+    ],
+    "2": [
+     8.89,
+     16.51
+    ]
+   },
+   "h": 1.35,
+   "nc": false,
+   "move": [
+    0,
+    -0.08,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D6",
+   "value": "1N4148W",
+   "lib": "Diode_SMD",
+   "fp": "D_SOD-123",
+   "side": "F",
+   "x": 3.81,
+   "y": 15.24,
+   "rot": 90.0,
+   "pads": {
+    "1": "HOLD_ISO",
+    "2": "PWR_HOLD"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     16.51
+    ],
+    "2": [
+     3.81,
+     13.97
+    ]
+   },
+   "h": 1.35,
+   "nc": false,
+   "move": [
+    1.44,
+    0.96,
+    90
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "Q4",
+   "value": "MMBT3904",
+   "lib": "Package_TO_SOT_SMD",
+   "fp": "SOT-23",
+   "side": "F",
+   "x": 10.16,
+   "y": 12.7,
+   "rot": 153.434949,
+   "pads": {
+    "1": "Q4_B",
+    "2": "GND",
+    "3": "DOCK_N"
+   },
+   "targets": {
+    "1": [
+     11.11,
+     13.65
+    ],
+    "2": [
+     11.11,
+     11.75
+    ],
+    "3": [
+     9.21,
+     12.7
+    ]
+   },
+   "h": 1.11,
+   "nc": false,
+   "move": [
+    -0.11,
+    -2.7,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R13",
+   "value": "47k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "F",
+   "x": 11.43,
+   "y": 15.24,
+   "rot": 90.0,
+   "pads": {
+    "1": "DOCK5V",
+    "2": "Q4_B"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     16.51
+    ],
+    "2": [
+     11.43,
+     13.97
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    0.3,
+    0.5,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R14",
+   "value": "100k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "B",
+   "x": 11.43,
+   "y": 12.7,
+   "rot": 90.0,
+   "pads": {
+    "1": "Q4_B",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     11.43,
+     13.97
+    ],
+    "2": [
+     11.43,
+     11.43
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    -2.53,
+    -2.65,
+    90
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "R15",
+   "value": "10k",
+   "lib": "Resistor_SMD",
+   "fp": "R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+   "side": "F",
+   "x": 5.08,
+   "y": 11.43,
+   "rot": 0.0,
+   "pads": {
+    "1": "V3",
+    "2": "DOCK_N"
+   },
+   "targets": {
+    "1": [
+     3.81,
+     11.43
+    ],
+    "2": [
+     6.35,
+     11.43
+    ]
+   },
+   "h": 0.6,
+   "nc": false,
+   "move": [
+    1.13,
+    0.43,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "C2",
+   "value": "100n",
+   "lib": "Capacitor_SMD",
+   "fp": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+   "side": "F",
+   "x": 26.67,
+   "y": 17.78,
+   "rot": 270.0,
+   "pads": {
+    "1": "VBAT_ADC",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     26.67,
+     16.51
+    ],
+    "2": [
+     26.67,
+     19.05
+    ]
+   },
+   "h": 0.95,
+   "nc": false,
+   "move": [
+    -5.67,
+    -2.78,
+    270
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "C1",
+   "value": "10n",
+   "lib": "Capacitor_SMD",
+   "fp": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+   "side": "B",
+   "x": 7.62,
+   "y": 3.81,
+   "rot": 180.0,
+   "pads": {
+    "1": "CONTACT_N",
+    "2": "GND"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     3.81
+    ],
+    "2": [
+     6.35,
+     3.81
+    ]
+   },
+   "h": 0.75,
+   "nc": false,
+   "move": [
+    -0.46,
+    -0.36,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "C3B",
+   "value": "10u",
+   "lib": "Capacitor_SMD",
+   "fp": "C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
+   "side": "B",
+   "x": 8.89,
+   "y": 13.97,
+   "rot": 270.0,
+   "pads": {
+    "1": "DOCK5V",
+    "2": "DOCK_PULSE"
+   },
+   "targets": {
+    "1": [
+     8.89,
+     12.7
+    ],
+    "2": [
+     8.89,
+     15.24
+    ]
+   },
+   "h": 1.35,
+   "nc": true,
+   "move": [
+    0,
+    -0.45,
+    0
+   ],
+   "flat_body": null
+  },
+  {
+   "ref": "D2B",
+   "value": "PMEG2010ER",
+   "lib": "Diode_SMD",
+   "fp": "Nexperia_CFP3_SOD-123W",
+   "side": "B",
+   "x": 5.08,
+   "y": 16.51,
+   "rot": 180.0,
+   "pads": {
+    "1": "DOCK5V",
+    "2": "DOCK_RAW"
+   },
+   "targets": {
+    "1": [
+     6.35,
+     16.51
+    ],
+    "2": [
+     3.81,
+     16.51
+    ]
+   },
+   "h": 1.1,
+   "nc": true,
+   "move": [
+    0.37,
+    -0.29,
+    0
+   ],
+   "flat_body": null
+  }
+ ],
+ "wires": [
+  {
+   "ref": "J_P1",
+   "x": 6.35,
+   "y": 21.59,
+   "side": "B",
+   "smd": false,
+   "net": "DOCK_RAW"
+  },
+  {
+   "ref": "J_INP",
+   "x": 8.89,
+   "y": 21.59,
+   "side": "F",
+   "smd": true,
+   "net": "DOCK5V"
+  },
+  {
+   "ref": "J_BTN",
+   "x": 11.43,
+   "y": 21.59,
+   "side": "B",
+   "smd": false,
+   "net": "BTN"
+  },
+  {
+   "ref": "J_BTNN",
+   "x": 13.97,
+   "y": 16.51,
+   "side": "B",
+   "smd": false,
+   "net": "BTN_N"
+  },
+  {
+   "ref": "J_OUTP",
+   "x": 16.51,
+   "y": 19.05,
+   "side": "F",
+   "smd": true,
+   "net": "VBAT"
+  },
+  {
+   "ref": "J_P2",
+   "x": 21.59,
+   "y": 21.59,
+   "side": "B",
+   "smd": false,
+   "net": "GND"
+  },
+  {
+   "ref": "J_OUTN",
+   "x": 24.13,
+   "y": 21.59,
+   "side": "F",
+   "smd": true,
+   "net": "GND"
+  },
+  {
+   "ref": "J_INN",
+   "x": 24.13,
+   "y": 19.05,
+   "side": "F",
+   "smd": true,
+   "net": "GND"
+  },
+  {
+   "ref": "J_5V",
+   "x": 21.59,
+   "y": 19.05,
+   "side": "B",
+   "smd": false,
+   "net": "V5_A1"
+  },
+  {
+   "ref": "J_GND",
+   "x": 26.67,
+   "y": 19.05,
+   "side": "B",
+   "smd": false,
+   "net": "GND"
+  },
+  {
+   "ref": "J_HOLD",
+   "x": 3.81,
+   "y": 13.97,
+   "side": "B",
+   "smd": false,
+   "net": "PWR_HOLD"
+  },
+  {
+   "ref": "J_DOCK",
+   "x": 6.35,
+   "y": 13.97,
+   "side": "B",
+   "smd": false,
+   "net": "DOCK_N"
+  },
+  {
+   "ref": "J_VBAT",
+   "x": 24.13,
+   "y": 13.97,
+   "side": "B",
+   "smd": false,
+   "net": "VBAT_ADC"
+  },
+  {
+   "ref": "J_BTNGND",
+   "x": 24.13,
+   "y": 11.43,
+   "side": "B",
+   "smd": false,
+   "net": "GND"
+  },
+  {
+   "ref": "J_3V3",
+   "x": 3.81,
+   "y": 11.43,
+   "side": "B",
+   "smd": false,
+   "net": "V3"
+  },
+  {
+   "ref": "J_CONTACT",
+   "x": 13.97,
+   "y": 6.35,
+   "side": "B",
+   "smd": false,
+   "net": "CONTACT_N"
+  },
+  {
+   "ref": "J_S1NO",
+   "x": 16.51,
+   "y": 6.35,
+   "side": "B",
+   "smd": false,
+   "net": "CONTACT_N"
+  },
+  {
+   "ref": "J_IR",
+   "x": 8.89,
+   "y": 1.27,
+   "side": "B",
+   "smd": false,
+   "net": "IR_GATE"
+  },
+  {
+   "ref": "J_S1COM",
+   "x": 24.13,
+   "y": 1.27,
+   "side": "B",
+   "smd": false,
+   "net": "GND"
+  }
+ ],
+ "keepouts": [
+  {
+   "layer": "B",
+   "rect": [
+    0.0,
+    15.24,
+    2.54,
+    17.78
+   ],
+   "why": "뚜껑 기둥",
+   "kind": "copper"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    0.0,
+    2.54,
+    2.54,
+    5.08
+   ],
+   "why": "뚜껑 기둥",
+   "kind": "copper"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    27.94,
+    15.24,
+    30.48,
+    17.78
+   ],
+   "why": "뚜껑 기둥",
+   "kind": "copper"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    27.94,
+    2.54,
+    30.48,
+    5.08
+   ],
+   "why": "뚜껑 기둥",
+   "kind": "copper"
+  },
+  {
+   "layer": "F",
+   "rect": [
+    0.0,
+    0.0,
+    2.8448,
+    22.86
+   ],
+   "why": "트레이 벽",
+   "kind": "copper"
+  },
+  {
+   "layer": "F",
+   "rect": [
+    27.6352,
+    0.0,
+    30.48,
+    22.86
+   ],
+   "why": "트레이 벽",
+   "kind": "copper"
+  },
+  {
+   "layer": "B",
+   "rect": [
+    0.0,
+    0.0,
+    30.48,
+    0.8
+   ],
+   "why": "뒤 끝 띠(R3 말고 부품 몸체 금지)",
+   "kind": "body"
+  }
+ ],
+ "zones": [
+  {
+   "layer": "F",
+   "rect": [
+    2.2352,
+    0.762,
+    28.194,
+    17.78
+   ],
+   "max_h": 1.5
+  }
+ ],
+ "rules": {
+  "clear": 0.2,
+  "edge": 0.3,
+  "via_d": 0.6,
+  "via_drill": 0.3,
+  "width": {
+   "DOCK5V": 0.5,
+   "DOCK_RAW": 0.5,
+   "GND": 0.5,
+   "V5_A1": 0.5,
+   "VBAT": 0.5,
+   "*": 0.3
+  }
+ },
+ "net_class_wide": [
+  "DOCK5V",
+  "DOCK_RAW",
+  "GND",
+  "V5_A1",
+  "VBAT"
+ ]
+}

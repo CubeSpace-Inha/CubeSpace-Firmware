@@ -1,0 +1,2639 @@
+{
+ "이 가이드는 한 번에 한 가지씩 따라갑니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "sensor"
+  }
+ ],
+ "완성되면 어떤 일이 일어나나요?": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "sensor"
+  }
+ ],
+ "먼저 알아야 하는 현재 설계의 상태": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "낯선 이름 여섯 개만 익히세요": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "button"
+  }
+ ],
+ "공구와 작업대를 준비합니다": [
+  {
+   "key": "tools"
+  }
+ ],
+ "전선 한 가닥을 연결하는 방법": [
+  {
+   "key": "tools"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "멀티미터로 연결을 확인합니다": [
+  {
+   "key": "tools"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "프로그램은 어느 단계에서 필요한가요?": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "HIGH와 LOW는 무슨 뜻인가요?": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "큐브에 들어가는 것부터 펼쳐 봅니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "contact"
+  },
+  {
+   "key": "button"
+  },
+  {
+   "key": "ir"
+  }
+ ],
+ "어느 쪽이 앞이고 위인지 정합니다": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "부품은 이런 순서로 층층이 놓입니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "실제 CAD의 부품을 벌려 보면 이렇게 보입니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "contact"
+  },
+  {
+   "key": "button"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "몸통에서 창 턱과 버튼 위치를 찾습니다": [
+  {
+   "key": "case"
+  },
+  {
+   "key": "button"
+  }
+ ],
+ "배터리 트레이와 SW2 포켓을 찾습니다": [
+  {
+   "key": "battery"
+  },
+  {
+   "key": "button"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "바닥뚜껑에서 S1과 IR 자리를 찾습니다": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "A2를 12열 × 9행으로 준비합니다": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  }
+ ],
+ "기판을 뒤집으면 열 번호가 반대입니다": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  }
+ ],
+ "D2 1N5819 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "schottky",
+   "ref": "D2",
+   "detail": "D2 1N5819 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R4 200k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R4",
+   "detail": "R4 200k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R5 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R5",
+   "detail": "R5 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "C2 100n 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C2",
+   "detail": "C2 100n · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R1 47 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R1",
+   "detail": "R1 47 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "D1 940nm 3mm 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "ir",
+   "ref": "D1",
+   "detail": "D1 940nm 3mm · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "Q1 2N3904 눕힘 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "irtransistor",
+   "ref": "Q1",
+   "detail": "Q1 2N3904 눕힘 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R8 10k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R8",
+   "detail": "R8 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R2 1k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R2",
+   "detail": "R2 1k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R3 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R3",
+   "detail": "R3 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "C1 10n 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C1",
+   "detail": "C1 10n · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "Q2 AO3401A 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "pmos",
+   "ref": "Q2",
+   "detail": "Q2 AO3401A · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R9 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R9",
+   "detail": "R9 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "D3 1N4148W 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D3",
+   "detail": "D3 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "D5 1N4148W 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D5",
+   "detail": "D5 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "Q3 MMBT3904 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R10 10k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R10",
+   "detail": "R10 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R11 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R11",
+   "detail": "R11 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "D4 1N4148W 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D4",
+   "detail": "D4 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R12 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R12",
+   "detail": "R12 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "C3 10u 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C3",
+   "detail": "C3 10u · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "Q4 MMBT3904 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q4",
+   "detail": "Q4 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R13 47k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R13",
+   "detail": "R13 47k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R14 100k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R14",
+   "detail": "R14 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R15 10k 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R15",
+   "detail": "R15 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "D6 1N4148W 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D6",
+   "detail": "D6 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "C4 100u 붙이기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C4",
+   "detail": "C4 100u · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "R6·R7 없이 현재 회로(R2)대로 잇습니다": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q4"
+  }
+ ],
+ "내부선 01: (1,1)와 (2,0) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "schottky",
+   "ref": "D2",
+   "detail": "D2 1N5819 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 02: (3,0)와 (4,1) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "schottky",
+   "ref": "D2",
+   "detail": "D2 1N5819 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 03: (4,1)와 (4,2) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C3",
+   "detail": "C3 10u · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "schottky",
+   "ref": "D2",
+   "detail": "D2 1N5819 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R13",
+   "detail": "R13 47k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 04: (0,3)와 (3,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q4",
+   "detail": "Q4 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R15",
+   "detail": "R15 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 05: (2,7)와 (4,8) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C1",
+   "detail": "C1 10n · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R3",
+   "detail": "R3 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 06: (4,8)와 (4,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q4",
+   "detail": "Q4 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R14",
+   "detail": "R14 100k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R3",
+   "detail": "R3 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 07: (4,4)와 (6,3) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D4",
+   "detail": "D4 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "npn",
+   "ref": "Q4",
+   "detail": "Q4 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R11",
+   "detail": "R11 100k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R14",
+   "detail": "R14 100k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R5",
+   "detail": "R5 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 08: (6,3)와 (8,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D4",
+   "detail": "D4 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R11",
+   "detail": "R11 100k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R5",
+   "detail": "R5 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 09: (8,4)와 (9,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 10: (8,4)와 (8,7) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "irtransistor",
+   "ref": "Q1",
+   "detail": "Q1 2N3904 눕힘 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 11: (8,7)와 (9,8) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "irtransistor",
+   "ref": "Q1",
+   "detail": "Q1 2N3904 눕힘 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 12: (9,4)와 (11,3) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C2",
+   "detail": "C2 100n · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 13: (11,3)와 (10,1) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C2",
+   "detail": "C2 100n · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 14: (10,1)와 (9,0) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  }
+ ],
+ "내부선 15: (9,0)와 (8,0) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  }
+ ],
+ "내부선 16: (8,0)와 (7,0) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C4",
+   "detail": "C4 100u · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 17: (6,2)와 (7,1) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C4",
+   "detail": "C4 100u · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "pmos",
+   "ref": "Q2",
+   "detail": "Q2 AO3401A · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R4",
+   "detail": "R4 200k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 18: (7,1)와 (8,1) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-smd",
+   "ref": "C4",
+   "detail": "C4 100u · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "pmos",
+   "ref": "Q2",
+   "detail": "Q2 AO3401A · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 19: (9,2)와 (9,3) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R4",
+   "detail": "R4 200k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R5",
+   "detail": "R5 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 20: (9,3)와 (10,3) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C2",
+   "detail": "C2 100n · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R5",
+   "detail": "R5 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 21: (10,3)와 (10,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C2",
+   "detail": "C2 100n · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 22: (0,4)와 (0,5) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R15",
+   "detail": "R15 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 23: (0,5)와 (1,5) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R1",
+   "detail": "R1 47 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 24: (1,5)와 (1,6) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R1",
+   "detail": "R1 47 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R8",
+   "detail": "R8 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 25: (4,5)와 (5,5) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "ir",
+   "ref": "D1",
+   "detail": "D1 940nm 3mm · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R1",
+   "detail": "R1 47 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 26: (6,5)와 (8,5) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "ir",
+   "ref": "D1",
+   "detail": "D1 940nm 3mm · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "irtransistor",
+   "ref": "Q1",
+   "detail": "Q1 2N3904 눕힘 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 27: (3,8)와 (4,7) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R2",
+   "detail": "R2 1k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 28: (7,7)와 (7,8) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R2",
+   "detail": "R2 1k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R3",
+   "detail": "R3 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 29: (7,7)와 (8,6) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "irtransistor",
+   "ref": "Q1",
+   "detail": "Q1 2N3904 눕힘 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R2",
+   "detail": "R2 1k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 30: (3,7)와 (4,6) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "C1",
+   "detail": "C1 10n · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R8",
+   "detail": "R8 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 31: (4,6)와 (5,6) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "resistor-th",
+   "ref": "R8",
+   "detail": "R8 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 32: (5,6)와 (6,6) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  }
+ ],
+ "내부선 33: (6,0)와 (7,2) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D3",
+   "detail": "D3 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "pmos",
+   "ref": "Q2",
+   "detail": "Q2 AO3401A · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R9",
+   "detail": "R9 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 34: (7,2)와 (7,3) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 35: (4,0)와 (5,0) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D3",
+   "detail": "D3 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D5",
+   "detail": "D5 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 36: (5,3)와 (6,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D4",
+   "detail": "D4 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R10",
+   "detail": "R10 10k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R11",
+   "detail": "R11 100k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R12",
+   "detail": "R12 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 37: (6,4)와 (7,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D4",
+   "detail": "D4 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "npn",
+   "ref": "Q3",
+   "detail": "Q3 MMBT3904 · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R10",
+   "detail": "R10 10k · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R11",
+   "detail": "R11 100k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "내부선 38: (3,3)와 (5,4) 잇기": [
+  {
+   "key": "perfboard",
+   "ref": "A2",
+   "detail": "그림의 녹색 기판은 이 빈 기판을 잘라 만드는 A2입니다."
+  },
+  {
+   "key": "signaldiode",
+   "ref": "D6",
+   "detail": "D6 1N4148W · 준비란의 값과 실장 면을 확인하세요."
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "R10",
+   "detail": "R10 10k · 준비란의 값과 실장 면을 확인하세요."
+  }
+ ],
+ "Q4 도크 감지 회로가 하는 일": [
+  {
+   "key": "npn",
+   "ref": "Q4"
+  },
+  {
+   "key": "resistor-smd",
+   "ref": "저항 3개",
+   "detail": "02장에서 A2에 붙인 Q4 · R13 47 kΩ · R14 100 kΩ · R15 10 kΩ · 사진은 저항 형태 참고입니다."
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "D6: 전원 유지 신호의 역류를 막습니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "signaldiode"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "Matrix 5V 핀을 J_5V에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 5V → A2 J_5V"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix G 핀을 J_GND에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: G → A2 J_GND"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 3V3 핀을 J_3V3에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 3V3 → A2 J_3V3"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 7 핀을 J_BTNN에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 7 → A2 J_BTNN"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 6 핀을 J_HOLD에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 6 → A2 J_HOLD"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 5 핀을 J_DOCK에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 5 → A2 J_DOCK"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 4 핀을 J_VBAT에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 4 → A2 J_VBAT"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 2 핀을 J_CONTACT에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 2 → A2 J_CONTACT"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "Matrix 1 핀을 J_IR에 잇습니다": [
+  {
+   "key": "matrix",
+   "ref": "A1",
+   "detail": "이번에 찾는 실크: 1 → A2 J_IR"
+  },
+  {
+   "key": "perfboard",
+   "ref": "A2"
+  }
+ ],
+ "충전 모듈에서 여섯 단자를 구분합니다": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: IN+/IN− · B+/B− · OUT+/OUT−"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "충전 모듈 IN+ → A2 J_INP": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: IN+"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "충전 모듈 IN- → A2 J_INN": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: IN-"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "충전 모듈 OUT+ → A2 J_OUTP": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: OUT+"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "충전 모듈 OUT- → A2 J_OUTN": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: OUT-"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "SW2 한쪽 단자 → J_BTN": [
+  {
+   "key": "button"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "SW2 다른 단자 → J_BTNGND": [
+  {
+   "key": "button"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "S1 COM → J_S1COM": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "S1 NO → J_S1NO": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "바닥 P1 +접점 → J_P1": [
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "바닥 P2 -접점 → J_P2": [
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "배터리 커넥터는 마지막까지 분리합니다": [
+  {
+   "key": "charger",
+   "ref": "U1",
+   "detail": "이번 그림의 단자: B+"
+  },
+  {
+   "key": "battery"
+  }
+ ],
+ "케이스 밖에서 첫 전원 시험을 합니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "배터리 전압 읽기를 큐브마다 한 번 확인합니다": [
+  {
+   "key": "tools"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "버튼을 누르면 켜지는 과정": [
+  {
+   "key": "button"
+  },
+  {
+   "key": "pmos"
+  },
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "npn"
+  }
+ ],
+ "패드에 놓으면 바닥 스위치가 닫힙니다": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "matrix"
+  }
+ ],
+ "IR가 켜지면 패드 센서 값이 변합니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "irtransistor"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "sensor"
+  }
+ ],
+ "도크에 올리면 충전이 시작됩니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "npn"
+  }
+ ],
+ "몸통을 뒤집고 창을 먼저 넣습니다": [
+  {
+   "key": "case"
+  }
+ ],
+ "8×8 칸막이를 창 위에 놓습니다": [
+  {
+   "key": "case"
+  }
+ ],
+ "Matrix의 LED 면을 창 쪽으로 넣습니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "트레이에 배터리와 옆 버튼을 놓습니다": [
+  {
+   "key": "battery"
+  },
+  {
+   "key": "button"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "A2 위에 충전 모듈을 절연 고정합니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "A2와 바닥 부품의 방향을 맞춥니다": [
+  {
+   "key": "perfboard"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "contact"
+  },
+  {
+   "key": "ir"
+  }
+ ],
+ "빈 공간을 확인한 뒤 뚜껑을 닫습니다": [
+  {
+   "key": "contact"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "case"
+  }
+ ],
+ "전체 센서보다 1차 구역을 먼저 만듭니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "센서의 두 다리를 먼저 표시합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "센서를 판 아래에서 위로 끼웁니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "첫 센서의 짧은 C 다리를 전원에 잇습니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "첫 센서의 긴 E 다리를 먹스 C0에 잇습니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "Zero 앞면과 뒷면의 실제 핀을 찾습니다": [
+  {
+   "key": "zero"
+  }
+ ],
+ "Zero는 3개를 준비하고 세 핀은 비워 둡니다": [
+  {
+   "key": "zero"
+  }
+ ],
+ "먹스 VCC에 Zero 3V3 → 10 Ω를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: VCC"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero 3V3 → 10 Ω"
+  },
+  {
+   "key": "resistor-th",
+   "ref": "10Ω 직렬 저항"
+  }
+ ],
+ "먹스 GND에 Zero GND를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: GND"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GND"
+  }
+ ],
+ "먹스 EN에 GND를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: EN"
+  }
+ ],
+ "먹스 C15에 GND를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: C15"
+  }
+ ],
+ "먹스 S0에 Zero GPIO11를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: S0"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO11"
+  }
+ ],
+ "먹스 S1에 Zero GPIO12를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: S1"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO12"
+  }
+ ],
+ "먹스 S2에 Zero GPIO13를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: S2"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO13"
+  }
+ ],
+ "먹스 S3에 Zero GPIO14를 연결합니다": [
+  {
+   "key": "mux",
+   "ref": "M0~M6",
+   "detail": "이번 그림의 단자: S3"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO14"
+  }
+ ],
+ "먹스 전원에 콘덴서를 붙입니다": [
+  {
+   "key": "mux"
+  },
+  {
+   "key": "capacitor-th"
+  },
+  {
+   "key": "capacitor-electrolytic"
+  }
+ ],
+ "M0의 SIG를 Zero GPIO1에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M0",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO1"
+  }
+ ],
+ "M1의 SIG를 Zero GPIO2에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M1",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO2"
+  }
+ ],
+ "M2의 SIG를 Zero GPIO4에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M2",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO4"
+  }
+ ],
+ "M3의 SIG를 Zero GPIO5에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M3",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO5"
+  }
+ ],
+ "M4의 SIG를 Zero GPIO6에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M4",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO6"
+  }
+ ],
+ "M5의 SIG를 Zero GPIO7에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M5",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO7"
+  }
+ ],
+ "M6의 SIG를 Zero GPIO8에 잇습니다": [
+  {
+   "key": "mux",
+   "ref": "M6",
+   "detail": "이번 그림의 단자: SIG"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO8"
+  }
+ ],
+ "각 SIG와 GND 사이에 4.7 kΩ를 붙입니다": [
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "resistor-th",
+   "ref": "이번 단계의 부품",
+   "detail": "4.7 kΩ"
+  }
+ ],
+ "각 SIG와 GND 사이에 10 nF를 붙입니다": [
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "capacitor-th",
+   "ref": "이번 단계의 부품",
+   "detail": "10 nF"
+  }
+ ],
+ "1번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "2번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "3번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "4번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "5번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "6번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "7번째 센서 줄 11개를 연결합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "LED 스트립은 제품 옵션부터 확인합니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "작은 IC가 3.3 V 명령을 5 V로 바꿉니다": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: IC의 홈·1번 방향 · 강조 핀 전체"
+  }
+ ],
+ "AHCT125 14번 → +5V_LED": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: +5V_LED · 강조 핀 14"
+  }
+ ],
+ "AHCT125 7번 → 공통 GND": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 공통 GND · 강조 핀 7"
+  }
+ ],
+ "체인 0: GPIO15 → AHCT 2번": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: Zero GPIO15 · 강조 핀 2"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO15"
+  }
+ ],
+ "체인 0: AHCT 3번 → 첫 DIN": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 330 Ω → 체인0 DIN · 강조 핀 3"
+  },
+  {
+   "key": "resistor-th"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 1: GPIO16 → AHCT 5번": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: Zero GPIO16 · 강조 핀 5"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO16"
+  }
+ ],
+ "체인 1: AHCT 6번 → 첫 DIN": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 330 Ω → 체인1 DIN · 강조 핀 6"
+  },
+  {
+   "key": "resistor-th"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 2: GPIO17 → AHCT 9번": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: Zero GPIO17 · 강조 핀 9"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO17"
+  }
+ ],
+ "체인 2: AHCT 8번 → 첫 DIN": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 330 Ω → 체인2 DIN · 강조 핀 8"
+  },
+  {
+   "key": "resistor-th"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 3: GPIO18 → AHCT 12번": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: Zero GPIO18 · 강조 핀 12"
+  },
+  {
+   "key": "zero",
+   "detail": "Zero GPIO18"
+  }
+ ],
+ "체인 3: AHCT 11번 → 첫 DIN": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 330 Ω → 체인3 DIN · 강조 핀 11"
+  },
+  {
+   "key": "resistor-th"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "LED를 허용하는 /OE 네 핀을 묶습니다": [
+  {
+   "key": "buffer",
+   "ref": "U-P2",
+   "detail": "이번 그림: 1·4·10·13 = OE_N · 강조 핀 1"
+  }
+ ],
+ "Q-P1 보완 회로를 외부 기판에 만듭니다": [
+  {
+   "key": "npn",
+   "ref": "Q-P1"
+  },
+  {
+   "key": "resistor-th",
+   "ref": "저항 3개",
+   "detail": "MMBT3904-7-F · 47 kΩ · 100 kΩ · 10 kΩ · 사진은 저항 형태 참고입니다."
+  },
+  {
+   "key": "zero",
+   "ref": "U-P1"
+  }
+ ],
+ "Q-P2 보완 회로를 외부 기판에 만듭니다": [
+  {
+   "key": "npn",
+   "ref": "Q-P2"
+  },
+  {
+   "key": "resistor-th",
+   "ref": "저항 3개",
+   "detail": "MMBT3904-7-F · 10 kΩ · 100 kΩ · 10 kΩ · 사진은 저항 형태 참고입니다."
+  },
+  {
+   "key": "zero",
+   "ref": "U-P1"
+  },
+  {
+   "key": "buffer"
+  }
+ ],
+ "1번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "2번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "3번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "4번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "5번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "6번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "7번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "8번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "9번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "10번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "11번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "12번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "13번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "14번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "15번째 LED 줄을 왼쪽에서 오른쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "16번째 LED 줄을 오른쪽에서 왼쪽으로 놓습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 0의 4줄을 지그재그로 잇습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 1의 4줄을 지그재그로 잇습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 2의 4줄을 지그재그로 잇습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "체인 3의 4줄을 지그재그로 잇습니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "LED 전원은 16줄의 양끝에 공급합니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "power"
+  }
+ ],
+ "입력 기판: Q-P4를 어댑터 + 쪽에 답니다": [
+  {
+   "key": "power"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "입력 기판: Q-P3·R_G·RB를 답니다": [
+  {
+   "key": "power"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "입력 기판에 470 uF 두 개를 잇습니다": [
+  {
+   "key": "capacitor-electrolytic"
+  },
+  {
+   "key": "power"
+  }
+ ],
+ "패드 어댑터 +·- 극성을 자르기 전후 두 번 잽니다": [
+  {
+   "key": "power"
+  }
+ ],
+ "패드 어댑터 +·- 선 끝을 단락해 딸꾹질 복구를 봅니다": [
+  {
+   "key": "power"
+  }
+ ],
+ "패드 어댑터 +를 Q-P4 D에 납땜합니다": [
+  {
+   "key": "power"
+  }
+ ],
+ "패드 어댑터 -를 공통 GND에 잇습니다": [
+  {
+   "key": "power"
+  },
+  {
+   "key": "zero"
+  }
+ ],
+ "Zero는 PC USB로 전원을 받습니다": [
+  {
+   "key": "zero"
+  }
+ ],
+ "첫 전원 전 멀티미터로 +5V_LED–GND 저항을 잽니다": [
+  {
+   "key": "tools"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "스트립을 잇기 전후 멀티미터로 다시 잽니다": [
+  {
+   "key": "tools"
+  },
+  {
+   "key": "wire"
+  }
+ ],
+ "LED 첫 시험은 아주 낮은 밝기로 합니다": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "바닥판과 10 mm 지지대를 준비합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "센서판 아래에 기판과 전선을 배치합니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "센서·LED 판을 지지대 위에 놓습니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "19 mm 간격을 만들고 상판을 덮습니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "옆벽과 케이블 출구를 맞춥니다": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "pad-case"
+  }
+ ],
+ "도크는 충전 전원만 나눠 줍니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "dock-power"
+  },
+  {
+   "key": "charger"
+  }
+ ],
+ "도크 입력 DC 선 +를 +버스에 바로 잇습니다": [
+  {
+   "key": "dock-power"
+  }
+ ],
+ "도크 -를 공통으로 나눕니다": [
+  {
+   "key": "dock-power"
+  },
+  {
+   "key": "pogo"
+  }
+ ],
+ "도크 입구에 콘덴서를 둡니다": [
+  {
+   "key": "capacitor-electrolytic",
+   "ref": "470µF / 10V 이상",
+   "detail": "사진은 1000µF 예시입니다. 이 단계는 470µF를 사용합니다."
+  }
+ ],
+ "1번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "2번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "3번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "4번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "5번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "6번 칸의 두 포고핀을 연결합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  }
+ ],
+ "가볍게 올리는 것만으로 접촉을 보장하지 않습니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "dock-power"
+  },
+  {
+   "key": "charger"
+  }
+ ],
+ "한 칸부터 충전 시험합니다": [
+  {
+   "key": "pogo"
+  },
+  {
+   "key": "ptc"
+  },
+  {
+   "key": "contacts"
+  },
+  {
+   "key": "dock-power"
+  },
+  {
+   "key": "charger"
+  }
+ ],
+ "버튼에서 손을 떼면 꺼져요": [
+  {
+   "key": "button"
+  },
+  {
+   "key": "pmos"
+  },
+  {
+   "key": "npn"
+  },
+  {
+   "key": "matrix"
+  }
+ ],
+ "센서 값이 변하지 않아요": [
+  {
+   "key": "sensor"
+  },
+  {
+   "key": "mux"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "ir"
+  }
+ ],
+ "LED가 전혀 안 켜져요": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  },
+  {
+   "key": "buffer"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "power"
+  }
+ ],
+ "중간 줄부터 LED가 안 켜져요": [
+  {
+   "key": "strip"
+  },
+  {
+   "key": "strip-comparison"
+  }
+ ],
+ "뚜껑이 안 닫혀요": [
+  {
+   "key": "case"
+  },
+  {
+   "key": "battery"
+  },
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "charger"
+  },
+  {
+   "key": "perfboard"
+  }
+ ],
+ "조립과 동작 완료를 따로 기록합니다": [
+  {
+   "key": "matrix"
+  },
+  {
+   "key": "zero"
+  },
+  {
+   "key": "ir"
+  },
+  {
+   "key": "sensor"
+  }
+ ]
+}
