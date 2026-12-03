@@ -1,4 +1,4 @@
-// 패드 LED와 어댑터 감지. 핀·배치·켜고 끄는 순서는 hardware/work/pad/firmware/pad_test/pad_test.ino 그대로
+// 패드 LED와 어댑터 감지. 핀·배치·켜고 끄는 순서
 #include "leds.h"
 
 #include <Adafruit_NeoPixel.h>
@@ -11,11 +11,11 @@ const uint8_t LED_EN = 17;                  // HIGH = 74AHCT125 출력 허용
 const uint8_t ADAPTER_N = 38;               // LOW = 어댑터 있음
 constexpr uint8_t CHAINS = 4, ROW_LEDS = 24, ROWS = 16;
 constexpr uint16_t CHAIN_LEDS = 96;
-// 전류(03 3.1절 식): W 줄이 384칸을 모두 흰색으로 채워도 384 × 2.5 mA + 384 × 3 × 20 mA × 12/255 ≈ 2.0 A(pad_test 값, 실측 전) [계산]
+// 전류(03 3.1절 식): W 줄이 384칸을 모두 흰색으로 채워도 384 × 2.5 mA + 384 × 3 × 20 mA × 12/255 ≈ 2.0 A(실측 전) [계산]
 constexpr uint8_t WIN_LEVEL = 12, BORDER_LEVEL = 16, FLASH_LEVEL = 40;
 // 적외선 감지 표시: 파랑만 켠다. 센서 PT204-6B는 검정 몸체라 760 nm 아래 빛에 거의 반응하지 않는데(Everlight 데이터시트),
 // 그 가운데서도 파랑이 가장 멀다: 센서 바로 옆 LED 빛이 센서 값에 섞이는 것을 줄인다. 섞이는 양은 실물로 본다 [실측 필요]
-// 384칸이 모두 켜져도 한 색 36/255라 LED 상한 4.0 A 안이다(스펙 4절: 384칸 흰색, 곧 세 색 12/255가 약 2.0 A)
+// 384칸이 모두 켜져도 한 색 36/255라 LED 상한 4.0 A 안이다(384칸 흰색, 곧 세 색 12/255가 약 2.0 A)
 constexpr uint8_t IR_LEVEL = 36;
 
 Adafruit_NeoPixel leds[CHAINS] = {

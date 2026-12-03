@@ -141,7 +141,7 @@ def demo():
 if __name__ == '__main__':
     demo()
     print('# 패드 Rev B 위치 인식 시뮬레이션 결과\n')
-    print(f'`work/sim_pad_position.py` 출력. 빛점 {N}개 무작위(유효 영역 전체), Vpk {VPK:.0f} mV, 단위 mm.')
+    print(f'`optics/sim_pad_position.py` 출력. 빛점 {N}개 무작위(유효 영역 전체), Vpk {VPK:.0f} mV, 단위 mm.')
     print('m = 센서 지향성 지수(1 = 설계 가정, 클수록 좁음), 빛점 σ = 상판 아랫면 빛점 크기. 둘 다 미실측.\n')
 
     print('## 1. 이웃/중심 비율 (T2 기준 ≥ 8 %)\n\n| 광학 공간 | m | 빛점 σ 0 | σ 4 | σ 8 |\n|---:|---:|---:|---:|---:|')

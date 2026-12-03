@@ -1,6 +1,6 @@
 #pragma once
 // 윗면 고르기(스펙 7.1 "표시"): CubeLogic 출력 · 링크 · 다이얼 · 배터리 · 에러 · CMD_LED 도안 → 앱 아이콘 또는 눈 상태
-// 아두이노 헤더 없이 PC에서 시험한다. 그리기(색 · 밝기 한도)는 display.cpp가 한다. 눈 상태 고르기는 받은 eyes.h의 select · withTilt
+// 아두이노 헤더 없이 PC에서 시험한다. 그리기(색 · 밝기 한도)는 display.cpp가 한다. 눈 상태 고르기는 원래 eyes.h의 select · withTilt
 #include <stdint.h>
 
 #include "cube_logic.h"
@@ -34,7 +34,7 @@ struct FaceOut {
   uint8_t batt = 0;                      // 겹칠 배터리 모서리 표시(0 없음, 1 주황, 2 빨강)
 };
 
-// 배터리 모서리 표시: 30 % 이하 주황, 10 % 미만 빨강, 켜진 뒤에는 33 %가 돼야 꺼진다(받은 코드의 값)
+// 배터리 모서리 표시: 30 % 이하 주황, 10 % 미만 빨강, 켜진 뒤에는 33 %가 돼야 꺼진다(원래 코드의 값)
 constexpr uint8_t LOW_BATT_ON_PCT = 30, LOW_BATT_OFF_PCT = 33, LOW_BATT_RED_PCT = 10;
 inline uint8_t battMark(uint8_t pct, uint8_t prev) {
   const bool low = prev ? pct < LOW_BATT_OFF_PCT : pct <= LOW_BATT_ON_PCT;
@@ -42,13 +42,13 @@ inline uint8_t battMark(uint8_t pct, uint8_t prev) {
 }
 
 // 모서리 표시에 쓰는 전압은 약 3 s 평균으로 고른다(100 ms마다 한 번). 30 % 켜짐 · 33 % 꺼짐 사이가 전압으로 6 mV쯤이라
-// (잔량표 3.77 V = 30 %, 3.79 V = 40 %), 순간 값으로 보면 LED · 적외선 · 무선의 출렁임에 표시가 문턱에서 깜빡였다(사용자 12/02)
+// (잔량표 3.77 V = 30 %, 3.79 V = 40 %), 순간 값으로 보면 LED · 적외선 · 무선의 출렁임에 표시가 문턱에서 깜빡였다
 struct BattSmooth {
   float v = 0;
   float step(float x) { return v = v > 0 ? v + (x - v) / 30.0f : x; }
 };
 
-// 도크 위 배터리 그림(사용자 12/02: 숫자 대신 배터리 모양, 가로로 누운 모습). 몸통 둘레 0~6열 2~5줄, 꼭지 7열 3~4줄,
+// 도크 위 배터리 그림(숫자 대신 배터리 모양, 가로로 누운 모습). 몸통 둘레 0~6열 2~5줄, 꼭지 7열 3~4줄,
 // 속(1~5열 3~4줄 다섯 칸)이 20 %마다 한 칸씩 왼쪽에서부터 찬다. 30 % 이상 초록 · 10 % 이상 주황 · 그 아래 빨강
 // (모서리 표시와 같은 기준, 비어도 한 칸은 보인다). 모르면(255) 테두리만. 밝기 한도는 display가 건다
 constexpr uint32_t BATT_FRAME = 0xFFFFFF, BATT_GREEN = 0x00FF00, BATT_ORANGE = 0xFF8C00, BATT_RED = 0xFF0000;
@@ -66,14 +66,14 @@ inline void battIcon(uint8_t pct, uint8_t (&level)[64], uint32_t (&color)[64]) {
   for (int k = 0; k < cols; k++) px(1 + k, 3, c, 255), px(1 + k, 4, c, 255);
 }
 
-// 한 번 두드림에 배터리 그림을 3 s 보일 때(사용자 12/02 "기본 표정에서 한번 터치하면 배터리 잔량"): 눈을 보이는 평소 상태.
+// 한 번 두드림에 배터리 그림을 3 s 보일 때(기본 표정에서 한 번 터치하면 배터리 잔량): 눈을 보이는 평소 상태.
 // 패드가 준 도안을 보이는 큐브(인식 + 패드 위 + 도안)는 한 번 두드림이 PC로 가는 입력(AI 물음에 예)이라 보이지 않는다.
 // 잠드는 화면 · 잠 요청 중(sleeping)도 아니다: 도크 위는 건드림으로 따로 보인다(wake.h DockTouch)
 inline bool tapShowsBatt(bool recognised, bool onPad, bool iconRows, bool sleeping) {
   return !sleeping && !(recognised && onPad && iconRows);
 }
 
-// 눈은 받은 그림(2~4줄)보다 한 칸 아래에 그린다(사용자 12/01 "눈 한칸 내려줘"). eyes.h는 고치지 않고 y만 더한다
+// 눈은 원래 그림(2~4줄)보다 한 칸 아래에 그린다. eyes.h는 고치지 않고 y만 더한다
 // 고정 모양(두드림 사각형 · 화살표)은 renderState가 x · y를 쓰지 않아 그대로다. 아래 끝을 넘으면 render가 잘리지 않게 멈춘다
 constexpr int EYE_DOWN = 1;
 
@@ -85,7 +85,7 @@ inline void faceEyes(const FaceOut& f, int eyeX, int eyeY, uint8_t (&level)[64])
 
 class Face {
  public:
-  static constexpr uint32_t LOST_MS = 4200, LINKED_MS = 720, BOOT_MS = 550, WAKE_MS = 720;  // 받은 draw()의 값
+  static constexpr uint32_t LOST_MS = 4200, LINKED_MS = 720, BOOT_MS = 550, WAKE_MS = 720;  // 원래 draw()의 값
   static constexpr uint32_t FIND_MS = 5000;  // 깜빡이는 CMD_LED(찾기)를 상태와 상관없이 그리는 시간
 
   // CMD_LED를 받을 때마다: 깜빡임이면 찾기(안 묶인 큐브 · 패드 밖 큐브에서도 보이게), 깜빡임 없는 도안이면 찾기를 끝낸다
@@ -98,11 +98,11 @@ class Face {
     if (in.sleepAnim && !wasAnim_) animAt_ = now;
     wasAnim_ = in.sleepAnim;
     // 끊김 · 인식된 순간. 끊김은 무선이 끊긴 것만: 패드가 인식만 푼 것(들어서 뺌 · 가장자리로 밀림, CMD_UNLINK)은
-    // 무선이 붙어 있어 '다시 붙는 중' 눈을 보이지 않는다(받은 draw()는 둘을 같이 봤다)
+    // 무선이 붙어 있어 '다시 붙는 중' 눈을 보이지 않는다(원래 draw()는 둘을 같이 봤다)
     if (!in.radio && (hadRadio_ || (hadLink_ && !in.recognised))) { lostAt_ = now; lost_ = true; }
     if (in.recognised && !hadLink_) {
       lost_ = false;
-      // 눈웃음(Linked)은 켜지거나 깬 뒤 처음 인식 때만. 다시 놓아 다시 인식되면 바로 아이콘(사용자 12/01)
+      // 눈웃음(Linked)은 켜지거나 깬 뒤 처음 인식 때만. 다시 놓아 다시 인식되면 바로 아이콘
       if (!pulsedOnce_) { linkAt_ = now; pulse_ = true; pulsedOnce_ = true; }
     }
     hadLink_ = in.recognised;

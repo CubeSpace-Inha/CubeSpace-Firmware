@@ -7,7 +7,7 @@
 static std::string S(const char* b, int n) { return n > 0 ? std::string(b, (size_t)n) : std::string(); }
 
 int main() {
-  {  // 큐브 적외선 표시: 빛 봉우리마다 LED 4 × 4칸 하나(사용자 12/02 "큐브 4X4로만")
+  {  // 큐브 적외선 표시: 빛 봉우리마다 LED 4 × 4칸 하나
     const auto lit = [](const IrSeen& s, int k0, int i0) {  // 켜진 칸이 (k0, i0)에서 시작하는 4 × 4뿐인가
       for (int k = 0; k < 16; k++)
         for (int i = 0; i < 24; i++)
@@ -50,7 +50,7 @@ int main() {
     ambient(mv), light(mv, 6, 10);
     s.update(mv);
     assert(lit(s, 12, 20));
-    // 실물 기록(12/02): 센서 하나만 1810 mV, 이웃은 잡음 몇 mV. 잡음이 달라져도 4 × 4가 흔들리지 않는다
+    // 실물 기록: 센서 하나만 1810 mV, 이웃은 잡음 몇 mV. 잡음이 달라져도 4 × 4가 흔들리지 않는다
     for (int noise = 0; noise <= 14; noise += 7) {
       for (size_t i = 0; i < PO_SENSORS; i++) mv[i] = (uint16_t)((i * 5 + noise) % 15);
       mv[3 * 11 + 8] = 1810, mv[3 * 11 + 7] = (uint16_t)noise;
@@ -116,7 +116,7 @@ int main() {
     assert(S(b, n) == std::string("E,6,255,") + e.name + "\n");
   }
   // 쓰지 않는 번호와 짧은 패킷은 버린다
-  n = po_notify(b, sizeof b, 1, p, cp_event(p, EV_TAP1, 4, 1), 0);  // 한 번 두드림(12/01 다시 씀)
+  n = po_notify(b, sizeof b, 1, p, cp_event(p, EV_TAP1, 4, 1), 0);  // 한 번 두드림
   assert(S(b, n) == "E,1,4,tap1\n");
   assert(po_notify(b, sizeof b, 1, p, cp_event(p, EV_TURN_R, 1, 1), 0) == 0);
   assert(po_notify(b, sizeof b, 1, p, 2, 0) == 0);

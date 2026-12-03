@@ -166,7 +166,7 @@ static void test_boot_and_waking() {
   assert(r.last.state == State::Waking && !r.last.icon);
 }
 
-// 눈은 받은 그림보다 한 칸 아래(사용자 12/01). 고정 모양(두드림 사각형 · 화살표)은 그대로
+// 눈은 원래 그림보다 한 칸 아래. 고정 모양(두드림 사각형 · 화살표)은 그대로
 static int rowsLit(const uint8_t (&f)[64], int& top, int& bottom) {
   int n = 0; top = 8; bottom = -1;
   for (int i = 0; i < 64; i++) if (f[i]) { n++; if (i / 8 < top) top = i / 8; if (i / 8 > bottom) bottom = i / 8; }
@@ -177,11 +177,11 @@ static void test_eyes_one_row_down() {
   uint8_t f[64]; int top, bottom;
   FaceOut o; o.state = State::Ready; o.elapsed = 0;  // 둥근 눈
   faceEyes(o, 0, 0, f);
-  assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 받은 그림은 2~4줄
-  o.state = State::Failed;  // 자기 y = 1, 기울임 y = 2까지 더해도 아래 끝에서 멈춰 다 보인다(OnSurface는 12/02 판에서 자기 y가 없어졌다)
+  assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 원래 그림은 2~4줄
+  o.state = State::Failed;  // 자기 y = 1, 기울임 y = 2까지 더해도 아래 끝에서 멈춰 다 보인다(OnSurface는 자기 y가 없다)
   faceEyes(o, 0, 2, f);
   assert(rowsLit(f, top, bottom) == 8 && bottom == 7);
-  o.state = State::Lifted;  // 자기 y = -1이면 받은 그림 자리(2~4줄)
+  o.state = State::Lifted;  // 자기 y = -1이면 원래 그림 자리(2~4줄)
   faceEyes(o, 0, 0, f);
   rowsLit(f, top, bottom);
   assert(top == 2 && bottom == 4);
@@ -194,7 +194,7 @@ static void test_eyes_one_row_down() {
   assert(top == 1 && bottom == 6);
 }
 
-// 12/02 받은 눈 표정: 바닥에 놓임(OnSurface, 무선 없이 닿아 있음)은 연결됨(Ready)과 같은 초록 둥근 눈과 깜빡임이다
+// 눈 표정: 바닥에 놓임(OnSurface, 무선 없이 닿아 있음)은 연결됨(Ready)과 같은 초록 둥근 눈과 깜빡임이다
 static void test_on_surface_same_as_ready() {
   uint8_t a[64], b[64];
   FaceOut x, y; x.state = State::OnSurface; y.state = State::Ready;
@@ -207,7 +207,7 @@ static void test_on_surface_same_as_ready() {
   assert(cube_eyes::rgb(State::OnSurface) != cube_eyes::rgb(State::Offline));
 }
 
-// 인식된 순간 눈웃음(Linked)은 켜지거나 깬 뒤 처음 한 번만. 다시 놓아 다시 인식되면 바로 아이콘(사용자 12/01)
+// 인식된 순간 눈웃음(Linked)은 켜지거나 깬 뒤 처음 한 번만. 다시 놓아 다시 인식되면 바로 아이콘
 static void test_linked_pulse_only_first() {
   Rig r;
   r.run(1, normal());
@@ -244,7 +244,7 @@ static void test_find_blink_any_state() {
   assert(!r.last.icon && r.last.state == State::Asleep);
 }
 
-// 도크 위 배터리 숫자(받은 drawBattPct, 커밋 49ed676): 칸 번호는 y*8+x(받은 setPixel)
+// 도크 위 배터리 숫자(원래 drawBattPct): 칸 번호는 y*8+x(원래 setPixel)
 static bool lit(const uint8_t (&f)[64], int x, int y) { return f[y * 8 + x] != 0; }
 static int count(const uint8_t (&f)[64], int x0, int x1) {
   int n = 0;
@@ -252,7 +252,7 @@ static int count(const uint8_t (&f)[64], int x0, int x1) {
   return n;
 }
 
-// 도크 위 배터리 그림(사용자 12/02: 숫자가 아니라 배터리 모양, 가로로 누운 모습, 초록 → 주황 → 빨강으로 줄어듦).
+// 도크 위 배터리 그림(숫자가 아니라 배터리 모양, 가로로 누운 모습, 초록 → 주황 → 빨강으로 줄어듦).
 // 몸통 둘레 0~6열 2~5줄, 꼭지 7열 3~4줄, 속은 1~5열 3~4줄 다섯 칸이 왼쪽에서부터 찬다
 static int fillCols(const uint8_t (&f)[64], const uint32_t (&c)[64], uint32_t want) {
   int n = 0;
@@ -306,7 +306,7 @@ static void test_batt_smooth() {
   assert(v < 3.83f && v > 3.78f);
 }
 
-// 한 번 두드림에 배터리 그림(사용자 12/02): 눈을 보이는 평소 상태에서만. 패드가 준 도안을 보이는 큐브는 한 번 두드림이 PC로 가는 입력이다
+// 한 번 두드림에 배터리 그림: 눈을 보이는 평소 상태에서만. 패드가 준 도안을 보이는 큐브는 한 번 두드림이 PC로 가는 입력이다
 static void test_tap_shows_batt() {
   assert(tapShowsBatt(false, false, false, false));  // 손에 든 큐브 · 책상 위
   assert(tapShowsBatt(true, true, false, false));    // 패드 위 안 묶인 큐브(빈 도안 = 갸웃하는 눈)

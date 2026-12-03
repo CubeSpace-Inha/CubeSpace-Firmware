@@ -19,7 +19,7 @@ constexpr uint8_t DOCK_LOW_OFF = 8;
 constexpr uint8_t SLEEP_FAIL_OFF = 5;
 
 // 움직임으로 깨우기(QMI8658 WoM) 설정. 문턱은 이어진 두 샘플의 차(기울기, 1 mg 단위)다(QMI8658A Datasheet Rev A 표 39).
-// 저전력 21 Hz는 대역이 5.8 Hz라(표 10) 손끝으로 건드리는 짧은 충격이 걸러져 도크 위에서 건드려도 깨지 않았다(사용자 12/02).
+// 저전력 21 Hz는 대역이 5.8 Hz라(표 10) 손끝으로 건드리는 짧은 충격이 걸러져 도크 위에서 건드려도 깨지 않았다.
 // 도크 잠은 저전력 128 Hz(대역 35.2 Hz, 55 µA: 21 Hz의 42 µA보다 13 µA 더, 표 15)와 낮은 문턱을 쓴다. 충전 중이라 헛깸의 값은 작다.
 // 유휴 잠은 집어 드는 큰 움직임이면 되고 느린 들기는 21 Hz의 샘플 차가 더 커서 그대로 둔다. 문턱 · 128 Hz는 실물로 맞춘다 [실측 필요]
 struct WomCfg {
@@ -52,7 +52,7 @@ inline int dockWakeLevel(uint8_t kind, bool dockPinHigh) {
 // 배터리로 켜졌는데(도크 아님) 하한 아래면 아무것도 보이지 않고 끈다. USB는 4.4 V를 넘어 걸리지 않는다
 inline bool bootTooLow(uint16_t mv, bool docked) { return !docked && mv < V_BOOT_MIN_MV; }
 
-// 도크 잠에서 깨어 setup이 고른다(사용자 12/02 D1). 아직 도크 위면 건드려 깬 때(타이머가 아닌 깸)에 배터리 그림을 3 s 보이고 다시 자고,
+// 도크 잠에서 깨어 setup이 고른다. 아직 도크 위면 건드려 깬 때(타이머가 아닌 깸)에 배터리 그림을 3 s 보이고 다시 자고,
 // 15분 타이머 점검으로 깬 때는 어둡게 곧바로 다시 잔다. 건드림은 IMU 움직임만이 아니다: 포고 핀 접점이 흔들려 도크 핀이 잠깐 HIGH가 되면
 // 도크 핀으로 깨고, 둘이 겹쳐도 도크 핀으로 알려진다(esp_sleep_get_wakeup_cause는 ext0을 ext1보다 먼저 본다, ESP-IDF sleep_modes.c).
 // 도크를 떠났거나 다른 잠에서 깼으면 평소처럼 켠다(유휴 잠 중 도크에 올림 = EV_DOCK 흐름)

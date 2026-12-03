@@ -17,11 +17,11 @@ int main() {
 
   assert(cp_event(b, EV_DOCK, 5, 2) == 3 && b[0] == 0x8A && b[1] == 5 && b[2] == 2);
 
-  // 받은 큐브 코드의 sendBatt와 같은 바이트(mV 빅 엔디언)
+  // 원래 큐브 코드의 sendBatt와 같은 바이트(mV 빅 엔디언)
   assert(cp_batt(b, 7, 3, 3712, 85, BATT_STATE_DOCK) == 7);
   assert(b[0] == 0x87 && b[1] == 7 && b[2] == 3 && b[3] == (3712 >> 8) && b[4] == (3712 & 0xFF) && b[5] == 85 && b[6] == 1);
 
-  // 받은 큐브 코드의 sendDial과 같은 바이트
+  // 원래 큐브 코드의 sendDial과 같은 바이트
   assert(cp_dial(b, 9, 1, 2) == 4 && b[0] == 0x88 && b[3] == 2);
   assert(cp_dial(b, 9, 1, -2) == 4 && b[3] == 0xFE && (int8_t)b[3] == -2);
 

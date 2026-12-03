@@ -5,7 +5,7 @@
 
 #include "pins.h"
 
-// 채널별 최고값과 화면 전체 합 한도(받은 눈 표시 코드 cube_eyes.ino 그대로). 밝기는 setBrightness가 아니라 이 값으로 줄인다
+// 채널별 최고값과 화면 전체 합 한도(원래 눈 표시 코드 그대로). 밝기는 setBrightness가 아니라 이 값으로 줄인다
 constexpr uint8_t EYE_PEAK = 12;
 constexpr uint8_t EYE_SLEEP_PEAK = 6;
 constexpr uint16_t NORMAL_LED_DUTY = 40 * 255 / 19;
@@ -56,7 +56,7 @@ void displayOff() {
   push(dark);
 }
 
-// 색 · 밝기 한도(받은 draw()와 같은 계산): 켜진 칸이 많아도 합이 한도를 넘지 않게 고르게 줄인다
+// 색 · 밝기 한도(원래 draw()와 같은 계산): 켜진 칸이 많아도 합이 한도를 넘지 않게 고르게 줄인다
 static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim) {
   using namespace cube_eyes;
   const uint8_t peak = dim ? EYE_SLEEP_PEAK : EYE_PEAK;

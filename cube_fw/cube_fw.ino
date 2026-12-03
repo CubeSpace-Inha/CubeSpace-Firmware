@@ -1,5 +1,5 @@
-// 큐브 펌웨어(스펙 docs/superpowers/specs/board-firmware.md 6·7.1·7.2절). 12/01 받은 final_final_gyro_fixed에서 출발
-// 자이로 판정(두드림 · 셔틀 다이얼 · 영점 · 놓임)과 그 상수는 받은 그대로 두고, 놓임 · 적외선 · 잠듦 · 도크 · 저전압
+// 큐브 펌웨어(동작은 docs/02-펌웨어/02-큐브.md).
+// 자이로 판정(두드림 · 셔틀 다이얼 · 영점 · 놓임)과 그 상수는 원래 그대로 두고, 놓임 · 적외선 · 잠듦 · 도크 · 저전압
 // 판단은 CubeLogic(libraries/CubeSpaceProto/cube_logic.h, PC에서 시험)에 맡긴다. 이 스케치는 입력을 모아 넣고 출력대로 움직이는 얇은 층이다
 // 두드림은 가속도의 위아래 충격으로, 돌림은 자이로를 중력 축(위아래) 방향으로 적분해서 본다
 // 탭 엔진은 두 번째 두드림 뒤에도 조용한 구간을 확인하고서야 알려 줘 느려서, 두드림은 직접 판정한다
@@ -24,7 +24,7 @@
 // ============================================================
 // ■ [입력 판정 · 두드림] 기준값
 // ============================================================
-// 위아래 충격이 이보다 크면 두드림(g). final_test와 같은 값
+// 위아래 충격이 이보다 크면 두드림(g)
 constexpr float TAP_G = 0.7f;
 // 충격이 이보다 작아져야 한 번이 끝난 것으로 본다(울림을 두 번으로 세지 않게)
 constexpr float TAP_RELEASE_G = 0.3f;
@@ -43,7 +43,7 @@ constexpr float RATE_DEADBAND = 3.0f;
 // ■ [입력 판정 · 셔틀 다이얼] 앱 · 프리셋 · effort 넘기기, Yes/No 고르기
 // ============================================================
 // 놓은 방향에서 30도 넘게 돌려 두면 조금(PC가 1초마다 한 칸), 60도 넘게면 많이(0.5초마다 한 칸). 0으로 돌아오면 PC가 확정한다
-// Yes/No는 넘기지 않고 돌려 둔 단계로 바로 고른다(PC가 정한다). 기준 각도 · 되돌림 · 가만함 판정은 dial.h(사용자 12/01: 속도와 상관없이 각도로)
+// Yes/No는 넘기지 않고 돌려 둔 단계로 바로 고른다(PC가 정한다). 기준 각도 · 되돌림 · 가만함 판정은 dial.h(속도와 상관없이 각도로)
 // 이만큼 멈춰 있으면 세다 만 각도를 버린다(다음 돌림이 처음부터 세지게)
 constexpr uint32_t STILL_RESET_MS = 500;
 // ============================================================
@@ -70,12 +70,12 @@ uint32_t lastMoveMs = 0;
 TapCounter taps;
 // 두드림 판정이 세운 사건. 다음 1 ms 틱에 CubeIn으로 넘기고 지운다
 bool tap1Pending = false, tap2Pending = false, tap3Pending = false;
-// 윗면 눈(받은 eyes.h): 기울임을 따라가는 눈 · 두드림 횟수 표시
+// 윗면 눈(원래 eyes.h): 기울임을 따라가는 눈 · 두드림 횟수 표시
 cube_eyes::Motion eyeMotion;
 cube_eyes::TouchSequence touchSequence;
 Face face;
 uint32_t bootMs = 0;  // setup이 끝난 때. 켜짐(0.55 s) · 깸(0.72 s) 눈을 센다
-constexpr uint32_t BATT_SHOW_MS = 3000;  // 배터리 그림을 보이는 시간: 도크 위 건드림(그 뒤 다시 잔다) · 평소 눈에서 한 번 두드림(사용자 12/02)
+constexpr uint32_t BATT_SHOW_MS = 3000;  // 배터리 그림을 보이는 시간: 도크 위 건드림(그 뒤 다시 잔다) · 평소 눈에서 한 번 두드림
 uint32_t battShowUntil = 0;              // 0이 아니면 이때까지 배터리 그림을 보인다
 uint8_t battShowPct = 255;
 bool battShowDocked = false;             // 도크 위에서 띄운 그림: 그 사이 도크를 떠나면 지우고 깸 눈부터 켠다(battShowing)
@@ -399,7 +399,7 @@ uint16_t vbatFloorMv() {
   return sum / 20 * 1000;
 }
 
-// 1셀 리튬 배터리(공칭 3.7 V, 완충 4.2 V)의 전압별 잔량표(2026-11-25 사용자가 붙여 준 표). 이 배터리로 실측한 값은 아니다
+// 1셀 리튬 배터리(공칭 3.7 V, 완충 4.2 V)의 전압별 잔량표. 이 배터리로 실측한 값은 아니다
 // 0%는 표에 3.00~3.20 V로 적혀 있어 높은 쪽(3.20 V)을 쓴다. 50%는 3.80~3.84 V의 가운데 값이다
 uint8_t toPercent(float v) {
   const float VOLTS[] = {3.20f, 3.50f, 3.68f, 3.73f, 3.77f, 3.79f, 3.82f, 3.87f, 3.95f, 4.02f, 4.11f, 4.20f};
@@ -573,7 +573,7 @@ void sendEvents() {
   }
 }
 
-// 윗면: face.h가 앱 아이콘과 눈 가운데 고르고 display가 그린다. 받은 draw()처럼 33 ms마다
+// 윗면: face.h가 앱 아이콘과 눈 가운데 고르고 display가 그린다. 원래 draw()처럼 33 ms마다
 void drawNow(uint32_t now) {
   static uint32_t lastDraw = 0;
   FaceIn f;
@@ -717,7 +717,7 @@ void setup() {
   displayBegin();
 #ifndef CS_SLEEP_TEST
   // 도크 잠에서 깼는데 아직 도크 위(DOCK_N LOW, S1 안 눌림)면 EV_DOCK · 잠드는 화면 · 무선 없이 다시 잔다. 건드려 깼으면(타이머가 아닌 깸:
-  // IMU 움직임 · 도크 핀 흔들림) 그 전에 배터리 그림을 3 s 보인다(사용자 12/02). 도크를 떠났으면 CubeLogic이 500 ms 뒤 취소하고 평소처럼 켠다
+  // IMU 움직임 · 도크 핀 흔들림) 그 전에 배터리 그림을 3 s 보인다. 도크를 떠났으면 CubeLogic이 500 ms 뒤 취소하고 평소처럼 켠다
 #ifdef CS_NO_DOCK_SLEEP
   const bool voltDock = false;  // USB 개발용은 USB 전압을 도크로 보지 않는다
 #else

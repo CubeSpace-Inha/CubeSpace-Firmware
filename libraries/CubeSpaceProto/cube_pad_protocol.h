@@ -1,6 +1,6 @@
 #pragma once
 // 큐브 <-> 패드 BLE 프로토콜
-// 이 파일이 원본이다. 고치면 큐브(esp32s3-matrix/final_final_gyro_fixed)와 패드(esp32s3-zero/pad_test) 폴더에 같은 파일을 복사한다
+// 이 헤더는 cube_fw와 pad_fw가 함께 쓰는 유일한 원본이다(둘 다 --libraries libraries로 빌드)
 // 설계 문서: Obsidian 09_장치_동작_기능/큐브-패드_연결_설계.md
 #include <stdint.h>
 
@@ -27,7 +27,7 @@ enum : uint8_t {
 enum : uint8_t {
   EV_PLACED = 0x81,   // S1 눌림(패드에 놓임)
   EV_REMOVED = 0x82,  // S1 떼어짐
-  EV_TAP1 = 0x83,     // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정). 12/01 조작표로 되살림
+  EV_TAP1 = 0x83,     // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정)
   EV_TAP2 = 0x84,
   EV_TURN_R = 0x85,   // 쓰지 않음(2026-12-01): 돌림은 모두 EV_DIAL로 보낸다. 번호는 다시 쓰지 않게 남겨 둔다
   EV_TURN_L = 0x86,   // 쓰지 않음(위와 같다)
@@ -77,7 +77,7 @@ static inline uint8_t cp_event(uint8_t* out, uint8_t type, uint8_t seq, uint8_t 
   return 3;
 }
 
-// mV는 빅 엔디언: 받은 큐브 코드(sendBatt)와 같게 맞춘다
+// mV는 빅 엔디언: 원래 큐브 코드(sendBatt)와 같게 맞춘다
 static inline uint8_t cp_batt(uint8_t* out, uint8_t seq, uint8_t slot, uint16_t mv, uint8_t pct, uint8_t state) {
   out[0] = EV_BATT; out[1] = seq; out[2] = slot;
   out[3] = (uint8_t)(mv >> 8); out[4] = (uint8_t)(mv & 0xFF); out[5] = pct; out[6] = state;

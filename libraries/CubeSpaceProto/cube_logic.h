@@ -83,7 +83,7 @@ class CubeLogic {
     // 도크에는 S1이 안 눌리게 구멍이 있다: S1이 눌린 동안은 핀을 보지 않는다(핀이 LOW로 붙거나 누를 때 흔들려도 패드에서 쓰이게)
     const bool voltDock = in.vbatMv == 0 ? dock_ : dock_ ? in.vbatMv >= DOCK_OFF_MV : in.vbatMv > DOCK_MV;
     // 도크에는 S1 구멍이 있어 'DOCK_N LOW + S1 눌림'은 있을 수 없다. 바닥에 놓인 채 1 s 이어지면 핀이 떠 있거나 LOW로 붙은 것이라
-    // HIGH를 다시 볼 때까지 핀을 믿지 않는다(안 그러면 손에 들 때마다 도크로 보고 곧바로 잠든다, 사용자 12/02)
+    // HIGH를 다시 볼 때까지 핀을 믿지 않는다(안 그러면 손에 들 때마다 도크로 보고 곧바로 잠든다)
     if (!in.dockPin) { pinBad_ = false; pinLowPressedMs_ = 0; }
     else if (!in.s1Raw) pinLowPressedMs_ = 0;
     else if ((pinLowPressedMs_ += dt) >= DOCK_PIN_BAD_MS) pinBad_ = true;
@@ -116,7 +116,7 @@ class CubeLogic {
         releasedNow = true;
         relAt_ = now; hasRel_ = true;
         if (placed_) {
-          // 뗌을 먼저 알린다: 돌려 둔 채 들면 PC는 고르기를 취소한다(사용자 12/01). 그다음 다이얼 0
+          // 뗌을 먼저 알린다: 돌려 둔 채 들면 PC는 고르기를 취소한다. 그다음 다이얼 0
           add(o, EV_REMOVED);
           if (dialSent_ != 0) sendDial(o, 0, now);
           dialMute_ = true;

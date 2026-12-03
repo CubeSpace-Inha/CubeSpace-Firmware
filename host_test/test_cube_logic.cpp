@@ -262,7 +262,7 @@ static void test_dial_zero_on_release() {
   assert(r.n(EV_DIAL) == 2 && r.dialSent == 0 && r.n(EV_REMOVED) == 1);
   int removedAt = r.first(EV_REMOVED), zeroAt = -1;
   for (int i = 0; i < r.nlog; i++) if (r.log[i] == EV_DIAL) zeroAt = i;  // 마지막 EV_DIAL = 0
-  assert(removedAt >= 0 && removedAt < zeroAt);  // PC는 뗌을 먼저 받아 고르기를 취소한다(사용자 12/01)
+  assert(removedAt >= 0 && removedAt < zeroAt);  // PC는 뗌을 먼저 받아 고르기를 취소한다
   r.run(500, d);
   assert(r.n(EV_DIAL) == 3 && r.dialSent == 0);  // 0을 300 ms 뒤 한 번 더, 그 뒤 단계는 나가지 않는다
   r.run(3000, d);
@@ -300,7 +300,7 @@ static void test_dial_repeats_while_turned() {
   assert(r.n(EV_DIAL) == 10 && r.dialSent == 2);
 }
 
-// 한 번 두드림(EV_TAP1)도 두 번 · 세 번과 같은 문: 패드 위, 놓는 쿵 300 ms 뒤(12/01 조작표)
+// 한 번 두드림(EV_TAP1)도 두 번 · 세 번과 같은 문: 패드 위, 놓는 쿵 300 ms 뒤
 static void test_single_tap() {
   Rig r;
   r.run(31, pressed());
@@ -427,7 +427,7 @@ static void test_dock_pin_stuck_low_on_pad() {
   assert(q.n(EV_PLACED) == 1 && q.last.ir);
 }
 
-// 도크 핀이 도크 밖에서도 LOW로 읽히는 큐브(풀업이 빠짐 · 핀이 붙음, 사용자 12/02 "버튼이 안 눌리면 바로 잠든다").
+// 도크 핀이 도크 밖에서도 LOW로 읽히는 큐브(풀업이 빠짐 · 핀이 붙음).
 // 도크에는 S1 구멍이 있어 '핀 LOW + S1 눌림'은 있을 수 없으므로, 바닥에 놓여 그 상태가 1 s 이어지면 핀을 믿지 않는다.
 // 그 뒤로는 손에 들어도(S1 뗌) 도크로 보지 않고, 핀이 HIGH로 읽히면 다시 믿는다
 static void test_dock_pin_stuck_low_in_hand() {

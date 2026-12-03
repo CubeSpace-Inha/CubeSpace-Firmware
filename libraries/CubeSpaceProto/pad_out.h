@@ -22,10 +22,10 @@ template <class T> static inline void po_rotate180(T* a, size_t n) {
   }
 }
 
-// 큐브 적외선 표시(사용자 12/02: 큐브를 올리면 그 아래 LED로 적외선 감지 표시, 큐브는 4 × 4칸으로만). 패드가 스스로 켜는 표시일 뿐이고
+// 큐브 적외선 표시(큐브를 올리면 그 아래 LED로 적외선 감지 표시, 큐브는 4 × 4칸으로만). 패드가 스스로 켜는 표시일 뿐이고
 // 빛점 찾기 · 짝짓기는 그대로 PC가 한다. 그 프레임에서 가장 어두운 센서를 바닥(주변광)으로 빼고, 둘레 여덟 칸보다 밝은 센서(봉우리)가
 // 200 mV 이상이면 큐브 하나로 본다(켜진 뒤에는 120 mV 아래로 내려가야 꺼진다).
-// 수는 실물 기록(12/02, 사용자 "패드 너무 민감")으로 정했다: 큐브가 센서 위에 있으면 그 센서는 1810 mV(ADC 끝)까지 오르고
+// 수는 실물 기록으로 정했다: 큐브가 센서 위에 있으면 그 센서는 1810 mV(ADC 끝)까지 오르고
 // 이웃은 대개 20 mV 아래, 큐브가 없을 때 잡음은 56 mV까지였다. 100 · 60 mV는 떠 있는 큐브 · 빛의 끝자락에도 켜졌다.
 // 자리는 봉우리 둘레 3 × 3의 무게중심으로 맞춘다(잡음 30 mV 아래는 뺀다). 빛이 센서 간격보다 좁아 이웃이 0에 가까운데,
 // 포물선 맞춤(v^-1/2)은 그 몇 mV의 잡음에 반 칸씩 흔들렸다
@@ -83,7 +83,7 @@ static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* 
   switch (d[0]) {
     case EV_PLACED: ev = "placed"; break;
     case EV_REMOVED: ev = "removed"; break;
-    case EV_TAP1: ev = "tap1"; break;  // 12/01 다시 씀: 뜻은 PC가 모드를 보고 정한다
+    case EV_TAP1: ev = "tap1"; break;  // 뜻은 PC가 모드를 보고 정한다
     case EV_TAP2: ev = "tap2"; break;
     case EV_TAP3: ev = "tap3"; break;
     case EV_DOCK: ev = "dock"; break;
@@ -131,7 +131,7 @@ static inline int po_link(char* out, size_t cap, uint8_t slot, const char* mac) 
 // K,<n>: 옆 버튼 짧게 누름(모니터 바꾸기). n은 누른 횟수(uint8, 넘으면 0부터)
 static inline int po_key(char* out, size_t cap, uint8_t n) { return po_fit(snprintf(out, cap, "K,%u\n", n), cap); }
 
-// 앱이 살아 있는지(12/02): pad-usb는 포트를 열 때 한 번, 그 뒤 앱(core)이 붙어 있는 동안 1 s마다 ping 줄을 보낸다.
+// 앱이 살아 있는지: pad-usb는 포트를 열 때 한 번, 그 뒤 앱(core)이 붙어 있는 동안 1 s마다 ping 줄을 보낸다.
 // ping을 한 번이라도 받은 뒤 PO_PC_QUIET_MS 동안 없으면 앱이 없는 것으로 본다(앱 종료 · PC 잠듦 · pad-usb 멈춤).
 // 그동안 패드는 그림을 지우고 큐브 인식을 풀어, 패드만 켜진 채 큐브가 적외선을 켜 두고 방전하지 않게 한다.
 // ping을 보내지 않는 시험 프로그램에는 걸지 않는다
@@ -164,7 +164,7 @@ struct PcWatch {
   }
 };
 
-// 옆 버튼(12/01 사용자): 30 ms 떨림을 거른 뒤 1 s 전에 떼면 짧게(K 줄), 3 s 누르고 있으면 다시 시작, 1 ~ 3 s는 아무 일 없음
+// 옆 버튼: 30 ms 떨림을 거른 뒤 1 s 전에 떼면 짧게(K 줄), 3 s 누르고 있으면 다시 시작, 1 ~ 3 s는 아무 일 없음
 // 시간은 거르기 전 눌림·뗌 시각으로 잰다. 떼짐을 한 번 본 뒤에만 센다: 누른 채 다시 시작돼도 되풀이하지 않게
 constexpr uint32_t PO_DEBOUNCE_MS = 30, PO_SHORT_MS = 1000, PO_HOLD_MS = 3000;
 
@@ -192,7 +192,7 @@ struct PadButton {
   }
 };
 
-// 옆 버튼을 누르면 테두리가 두 번 깜빡인다(사용자 12/02 "버튼 누르면 깜빡깜빡"): 누른 때부터 150 ms 밝게 · 150 ms 끔을 두 번.
+// 옆 버튼을 누르면 테두리가 두 번 깜빡인다: 누른 때부터 150 ms 밝게 · 150 ms 끔을 두 번.
 // 손을 떼도 두 번을 마치고, 누르고 있는 동안 되풀이하지 않는다. step은 loop마다(down = PadButton.down),
 // level은 그릴 때 부른다: 1 밝게, -1 끔, 0 평소
 struct PressBlink {
