@@ -1,0 +1,22 @@
+# PR과 main push마다 호스트 시험(보드 없이 PC에서 도는 host_test/test_*.cpp)을 돌린다.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# 같은 브랜치에 새 push가 오면 이전 실행은 취소한다
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C host_test

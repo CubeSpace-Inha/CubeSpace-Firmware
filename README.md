@@ -77,6 +77,8 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
 make -C host_test
 ```
 
+PR과 `main` push마다 GitHub Actions([`.github/workflows/check.yml`](.github/workflows/check.yml))가 같은 시험을 돌린다. 빨간 표시가 뜨면 시험이 깨진 것이다.
+
 
 ## 소스 구성
 

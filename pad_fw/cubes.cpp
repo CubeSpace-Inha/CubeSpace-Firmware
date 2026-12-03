@@ -15,7 +15,7 @@
 #error "패드 펌웨어는 NimBLE 코어(Arduino-ESP32 3.x, ESP32-S3)를 전제로 한다"
 #endif
 #if CONFIG_BT_NIMBLE_MAX_CONNECTIONS < 6
-#warning "CONFIG_BT_NIMBLE_MAX_CONNECTIONS < 6: 큐브 칸 수를 라이브러리 연결 수로 줄인다(firmware/libbuild 재빌드 라이브러리를 넣으면 6)"
+#warning "CONFIG_BT_NIMBLE_MAX_CONNECTIONS < 6: 큐브 칸 수를 라이브러리 연결 수로 줄인다(libbuild/로 재빌드한 라이브러리를 넣으면 6)"
 constexpr uint8_t SLOTS = CONFIG_BT_NIMBLE_MAX_CONNECTIONS;
 #else
 constexpr uint8_t SLOTS = 6;
