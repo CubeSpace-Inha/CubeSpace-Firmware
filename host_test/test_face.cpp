@@ -31,23 +31,23 @@ static FaceIn normal() {
 static void test_recognised_shows_icon_after_linked_pulse() {
   Rig r;
   r.run(1, normal());
-  assert(!r.last.icon && r.last.state == State::Linked);  // 인식된 순간 0.72 s
-  r.run(720, normal());
+  assert(!r.last.icon && r.last.state == State::Linked);  // 인식된 순간 블루투스 기호 1 s(시안 05)
+  r.run(1000, normal());
   assert(r.last.icon);
 }
 
 static void test_zero_rows_unassigned() {
   Rig r;
   FaceIn in = normal(); in.iconRows = false;
-  r.run(1000, in);
+  r.run(1100, in);  // 첫 인식의 블루투스 기호(1 s)가 지난 뒤
   assert(!r.last.icon && r.last.state == State::Unassigned);
 }
 
 static void test_lifted_after_tail() {
   Rig r;
   r.run(1000, normal());
-  FaceIn tail = normal(); tail.onPad = true;  // S1은 떼졌지만 3 s 꼬리 동안 CubeLogic은 패드 위로 본다
-  r.run(2900, tail);
+  FaceIn tail = normal(); tail.onPad = true;  // S1은 떼졌지만 2 s 꼬리 동안 CubeLogic은 패드 위로 본다
+  r.run(1900, tail);
   assert(r.last.icon);
   FaceIn up = normal(); up.onPad = false;
   r.run(100, up);
@@ -105,10 +105,10 @@ static void test_dial_arrow_follows_level_not_motion() {
   in.dial = 1;
   r.run(10, in);
   assert(r.last.state == State::TiltRight);
-  // 안 묶인 큐브(빈 도안)가 제자리(다이얼 0)일 때는 기울임을 따라간다
+  // 기울임만으로는 다이얼 그림을 그리지 않는다(시안에 기울임 그림이 없다)
   FaceIn un = normal(); un.iconRows = false; un.tiltX = -2;
   r.run(10, un);
-  assert(r.last.state == State::TiltLeftFar);
+  assert(r.last.state == State::Unassigned);
 }
 
 static void test_error_failed() {
@@ -124,7 +124,7 @@ static void test_battery_corner_not_eyes() {
   assert(battMark(9, 1) == 2 && battMark(9, 0) == 2);
   Rig r;
   FaceIn in = normal(); in.batt = battMark(25, 0);
-  r.run(1000, in);
+  r.run(1100, in);
   assert(r.last.icon && r.last.batt == 1);  // 25 %: 아이콘 + 주황 모서리, LowBattery 눈은 없다
   FaceIn eyes = in; eyes.iconRows = false;
   r.run(10, eyes);
@@ -145,11 +145,11 @@ static void test_link_loss_then_reconnecting() {
 static void test_unlink_is_not_reconnecting() {
   Rig r;
   r.run(1000, normal());
-  FaceIn un = normal(); un.recognised = false; un.onPad = false;  // 무선은 그대로
+  FaceIn un = normal(); un.recognised = false; un.onPad = false;  // 무선은 그대로, 패드 밖: 들린 눈(시안 09)
   r.run(1, un);
-  assert(r.last.state == State::Searching);
+  assert(r.last.state == State::Lifted);
   r.run(5000, un);
-  assert(r.last.state == State::Searching);
+  assert(r.last.state == State::Lifted);
   // 그 뒤 무선이 끊기면 그때는 다시 붙는 중
   FaceIn off = un; off.radio = false;
   r.run(1, off);
@@ -166,7 +166,7 @@ static void test_boot_and_waking() {
   assert(r.last.state == State::Waking && !r.last.icon);
 }
 
-// 눈은 원래 그림보다 한 칸 아래. 고정 모양(두드림 사각형 · 화살표)은 그대로
+// 눈은 원래 그림보다 한 칸 아래. 고정 모양(두드림 사각형 · 다이얼 그림)은 그대로
 static int rowsLit(const uint8_t (&f)[64], int& top, int& bottom) {
   int n = 0; top = 8; bottom = -1;
   for (int i = 0; i < 64; i++) if (f[i]) { n++; if (i / 8 < top) top = i / 8; if (i / 8 > bottom) bottom = i / 8; }
@@ -174,37 +174,35 @@ static int rowsLit(const uint8_t (&f)[64], int& top, int& bottom) {
 }
 
 static void test_eyes_one_row_down() {
-  uint8_t f[64]; int top, bottom;
+  uint8_t f[64]; uint32_t c[64]; int top, bottom;
   FaceOut o; o.state = State::Ready; o.elapsed = 0;  // 둥근 눈
-  faceEyes(o, 0, 0, f);
+  faceFrame(o, 0, 0, f, c);
   assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 원래 그림은 2~4줄
-  o.state = State::Failed;  // 자기 y = 1, 기울임 y = 2까지 더해도 아래 끝에서 멈춰 다 보인다(OnSurface는 자기 y가 없다)
-  faceEyes(o, 0, 2, f);
-  assert(rowsLit(f, top, bottom) == 8 && bottom == 7);
-  o.state = State::Lifted;  // 자기 y = -1이면 원래 그림 자리(2~4줄)
-  faceEyes(o, 0, 0, f);
-  rowsLit(f, top, bottom);
-  assert(top == 2 && bottom == 4);
+  o.state = State::Failed;  // 큰 에러는 스스로 흔들리고 기울임은 따르지 않는다
+  faceFrame(o, 0, 2, f, c);
+  assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);
+  o.state = State::Lifted;  // 들린 눈은 2x2로 한 줄 낮게(시안 09)
+  faceFrame(o, 0, 0, f, c);
+  assert(rowsLit(f, top, bottom) == 8 && top == 4 && bottom == 5);
   o.state = State::TouchTwo;  // 4x4 사각형은 2~5줄 그대로
-  faceEyes(o, 0, 2, f);
+  faceFrame(o, 0, 2, f, c);
   assert(rowsLit(f, top, bottom) == 16 && top == 2 && bottom == 5);
-  o.state = State::TiltLeftFar;  // 화살표는 1~6줄 그대로
-  faceEyes(o, 0, 2, f);
-  rowsLit(f, top, bottom);
-  assert(top == 1 && bottom == 6);
+  o.state = State::TiltLeftFar; o.gauge = 10;  // 다이얼 그림은 위쪽 반원(0~3줄) 그대로
+  faceFrame(o, 0, 2, f, c);
+  assert(rowsLit(f, top, bottom) == 26 && top == 0 && bottom == 3);  // 4 + 6 + 8 + 8칸
 }
 
-// 눈 표정: 바닥에 놓임(OnSurface, 무선 없이 닿아 있음)은 연결됨(Ready)과 같은 초록 둥근 눈과 깜빡임이다
-static void test_on_surface_same_as_ready() {
-  uint8_t a[64], b[64];
-  FaceOut x, y; x.state = State::OnSurface; y.state = State::Ready;
+// 시안: 바닥에 놓임은 무선이 없으면 파랑(04), 무선이 붙어 있으면 초록(08). 모양 · 깜빡임은 같다
+static void test_on_surface_blue_searching_green() {
+  uint8_t a[64], b[64]; uint32_t ca[64], cb[64];
+  FaceOut x, y; x.state = State::OnSurface; y.state = State::Searching;
   for (uint32_t ms : {0u, 3900u, 4000u}) {  // 둥근 눈 · 반쯤 감김 · 깜빡임
     x.elapsed = y.elapsed = ms;
-    faceEyes(x, 0, 0, a); faceEyes(y, 0, 0, b);
-    for (int i = 0; i < 64; i++) assert(a[i] == b[i]);
+    faceFrame(x, 0, 0, a, ca); faceFrame(y, 0, 0, b, cb);
+    for (int i = 0; i < 64; i++) assert(!a[i] == !b[i]);
   }
-  assert(cube_eyes::rgb(State::OnSurface) == cube_eyes::rgb(State::Ready));
-  assert(cube_eyes::rgb(State::OnSurface) != cube_eyes::rgb(State::Offline));
+  assert(cube_eyes::rgb(State::OnSurface) == cube_eyes::rgb(State::Offline));
+  assert(cube_eyes::rgb(State::Searching) == cube_eyes::rgb(State::Ready));
 }
 
 // 인식된 순간 눈웃음(Linked)은 켜지거나 깬 뒤 처음 한 번만. 다시 놓아 다시 인식되면 바로 아이콘
@@ -273,16 +271,14 @@ static void test_batt_icon() {
   assert(!lit(f, 7, 2) && !lit(f, 7, 5));
   for (int x = 0; x < 8; x++) assert(!lit(f, x, 0) && !lit(f, x, 1) && !lit(f, x, 6) && !lit(f, x, 7));
   assert(fillCols(f, c, BATT_GREEN) == 5);
-  // 20 %마다 한 칸씩 줄어든다
+  // 20 %마다 한 칸씩 줄고, 색은 칸 수로: 3칸 이상 초록 · 2칸 주황 · 1칸 빨강(시안 19)
   battIcon(81, f, c); assert(fillCols(f, c, BATT_GREEN) == 5);
   battIcon(80, f, c); assert(fillCols(f, c, BATT_GREEN) == 4);
   battIcon(60, f, c); assert(fillCols(f, c, BATT_GREEN) == 3);
-  battIcon(40, f, c); assert(fillCols(f, c, BATT_GREEN) == 2);
-  // 30 % 아래는 주황, 10 % 아래는 빨강(모서리 표시 · 앱 경고와 같은 기준)
-  battIcon(30, f, c); assert(fillCols(f, c, BATT_GREEN) == 2);
-  battIcon(29, f, c); assert(fillCols(f, c, BATT_ORANGE) == 2);
-  battIcon(20, f, c); assert(fillCols(f, c, BATT_ORANGE) == 1);
-  battIcon(10, f, c); assert(fillCols(f, c, BATT_ORANGE) == 1);
+  battIcon(41, f, c); assert(fillCols(f, c, BATT_GREEN) == 3);
+  battIcon(40, f, c); assert(fillCols(f, c, BATT_ORANGE) == 2);
+  battIcon(21, f, c); assert(fillCols(f, c, BATT_ORANGE) == 2);
+  battIcon(20, f, c); assert(fillCols(f, c, BATT_RED) == 1);
   battIcon(9, f, c);  assert(fillCols(f, c, BATT_RED) == 1);
   battIcon(0, f, c);  assert(fillCols(f, c, BATT_RED) == 1);   // 비어도 한 칸은 빨강으로 보인다
   // 모름(255): 테두리만
@@ -316,7 +312,65 @@ static void test_tap_shows_batt() {
   assert(!tapShowsBatt(false, false, false, true));  // 잠드는 화면 · 잠 요청 중(도크는 건드림으로 따로 보인다)
 }
 
+// 기울이거나 손에서 돌려도 다이얼 그림을 그리지 않는다. 다이얼은 바닥에서만 세므로(dial.h) 공중에서는 단계도 0이다
+static void test_tilt_never_draws_dial() {
+  Rig r;
+  FaceIn air; air.radio = true; air.tiltX = 2;  // 손에 든 큐브를 크게 기울임
+  r.run(1000, air);
+  assert(r.last.state == State::Lifted);
+  air.tiltX = -1;
+  r.run(10, air);
+  assert(r.last.state == State::Lifted);
+  FaceIn lifted = normal(); lifted.onPad = false; lifted.tiltX = 2;  // 인식된 큐브를 들어 올림
+  r.run(1100, lifted);  // 첫 인식의 블루투스 기호(1 s)가 지난 뒤
+  assert(r.last.state == State::Lifted);
+  FaceIn down = normal(); down.iconRows = false; down.tiltX = 2;  // 다시 바닥에: 기울여도 두리번 눈 그대로
+  r.run(10, down);
+  assert(r.last.state == State::Unassigned);
+}
+
+// 다이얼 그림은 70 ms마다 한 칸씩 채우고(한 단계 5칸, 두 단계 10칸), 단계가 줄면 바로 그 칸 수, 0이면 비운다
+static void test_dial_gauge_steps() {
+  Rig r;
+  r.run(1500, normal());
+  FaceIn in = normal(); in.dial = 2;
+  r.run(1, in);
+  assert(r.last.state == State::TiltRightFar && r.last.gauge == 1 && r.last.gaugeEdge);
+  r.run(700, in);
+  assert(r.last.gauge == 10 && !r.last.gaugeEdge);
+  in.dial = 1;
+  r.run(1, in);
+  assert(r.last.state == State::TiltRight && r.last.gauge == 5);
+  in.dial = -1;  // 방향이 바뀌면 처음부터
+  r.run(1, in);
+  assert(r.last.state == State::TiltLeft && r.last.gauge == 1);
+  in.dial = 0;
+  r.run(1, in);
+  assert(r.last.icon && r.last.gauge == 0);
+}
+
+// 패드가 인식하지 않은 큐브(책상 위, 무선만)는 앱이 다이얼을 버리므로 반원을 그리지 않는다
+static void test_gauge_only_when_recognised() {
+  Rig r;
+  FaceIn desk; desk.radio = true; desk.onPad = true; desk.dial = 1;
+  r.run(500, desk);
+  assert(r.last.state == State::Searching);
+}
+
+// 들어 올려 깨우면 첫 IMU 값이 1 g에서 벗어나 '센서 끊김'(빨간 테두리)이 잠깐 떴다. 깬 뒤 IMU_GRACE_MS는 판정하지 않는다
+static void test_imu_fault_grace_after_wake() {
+  assert(!imuFault(100, false, 100));                    // 깬 직후: 흔들려 아직 못 믿어도 오류가 아니다
+  assert(!imuFault(IMU_GRACE_MS - 1, false, 400));
+  assert(imuFault(IMU_GRACE_MS, false, 0));              // 유예 뒤에도 못 믿으면 오류
+  assert(imuFault(IMU_GRACE_MS, true, 351));             // 값이 0.35 s 넘게 안 옴
+  assert(!imuFault(IMU_GRACE_MS, true, 100));
+}
+
 int main() {
+  test_gauge_only_when_recognised();
+  test_imu_fault_grace_after_wake();
+  test_tilt_never_draws_dial();
+  test_dial_gauge_steps();
   test_tap_shows_batt();
   test_batt_smooth();
   test_batt_icon();
@@ -324,7 +378,7 @@ int main() {
   test_recognised_shows_icon_after_linked_pulse(); test_zero_rows_unassigned(); test_lifted_after_tail();
   test_sleep_screen(); test_docking(); test_sleep_request_is_dark(); test_two_taps(); test_dial_left_far();
   test_error_failed(); test_battery_corner_not_eyes(); test_link_loss_then_reconnecting(); test_boot_and_waking();
-  test_eyes_one_row_down(); test_on_surface_same_as_ready(); test_linked_pulse_only_first();
+  test_eyes_one_row_down(); test_on_surface_blue_searching_green(); test_linked_pulse_only_first();
   test_unlink_is_not_reconnecting(); test_dial_arrow_follows_level_not_motion();
   std::puts("face OK");
   return 0;

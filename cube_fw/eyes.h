@@ -14,7 +14,7 @@ enum class State : uint8_t {
 
 enum class EyeArt : uint8_t {
   Dark, Bars, Round, Wide, Happy, Heart, HeartSmall, Sparkle,
-  Blink, Wink, Sleeping, HalfLidded, Curious, Scan, Focus, Sad, Squeezed, Count
+  Blink, Wink, Sleeping, HalfLidded, Curious, Scan, Focus, Sad, Squeezed, Low, Count
 };
 
 // Each eye uses a 2x3 grid. A period is off and # is lit.
@@ -87,6 +87,10 @@ constexpr char EYE_ART[][8][9] = {
     "........", "........", ".#....#.", "..#..#..",
     ".#....#.", "........", "........", "........"
   },
+  { // Low: 들려 있음(시안 03 · 09). 2x2 눈이 한 줄 낮게
+    "........", "........", "........", ".##..##.",
+    ".##..##.", "........", "........", "........"
+  },
 };
 static_assert(sizeof(EYE_ART) / sizeof(EYE_ART[0]) == static_cast<int>(EyeArt::Count));
 
@@ -107,33 +111,34 @@ inline Pose pose(State state, uint32_t ms, uint8_t progress = 0) {
       p.art = ms < 210 ? EyeArt::Bars : ms < 340 ? EyeArt::Round : EyeArt::Wide;
       break;
     case State::Offline:
-    case State::Searching:
-      p.art = ms % 2600 < 2400 ? EyeArt::Curious : EyeArt::Blink;
-      p.level = 200;
+    case State::Lifted: {
+      // 들려 있음(시안 03 무선 없음 파랑 · 09 무선 연결 초록): 낮은 2x2 눈이 짧게 감겼다가 다시 뜬다
+      const uint32_t phase = ms % 2410;
+      p.art = phase < 2160 ? EyeArt::Low : phase < 2230 ? EyeArt::Blink : phase < 2330 ? EyeArt::Dark : EyeArt::Blink;
+      if (state == State::Offline) p.level = 200;
       break;
-    case State::Reconnecting:
-      p.art = EyeArt::Wink;
-      p.mirror = (ms / 450) % 2;
-      break;
-    case State::Linked:
-      p.art = EyeArt::Squeezed;
-      p.y = ms < 340 ? -1 : 0;
-      break;
+    }
     case State::OnSurface:
+    case State::Searching:
     case State::Ready: {
+      // 바닥에 놓임(시안 04 무선 없음 파랑 · 08 무선 연결 초록): 2x3 눈이 천천히 깜빡인다
       const uint32_t phase = ms % 4200;
       p.art = phase < 3860 ? EyeArt::Round : phase < 3940 ? EyeArt::HalfLidded
             : phase < 4090 ? EyeArt::Blink : EyeArt::HalfLidded;
+      if (state == State::OnSurface) p.level = 200;
       break;
     }
-    case State::Unassigned:
-      p.art = EyeArt::Curious;
-      p.mirror = (ms / 1800) % 2;
+    case State::Unassigned: {
+      // 창 배정 대기 · 패드 위(시안 06): 두 눈이 함께 좌우를 살핀다(가운데 · 왼쪽 · 가운데 · 오른쪽 · 가운데 · 왼쪽 · 오른쪽)
+      static constexpr uint16_t END[] = {480, 1100, 1200, 1940, 2650, 2990, 3430};
+      static constexpr int8_t DX[] = {0, -1, 0, 1, 0, -1, 1};
+      const uint32_t phase = ms % 3430;
+      int i = 0;
+      while (phase >= END[i]) ++i;
+      p.art = EyeArt::Round;
+      p.x = DX[i];
       break;
-    case State::Lifted:
-      p.art = EyeArt::Wide;
-      p.y = -1;
-      break;
+    }
     case State::Working:
       p.art = ms % 2420 < 2020 ? EyeArt::Focus : EyeArt::Scan;
       p.mirror = (ms / 2420) % 2;
@@ -145,11 +150,19 @@ inline Pose pose(State state, uint32_t ms, uint8_t progress = 0) {
       p.y = phase >= 400 && phase < 650 ? -1 : 0;
       break;
     }
-    case State::Failed:
-      p.art = EyeArt::Sad;
-      p.y = 1;
-      p.level = ms % 1100 < 850 ? 255 : 155;
+    case State::Failed: {
+      // 큰 에러(시안 23): 빨간 눈이 상하좌우와 대각선으로 짧게 흔들린다
+      static constexpr uint16_t END[] = {500, 600, 680, 790, 880, 980, 1060, 1310, 1410, 1490, 1620};
+      static constexpr int8_t DX[] = {0, -1, 1, 0, 0, -1, 1, 0, 1, -1, 0};
+      static constexpr int8_t DY[] = {0, 0, 0, -1, 1, -1, 0, 0, 1, 0, -1};
+      const uint32_t phase = ms % 1620;
+      int i = 0;
+      while (phase >= END[i]) ++i;
+      p.art = EyeArt::Round;
+      p.x = DX[i];
+      p.y = DY[i];
       break;
+    }
     case State::LowBattery:
       p.art = ms % 1700 < 1250 ? EyeArt::HalfLidded : EyeArt::Sleeping;
       p.y = 1;
@@ -176,10 +189,6 @@ inline Pose pose(State state, uint32_t ms, uint8_t progress = 0) {
       p.art = ms < 115 ? EyeArt::Sleeping : ms < 225 ? EyeArt::HalfLidded
             : ms < 535 ? EyeArt::Wide : EyeArt::Happy;
       p.y = ms >= 225 && ms < 535 ? -1 : 0;
-      break;
-    case State::SensorError:
-      p.art = EyeArt::Squeezed;
-      p.level = ms % 650 < 440 ? 255 : 95;
       break;
     case State::Updating:
       p.art = progress < 35 ? EyeArt::Scan : progress < 70 ? EyeArt::Wide : EyeArt::Sparkle;
@@ -236,6 +245,7 @@ inline bool followsMotion(State state) {
   switch (state) {
     case State::Docking: case State::SleepEntry: case State::Asleep:
     case State::CriticalBattery: case State::SensorError:
+    case State::Linked: case State::Reconnecting: case State::Failed:
     case State::Updating: case State::ChargeCheck:
     case State::TouchOne: case State::TouchTwo: case State::TouchThree: case State::TouchFour:
     case State::TiltLeft: case State::TiltRight: case State::TiltLeftFar: case State::TiltRightFar:
@@ -259,7 +269,8 @@ inline State withTilt(State state, int x) {
 
 inline bool fixedShape(State state) {
   return (state >= State::TouchOne && state <= State::TouchFour)
-      || (state >= State::TiltLeft && state <= State::TiltRightFar);
+      || (state >= State::TiltLeft && state <= State::TiltRightFar)
+      || state == State::Linked || state == State::Reconnecting || state == State::SensorError;
 }
 
 inline int inRange(int v, int lo, int hi) {
@@ -303,38 +314,106 @@ inline void render(Pose p, int x, int y, uint8_t (&frame)[64]) {
   }
 }
 
-inline void triangle(uint8_t (&frame)[64], int start, bool left, bool narrow) {
-  const uint8_t wideWidths[6] = {1, 2, 4, 4, 2, 1};
-  const uint8_t narrowWidths[6] = {1, 2, 3, 3, 2, 1};
-  const uint8_t* widths = narrow ? narrowWidths : wideWidths;
-  for (int y = 0; y < 6; ++y) {
-    for (int x = start; x < start + widths[y]; ++x) {
-      frame[(y + 1) * 8 + (left ? 7 - x : x)] = 255;
+// 시안의 고정 그림 색
+constexpr uint32_t SPARKLE = 0xFFFFFF;      // 눈 반짝임 · 센서 끊김 느낌표
+constexpr uint32_t GAUGE_FILL = 0x88E2CA, GAUGE_EDGE = 0xF4FFFB;  // 다이얼 채움 · 방금 채운 앞끝
+constexpr uint32_t ALERT_ORANGE = 0xFF8C00, ALERT_RED = 0xFF0000;  // 끊김 느낌표 · 센서 끊김 테두리
+
+// 블루투스 기호(시안 05 인식한 순간 · 10 끊김)
+constexpr char BT_ART[8][9] = {"...#....", ".#.##...", "..##.#..", "...##...", "...##...", "..##.#..", ".#.##...", "...#...."};
+constexpr uint32_t LINKED_BT_MS = 650;   // 인식한 순간: 기호를 이만큼 켰다가 끈다
+constexpr uint32_t LOST_BLINK_MS = 900, LOST_ON_MS = 480;     // 끊김 느낌표 깜빡임
+constexpr uint32_t SENSOR_BLINK_MS = 650, SENSOR_ON_MS = 440;  // 센서 끊김 느낌표 깜빡임
+
+// 다이얼(시안 11~14): 왼쪽은 3시에서 시작해 왼쪽 회전 방향으로, 오른쪽은 좌우를 뒤집어 9시에서 시작해 채운다.
+// 한 단계 = GAUGE_STEPS칸(¼바퀴), 두 단계 = 두 배(½바퀴). 'e'는 그 단계에서 채운 앞끝
+constexpr uint8_t GAUGE_STEPS = 5;
+constexpr char GAUGE[2 * GAUGE_STEPS][4][9] = {
+  {"........", "........", "........", "......#e"},
+  {"........", "........", "......#e", ".....###"},
+  {"........", "......e.", ".....###", "....####"},
+  {".....e..", ".....##.", "....####", "....####"},
+  {"....e#..", "....###.", "....####", "....####"},
+  {"...e##..", "...####.", "....####", "....####"},
+  {"..e###..", "..#####.", "...#####", "....####"},
+  {"..####..", ".e#####.", "..######", "...#####"},
+  {"..####..", ".######.", "e#######", "..######"},
+  {"..####..", ".######.", "########", "e#######"},
+};
+
+// 눈 반짝임(시안): 두 줄 이상인 눈마다 맨 윗줄 왼쪽 칸을 흰색으로. 한 줄로 감긴 눈에는 없다
+inline void sparkle(const uint8_t (&frame)[64], uint32_t (&color)[64]) {
+  for (int half = 0; half < 2; ++half) {
+    int first = -1, top = 8, bottom = -1;
+    for (int row = 0; row < 8; ++row) {
+      for (int col = half * 4; col < half * 4 + 4; ++col) {
+        if (!frame[row * 8 + col]) continue;
+        if (first < 0) first = row * 8 + col;
+        if (row < top) top = row;
+        if (row > bottom) bottom = row;
+      }
     }
+    if (first >= 0 && bottom > top) color[first] = SPARKLE;
   }
 }
 
+inline uint32_t rgb(State state);
+
+// 한 장(칸 밝기 0~255와 색). progress: 다이얼(Tilt*)은 채운 칸 수 | 앞끝이면 0x80, 그 밖은 진행 값
 inline void renderState(State state, uint32_t elapsed, int x, int y,
-                        uint8_t progress, uint8_t (&frame)[64]) {
+                        uint8_t progress, uint8_t (&frame)[64], uint32_t (&color)[64]) {
+  const uint32_t base = rgb(state);
+  for (auto& c : color) c = base;
   if (!fixedShape(state)) {
     render(pose(state, elapsed, progress), x, y, frame);
+    if (state != State::Failed) sparkle(frame, color);  // 큰 에러 눈에는 반짝임이 없다(시안 23)
     return;
   }
   for (auto& cell : frame) cell = 0;
-  if (state <= State::TouchFour) {
+  auto put = [&](int col, int row, uint8_t level, uint32_t c) {
+    frame[row * 8 + col] = level;
+    color[row * 8 + col] = c;
+  };
+  if (state >= State::TouchOne && state <= State::TouchFour) {
     const int touches = static_cast<int>(state) - static_cast<int>(State::TouchOne) + 1;
     for (int row = 4 - touches; row < 4 + touches; ++row) {
       for (int col = 4 - touches; col < 4 + touches; ++col) frame[row * 8 + col] = 255;
     }
     return;
   }
-  const bool left = state == State::TiltLeft || state == State::TiltLeftFar;
-  const bool doubleArrow = state == State::TiltLeftFar || state == State::TiltRightFar;
-  if (doubleArrow) {
-    triangle(frame, 0, left, true);
-    triangle(frame, 5, left, true);
-  } else {
-    triangle(frame, 2, left, false);
+  if (state >= State::TiltLeft && state <= State::TiltRightFar) {
+    const int step = progress & 0x7F;
+    if (!step) return;
+    const bool left = state == State::TiltLeft || state == State::TiltLeftFar;
+    const auto& g = GAUGE[(step > 2 * GAUGE_STEPS ? 2 * GAUGE_STEPS : step) - 1];
+    for (int row = 0; row < 4; ++row) {
+      for (int col = 0; col < 8; ++col) {
+        if (g[row][col] == '.') continue;
+        put(left ? col : 7 - col, row, 255, g[row][col] == 'e' && (progress & 0x80) ? GAUGE_EDGE : GAUGE_FILL);
+      }
+    }
+    return;
+  }
+  if (state == State::SensorError) {
+    // 센서 끊김(시안 24): 빨간 테두리 안의 작은 흰 느낌표가 깜빡인다
+    for (int i = 0; i < 8; ++i) put(i, 0, 255, ALERT_RED), put(i, 7, 255, ALERT_RED), put(0, i, 255, ALERT_RED), put(7, i, 255, ALERT_RED);
+    if (elapsed % SENSOR_BLINK_MS < SENSOR_ON_MS) {
+      static constexpr int8_t MARK[] = {2, 3, 5};
+      for (int row : MARK) put(3, row, 255, SPARKLE), put(4, row, 255, SPARKLE);
+    }
+    return;
+  }
+  // 인식한 순간(시안 05): 블루투스 기호를 켰다가 끈다. 끊김(시안 10): 한 칸 왼쪽의 기호 옆에서 주황 느낌표가 깜빡인다
+  if (state == State::Linked && elapsed >= LINKED_BT_MS) return;
+  const int dx = state == State::Reconnecting ? -1 : 0;
+  for (int row = 0; row < 8; ++row) {
+    for (int col = 0; col < 8; ++col) {
+      if (BT_ART[row][col] == '#') put(col + dx, row, 200, base);
+    }
+  }
+  if (state == State::Reconnecting && elapsed % LOST_BLINK_MS < LOST_ON_MS) {
+    static constexpr int8_t MARK[] = {1, 2, 3, 4, 6};
+    for (int row : MARK) put(6, row, 255, ALERT_ORANGE), put(7, row, 255, ALERT_ORANGE);
   }
 }
 
@@ -345,18 +424,19 @@ inline uint32_t rgb(State state) {
     case State::TouchThree: return 0xFFAC3D;
     case State::TouchFour: return 0xFF579C;
     case State::TiltLeft: case State::TiltRight: case State::TiltLeftFar: case State::TiltRightFar:
-      return 0xA8FFE7;
-    case State::Linked: case State::Ready: case State::OnSurface:
-    case State::Unassigned: case State::Lifted:
+      return GAUGE_FILL;
+    // 시안: 초록은 무선 연결, 파랑은 무선 없음 · 블루투스 기호
+    case State::Ready: case State::Searching: case State::Unassigned: case State::Lifted:
       return 0x48E66D;
-    case State::Offline: case State::Searching:
+    case State::Offline: case State::OnSurface: case State::Linked: case State::Reconnecting:
       return 0x4589FF;
     case State::Done: return 0xFF8FB7;
-    case State::Reconnecting: case State::Updating: return 0x90CDFF;
+    case State::Updating: return 0x90CDFF;
     case State::LowBattery: return 0xFF994A;
     case State::Docking: case State::SleepEntry: return 0xE1B5FF;
-    case State::Failed: return 0xFF8289;
-    case State::CriticalBattery: case State::SensorError: return 0xFF514D;
+    case State::Failed: return 0xFF393D;
+    case State::SensorError: return ALERT_RED;
+    case State::CriticalBattery: return 0xFF514D;
     default: return 0xFFC395;
   }
 }

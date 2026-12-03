@@ -20,14 +20,15 @@ constexpr uint8_t SLEEP_FAIL_OFF = 5;
 
 // 움직임으로 깨우기(QMI8658 WoM) 설정. 문턱은 이어진 두 샘플의 차(기울기, 1 mg 단위)다(QMI8658A Datasheet Rev A 표 39).
 // 저전력 21 Hz는 대역이 5.8 Hz라(표 10) 손끝으로 건드리는 짧은 충격이 걸러져 도크 위에서 건드려도 깨지 않았다.
-// 도크 잠은 저전력 128 Hz(대역 35.2 Hz, 55 µA: 21 Hz의 42 µA보다 13 µA 더, 표 15)와 낮은 문턱을 쓴다. 충전 중이라 헛깸의 값은 작다.
-// 유휴 잠은 집어 드는 큰 움직임이면 되고 느린 들기는 21 Hz의 샘플 차가 더 커서 그대로 둔다. 문턱 · 128 Hz는 실물로 맞춘다 [실측 필요]
+// 도크 잠은 저전력 128 Hz(대역 35.2 Hz, 55 µA: 21 Hz의 42 µA보다 13 µA 더, 표 15)를 쓴다. 충전 중이라 헛깸의 값은 작다.
+// 유휴 잠은 집어 드는 큰 움직임이면 되고 느린 들기는 21 Hz의 샘플 차가 더 커서 그대로 둔다.
+// 문턱은 도크 위 · 밖 둘 다 35 mg. 128 Hz와 함께 실물로 맞춘다 [실측 필요]
 struct WomCfg {
   uint8_t ctrl2;         // CTRL2: ±8 g + aODR(1100 = 저전력 128 Hz, 1101 = 저전력 21 Hz, 표 22)
   uint8_t thresholdMg;   // CAL1_L
   uint8_t blankSamples;  // CAL1_H[5:0]: 켠 직후 무시할 샘플 수(둘 다 약 0.2 s)
 };
-inline WomCfg womFor(uint8_t kind) { return kind == SLEEP_DOCK ? WomCfg{0x2C, 30, 26} : WomCfg{0x2D, 50, 4}; }
+inline WomCfg womFor(uint8_t kind) { return kind == SLEEP_DOCK ? WomCfg{0x2C, 35, 26} : WomCfg{0x2D, 35, 4}; }
 
 enum class TimerWake : uint8_t { Resleep, PowerOff, Boot };
 

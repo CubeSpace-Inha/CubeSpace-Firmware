@@ -50,7 +50,7 @@ static void test_place() {
 static void test_lift_briefly() {
   Rig r;
   r.run(100, pressed());
-  r.run(30 + 2900, base());  // 떼짐 확정 30 ms + 2900 ms
+  r.run(30 + 1900, base());  // 떼짐 확정 30 ms + 1900 ms(들어도 적외선은 2 s 더)
   assert(r.last.ir && r.last.onPad);
   assert(r.n(EV_REMOVED) == 1);  // 떼짐 확정 때 한 번, 적외선 꺼질 때 또 보내지 않음
   r.run(102, base());
@@ -64,7 +64,7 @@ static void test_repress_keeps_ir() {
   CubeIn ack = pressed(); ack.ackSeen = true;
   r.run(1, ack);
   r.run(100, base());
-  r.run(100, pressed());  // 3 s 안 다시 놓음: 새 ACK 없어도 책상으로 치지 않는다
+  r.run(100, pressed());  // 2 s 안 다시 놓음: 새 ACK 없어도 책상으로 치지 않는다
   r.run(6000, pressed());
   assert(r.last.ir && r.last.onPad);
 }
@@ -318,10 +318,10 @@ static void test_single_tap() {
 }
 
 // N2(재검토): 빨리 들 때 위로 치는 충격(> 0.7 g)이 두드림으로 세어져 0.6 s 뒤 EV_TAP1(AI 모드 YES)이 나갔다.
-// 두드림 사건은 S1이 눌린(확정) 동안만 보낸다: 떼는 순간 · 떼진 뒤 3 s 꼬리에는 어떤 두드림도 나가지 않는다
+// 두드림 사건은 S1이 눌린(확정) 동안만 보낸다: 떼는 순간 · 떼진 뒤 2 s 꼬리에는 어떤 두드림도 나가지 않는다
 static void test_no_tap_at_or_after_release() {
   for (int kind = 1; kind <= 3; kind++) {
-    for (uint32_t after : {0u, 1u, 100u, 600u, 2900u}) {
+    for (uint32_t after : {0u, 1u, 100u, 600u, 1900u}) {
       Rig r;
       r.run(400, pressed());       // 놓고 쿵 300 ms가 지남
       r.run(29, base());           // 떼짐 원값, 확정 직전
@@ -428,13 +428,13 @@ static void test_dock_pin_stuck_low_on_pad() {
 }
 
 // 도크 핀이 도크 밖에서도 LOW로 읽히는 큐브(풀업이 빠짐 · 핀이 붙음).
-// 도크에는 S1 구멍이 있어 '핀 LOW + S1 눌림'은 있을 수 없으므로, 바닥에 놓여 그 상태가 1 s 이어지면 핀을 믿지 않는다.
+// 도크에는 S1 구멍이 있어 '핀 LOW + S1 눌림'은 있을 수 없으므로, 바닥에 놓여 그 상태가 10 s 이어지면 핀을 믿지 않는다.
 // 그 뒤로는 손에 들어도(S1 뗌) 도크로 보지 않고, 핀이 HIGH로 읽히면 다시 믿는다
 static void test_dock_pin_stuck_low_in_hand() {
   Rig r;
   CubeIn held = base(); held.dockPin = true;     // 손에 듦, 핀은 LOW로 붙어 있음
   CubeIn down = pressed(); down.dockPin = true;  // 바닥에 놓음
-  r.run(900, down);
+  r.run(9900, down);
   assert(!r.last.dockPinBad);
   r.run(200, down);
   assert(r.last.dockPinBad && r.n(EV_DOCK) == 0);
@@ -444,6 +444,16 @@ static void test_dock_pin_stuck_low_in_hand() {
   assert(!r.last.dockPinBad);
   r.run(600, held);
   assert(r.n(EV_DOCK) == 1);                     // 이제 LOW는 진짜 도크
+}
+
+// 도크에 비스듬히 걸쳐 S1이 몇 초 눌렸다가 미끄러져 제자리에 앉아도 도크로 본다(1 s면 핀을 버려 도크 잠 대신 유휴 잠)
+static void test_tilted_on_dock_then_seated() {
+  Rig r;
+  CubeIn tilted = pressed(); tilted.dockPin = true;
+  r.run(3000, tilted);
+  CubeIn seated = base(); seated.dockPin = true;
+  r.run(600, seated);
+  assert(!r.last.dockPinBad && r.last.docked && r.n(EV_DOCK) == 1);
 }
 
 // 깊은 잠 전의 판정을 이어받는다(스케치가 RTC 메모리에 둔다)
@@ -507,7 +517,7 @@ static void test_s1_confirmed() {
   r.run(29, base());
   assert(r.last.s1);  // 떼짐도 30 ms 확정
   r.run(2, base());
-  assert(!r.last.s1 && r.last.onPad);  // 떼졌어도 3 s는 패드 위
+  assert(!r.last.s1 && r.last.onPad);  // 떼졌어도 2 s는 패드 위
 }
 
 // 잠드는 화면 동안 움직이면 유휴 잠은 취소되고 EV_SLEEP도 나가지 않는다. 다시 가만히 120 s면 잔다
@@ -564,7 +574,7 @@ static void test_repress_without_ack_restarts_desk() {
   Rig r;
   r.run(6000, pressed());  // 책상
   r.run(1500, base());
-  r.run(100, pressed());   // 3 s 안에 패드로 옮김: ACK가 없었으니 5 s를 다시 센다
+  r.run(100, pressed());   // 2 s 안에 패드로 옮김: ACK가 없었으니 5 s를 다시 센다
   assert(r.last.ir && r.last.onPad);
   r.run(4000, pressed());
   assert(r.last.ir);
@@ -737,6 +747,7 @@ static void test_woke_docked_pin() {
 }
 
 int main() {
+  test_tilted_on_dock_then_seated();
   test_place(); test_lift_briefly(); test_repress_keeps_ir();
   test_desk_then_sleep(); test_desk_moving_delays_sleep(); test_recognized_cube_never_sleeps();
   test_dock_by_voltage(); test_dock_threshold(); test_sleep_anim_precedes_sleepreq();

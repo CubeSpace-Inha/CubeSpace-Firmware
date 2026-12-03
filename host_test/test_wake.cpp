@@ -117,12 +117,12 @@ static void test_power_button() {
 }
 
 // 움직임으로 깨우기 설정(QMI8658A 데이터시트 Rev A 표 10 · 15 · 22 · 39). 도크 위는 손끝으로 건드리는 짧은 충격을 잡아야 해서
-// 저전력 128 Hz(대역 35.2 Hz, 55 µA) · 낮은 문턱, 유휴는 집어 드는 큰 움직임이면 되므로 저전력 21 Hz(대역 5.8 Hz, 42 µA) · 50 mg 그대로.
+// 저전력 128 Hz(대역 35.2 Hz, 55 µA), 유휴는 저전력 21 Hz(대역 5.8 Hz, 42 µA). 문턱은 둘 다 35 mg.
 // 켠 직후 무시하는 시간은 둘 다 약 0.2 s
 static void test_wom_settings() {
   const WomCfg d = womFor(SLEEP_DOCK), i = womFor(SLEEP_IDLE);
   assert(d.ctrl2 == 0x2C && i.ctrl2 == 0x2D);       // ±8 g, aODR 1100(128 Hz) · 1101(21 Hz)
-  assert(d.thresholdMg == 30 && i.thresholdMg == 50);
+  assert(d.thresholdMg == 35 && i.thresholdMg == 35);
   assert(d.blankSamples == 26 && i.blankSamples == 4);
   assert(d.blankSamples <= 63 && d.thresholdMg != 0);  // CAL1_H[5:0], 0은 끄기
 }

@@ -42,14 +42,16 @@ class CubeLogic {
  public:
   static constexpr uint32_t S1_DEBOUNCE_MS = 30;
   static constexpr uint32_t DOCK_CONFIRM_MS = 500;
-  static constexpr uint32_t DOCK_PIN_BAD_MS = 1000;   // 'DOCK_N LOW + S1 눌림'이 이만큼 이어지면 핀을 믿지 않는다
+  // 'DOCK_N LOW + S1 눌림'이 이만큼 이어지면 핀을 믿지 않는다. 1 s였을 때는 도크에 비스듬히 걸쳐 S1이 눌렸다가
+  // 미끄러져 앉은 큐브도 핀을 버려 도크 잠 대신 유휴 잠으로 갔다. 도크 핀 하드웨어는 고쳐져 10 s로 늘렸다
+  static constexpr uint32_t DOCK_PIN_BAD_MS = 10000;
   static constexpr uint16_t DOCK_MV = 4400;           // 초과면 USB 5 V가 배터리 핀에 보임(도크에서는 셀 전압이라 핀으로 본다)
   static constexpr uint16_t DOCK_OFF_MV = 4300;       // 도크 확정 뒤에는 이 아래로 내려가야 떨어진 것(떨림 방지)
   // USB 개발용(CS_NO_DOCK_SLEEP)이 배터리 핀을 자르는 값. 도크 머물기(≥ 4300)보다 낮아야 핀 도크가 풀린다
   static constexpr uint16_t NO_DOCK_CLAMP_MV = DOCK_OFF_MV - 1;
   static constexpr uint32_t DIAL_REPEAT_MS = 1000;    // 돌려 둔 동안 같은 단계를 다시 보내는 간격(알림을 잃어도 끝없이 넘기지 않게)
   static constexpr uint32_t DIAL_ZERO_AGAIN_MS = 300; // 0으로 돌아온 뒤 0을 한 번 더 보내는 때
-  static constexpr uint32_t PAD_HOLD_MS = 3000;       // 뗀 뒤에도 패드 위로 치는 시간
+  static constexpr uint32_t PAD_HOLD_MS = 2000;       // 뗀 뒤에도 패드 위로 치는 시간(적외선도 이만큼 더 켠다)
   static constexpr uint32_t DESK_MS = 5000;           // 눌림 뒤 ACK를 기다리는 시간
   // 표지 빛: 인식 없이 적외선을 끈 큐브도 이 주기의 끝 BEACON_ON_MS 동안 켠다. 패드 가장자리에서 아주 매끄럽게 밀어 넣어
   // 움직임으로 못 잡아도 패드가 빛을 보고 식별할 수 있게(평균 41 mA x 2/10, 잠들 때까지만)
@@ -82,7 +84,7 @@ class CubeLogic {
     // 전압 0은 아직 못 읽음이라 전압 쪽은 지금 상태를 유지
     // 도크에는 S1이 안 눌리게 구멍이 있다: S1이 눌린 동안은 핀을 보지 않는다(핀이 LOW로 붙거나 누를 때 흔들려도 패드에서 쓰이게)
     const bool voltDock = in.vbatMv == 0 ? dock_ : dock_ ? in.vbatMv >= DOCK_OFF_MV : in.vbatMv > DOCK_MV;
-    // 도크에는 S1 구멍이 있어 'DOCK_N LOW + S1 눌림'은 있을 수 없다. 바닥에 놓인 채 1 s 이어지면 핀이 떠 있거나 LOW로 붙은 것이라
+    // 도크에는 S1 구멍이 있어 'DOCK_N LOW + S1 눌림'은 있을 수 없다. 바닥에 놓인 채 10 s 이어지면 핀이 떠 있거나 LOW로 붙은 것이라
     // HIGH를 다시 볼 때까지 핀을 믿지 않는다(안 그러면 손에 들 때마다 도크로 보고 곧바로 잠든다)
     if (!in.dockPin) { pinBad_ = false; pinLowPressedMs_ = 0; }
     else if (!in.s1Raw) pinLowPressedMs_ = 0;
@@ -109,7 +111,7 @@ class CubeLogic {
         pressedNow = true;
         bool wasPad = hasRel_ ? (now - relAt_ < PAD_HOLD_MS) : false;
         pressAt_ = now;
-        if (!(wasPad && ackSince_)) { deskMs_ = 0; ackSince_ = false; }  // ACK 받은 큐브의 3 s 안 재놓음만 인식이 이어진 것
+        if (!(wasPad && ackSince_)) { deskMs_ = 0; ackSince_ = false; }  // ACK 받은 큐브의 2 s 안 재놓음만 인식이 이어진 것
         hasRel_ = false;
         dialMute_ = false;
       } else {
