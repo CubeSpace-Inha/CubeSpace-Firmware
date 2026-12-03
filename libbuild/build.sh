@@ -7,10 +7,7 @@ set -euo pipefail
 # 빌드 폴더는 /tmp 밖에 둔다. 맥의 /tmp는 /private/tmp로 가는 링크인데, CMake는 /private/tmp 아래 경로를 /tmp로 바꿔 다루고
 # ESP-IDF 5.5.5의 tools/cmake/toolchain.cmake는 IDF 폴더를 링크를 푼 경로(/private/tmp/…)로 견준다. 둘이 어긋나면 없는 응답 파일
 # (esp-idf/tools/cmake/cflags)을 가리켜 컴파일러 검사에서 멈춘다(/tmp로 주든 /private/tmp로 주든 같다).
-B=${CUBESPACE_LIBBUILD:-$HOME/Project/cube-space/.worktrees/esp32-libbuild}
-# 받아 둔 파이썬(bin/python3, 가상 환경)에 예전 /tmp 경로가 남아 있어, 그 경로가 계속 통하게 링크를 둔다(재부팅하면 /tmp가 비므로 매번)
-mkdir -p /tmp/claude-501
-[ -e /tmp/claude-501/libbuild ] || ln -s "$B" /tmp/claude-501/libbuild
+B=${CUBESPACE_LIBBUILD:-$HOME/esp32-libbuild}
 LB=$B/esp32-arduino-lib-builder
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SNIPPET=$HERE/defconfig.cubespace

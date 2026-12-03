@@ -1,5 +1,5 @@
 CXX ?= g++
-OUT ?= $(or $(TMPDIR),/tmp)/cubespace_host_test
+OUT ?= ../build/host_test
 TESTS := $(basename $(notdir $(wildcard test_*.cpp)))
 
 .PHONY: all

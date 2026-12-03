@@ -11,7 +11,7 @@ CUBE SPACE의 큐브·패드 펌웨어(ESP32-S3, Arduino-ESP32 3.3.12 + arduino-
 | `libraries/CubeSpaceProto/` | 큐브·패드가 함께 쓰는 헤더. `cube_pad_protocol.h`(BLE 규격), `cube_logic.h`(큐브 판단), `pad_lines.h`(PC → 패드 줄 해석), `pad_out.h`(패드 → PC 줄 만들기) |
 | `host_test/` | 보드 없이 PC에서 도는 시험(`test_*.cpp`) |
 | `libbuild/` | Arduino-ESP32 라이브러리 재빌드 안내(`libbuild/README.md`) |
-| `hardware/` | 큐브·패드·도크 제작 파일(STL·도면·PCB·조립 가이드)과 생성 스크립트. 사용법은 [`hardware/README.md`](hardware/README.md) |
+| `hardware/` | 큐브·패드·도크 제작 파일(STL·도면·PCB 주문 묶음). 목록은 [`hardware/README.md`](hardware/README.md) |
 | `measure/` | 측정·교정 도구(Python). 패드 센서 값을 CSV로 저장하는 `pad_log.py` |
 | `optics/` | 광학 상수 생성(Python). 빛 모형 `sim_pad_position.py` |
 | `docs/` | 하드웨어·펌웨어·인터페이스 문서. 목차는 [`docs/README.md`](docs/README.md) |
@@ -22,10 +22,10 @@ CUBE SPACE의 큐브·패드 펌웨어(ESP32-S3, Arduino-ESP32 3.3.12 + arduino-
 
 ```sh
 arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
-  --libraries libraries --build-path $TMPDIR/cube_fw cube_fw
+  --libraries libraries --build-path build/cube_fw cube_fw
 
 arduino-cli compile --fqbn esp32:esp32:waveshare_esp32_s3_zero:USBMode=hwcdc,CDCOnBoot=default,DebugLevel=none \
-  --libraries libraries --build-path $TMPDIR/pad_fw pad_fw
+  --libraries libraries --build-path build/pad_fw pad_fw
 ```
 
 큐브 빌드 선택(`compiler.cpp.extra_flags`로 넘긴다. `build.extra_flags`는 USB 설정을 덮어쓰므로 쓰지 않는다):
@@ -38,11 +38,11 @@ arduino-cli compile --fqbn esp32:esp32:waveshare_esp32_s3_zero:USBMode=hwcdc,CDC
 
 ```sh
 arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
-  --libraries libraries --build-path $TMPDIR/cube_fw_dev \
+  --libraries libraries --build-path build/cube_fw_dev \
   --build-property "compiler.cpp.extra_flags=-DCS_NO_DOCK_SLEEP" cube_fw
 ```
 
-호스트 시험(보드 없이 PC에서. `test_*.cpp`마다 `g++ -std=c++17`로 빌드해 실행하고, 결과물은 `$TMPDIR/cubespace_host_test`에 쌓인다):
+호스트 시험(보드 없이 PC에서. `test_*.cpp`마다 `g++ -std=c++17`로 빌드해 실행하고, 결과물은 `build/host_test`에 쌓인다):
 
 ```sh
 make -C host_test
@@ -52,7 +52,7 @@ make -C host_test
 
 ## 하드웨어
 
-`hardware/`에 큐브·패드·도크의 제작 파일(`output/`)과 그것을 다시 만드는 스크립트(`work/`)가 있다. 무엇을 어떻게 다시 만드는지는 [`hardware/README.md`](hardware/README.md), 설계 설명은 [`docs/01-하드웨어/`](docs/01-하드웨어/01-큐브.md)를 본다.
+`hardware/output/`에 큐브·패드·도크의 제작 파일(STL·도면·PCB 주문 묶음)이 있다. 파일 목록은 [`hardware/README.md`](hardware/README.md), 설계 설명은 [`docs/01-하드웨어/`](docs/01-하드웨어/01-큐브.md)를 본다.
 
 ## 측정 · 광학 도구
 

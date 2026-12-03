@@ -12,12 +12,12 @@
 ## 빌드
 
 ```
-bash libbuild/build.sh > $TMPDIR/libbuild.log 2>&1
+bash libbuild/build.sh > libbuild.log 2>&1
 ```
 
-- 먼저 `~/Project/cube-space/.worktrees/esp32-libbuild`에 소스(ESP-IDF v5.5.5, arduino-esp32 e7c1e8cd4, TinyUSB 88c7f0b81, lib-builder 6671d0b)와 파이썬 3.12가 받아져 있어야 하고, `brew`의 `gnu-sed gawk coreutils`가 필요하다.
+- 먼저 빌드 폴더(기본 `~/esp32-libbuild`, 다른 자리는 `CUBESPACE_LIBBUILD=<폴더>`)에 소스(ESP-IDF v5.5.5, arduino-esp32 e7c1e8cd4, TinyUSB 88c7f0b81, lib-builder 6671d0b)와 파이썬 3.12(`bin/python3`)가 받아져 있어야 하고, `brew`의 `gnu-sed gawk coreutils`가 필요하다.
 - ESP-IDF 도구(esp32s3용 컴파일러·cmake·ninja 등)를 내려받으므로 네트워크가 필요하고, 수십 분 이상 걸린다.
-- 쓰는 곳은 `~/Project/cube-space/.worktrees/esp32-libbuild` 아래뿐이다. 다시 돌려도 된다(`defconfig.esp32s3`에 붙인 조각은 늘 한 번만 들어간다).
+- 쓰는 곳은 빌드 폴더 아래뿐이다. 다시 돌려도 된다(`defconfig.esp32s3`에 붙인 조각은 늘 한 번만 들어간다).
 - 판은 고정이라 `-s`로 소스를 갱신하지 않는다.
 - 빌드 폴더는 `/tmp` 밖이어야 한다. 맥의 `/tmp`는 `/private/tmp`로 가는 링크인데 CMake는 그 아래 경로를 `/tmp`로 바꿔 다루고, ESP-IDF 5.5.5의 `tools/cmake/toolchain.cmake`는 링크를 푼 경로와 견줘서 컴파일러 검사(`cflags: linker input file not found`)에서 멈춘다. 다른 자리를 쓰려면 `CUBESPACE_LIBBUILD=<폴더>`를 준다.
 - ESP-IDF의 `install.sh`는 맥에서 `cmake` · `ninja`를 받지 않아(`tools.json`의 `install: on_request`) `build.sh`가 `idf_tools.py install cmake ninja`로 같은 자리에 받는다. 빌더(6671d0b)는 도움말과 달리 `-n`을 받지 않는다.
@@ -27,7 +27,7 @@ bash libbuild/build.sh > $TMPDIR/libbuild.log 2>&1
 `build.sh`가 끝에 아래 grep과 `versions.txt`를 출력한다. 따로 보려면:
 
 ```
-OUT=~/Project/cube-space/.worktrees/esp32-libbuild/esp32-arduino-lib-builder/out/tools/esp32-arduino-libs
+OUT=${CUBESPACE_LIBBUILD:-$HOME/esp32-libbuild}/esp32-arduino-lib-builder/out/tools/esp32-arduino-libs
 grep -E "CONFIG_BT_NIMBLE_MAX_CONNECTIONS|CONFIG_BT_CTRL_BLE_MAX_ACT |CONN_REATTEMPT|GPTIMER_CTRL_FUNC_IN_IRAM" $OUT/esp32s3/qio_qspi/include/sdkconfig.h
 ```
 
@@ -35,12 +35,12 @@ grep -E "CONFIG_BT_NIMBLE_MAX_CONNECTIONS|CONFIG_BT_CTRL_BLE_MAX_ACT |CONN_REATT
 
 ## 교체
 
-이 라이브러리는 이 Mac의 ESP32-S3 스케치 전부가 쓴다. 교체하면 다른 스케치도 연결 6개 설정으로 빌드된다. 원본은 도구 폴더 밖(`~/Library/Arduino15/esp32s3-libs-3.3.12.orig`)에 남긴다. 도구 폴더 안에 판 번호가 아닌 이름(`3.3.12.orig`)을 두면 arduino-cli가 그 폴더를 판으로 읽으려 할 수 있어 밖에 둔다(읽는지는 확인하지 않았다).
+이 라이브러리는 그 PC의 ESP32-S3 스케치 전부가 쓴다. 교체하면 다른 스케치도 연결 6개 설정으로 빌드된다. 원본은 도구 폴더 밖(`~/Library/Arduino15/esp32s3-libs-3.3.12.orig`)에 남긴다. 도구 폴더 안에 판 번호가 아닌 이름(`3.3.12.orig`)을 두면 arduino-cli가 그 폴더를 판으로 읽으려 할 수 있어 밖에 둔다(읽는지는 확인하지 않았다).
 
 ```
 L=~/Library/Arduino15/packages/esp32/tools/esp32s3-libs
 KEEP=~/Library/Arduino15/esp32s3-libs-3.3.12.orig
-OUT=~/Project/cube-space/.worktrees/esp32-libbuild/esp32-arduino-lib-builder/out/tools/esp32-arduino-libs
+OUT=${CUBESPACE_LIBBUILD:-$HOME/esp32-libbuild}/esp32-arduino-lib-builder/out/tools/esp32-arduino-libs
 mv $L/3.3.12 $KEEP
 cp -R $OUT/esp32s3 $L/3.3.12
 cp $OUT/versions.txt $L/3.3.12/versions.txt
@@ -55,7 +55,7 @@ cp $OUT/versions.txt $L/3.3.12/versions.txt
 ```
 arduino-cli compile --clean --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc --libraries libraries \
   --build-property "tools.esp32-arduino-libs.path=$HOME/Library/Arduino15/esp32s3-libs-3.3.12.orig" \
-  --build-path $TMPDIR/cube_fw cube_fw
+  --build-path build/cube_fw cube_fw
 ```
 
 ## 되돌리기
