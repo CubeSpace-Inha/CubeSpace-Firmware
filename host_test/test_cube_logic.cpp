@@ -317,7 +317,7 @@ static void test_single_tap() {
   assert(q.n(EV_TAP1) == 0);
 }
 
-// N2(재검토): 빨리 들 때 위로 치는 충격(> 0.7 g)이 두드림으로 세어져 0.6 s 뒤 EV_TAP1(AI 모드 YES)이 나갔다.
+// 빨리 들 때 위로 치는 충격(> 0.7 g)이 두드림으로 세어져 0.6 s 뒤 EV_TAP1(AI 모드 YES)이 나갔다.
 // 두드림 사건은 S1이 눌린(확정) 동안만 보낸다: 떼는 순간 · 떼진 뒤 2 s 꼬리에는 어떤 두드림도 나가지 않는다
 static void test_no_tap_at_or_after_release() {
   for (int kind = 1; kind <= 3; kind++) {
@@ -346,7 +346,7 @@ static void test_no_tap_at_or_after_release() {
   assert(q.n(EV_TAP1) == 1 && q.n(EV_TAP2) == 1 && q.n(EV_TAP3) == 1);
 }
 
-// W1(재검토): 스케치가 세던 두드림 수를 버리는 때는 놓는 쿵 동안과 S1 확정 뗌뿐. 세게 두드릴 때 S1 원값이 1~5 ms 떨려도
+// 스케치가 세던 두드림 수를 버리는 때는 놓는 쿵 동안과 S1 확정 뗌뿐. 세게 두드릴 때 S1 원값이 1~5 ms 떨려도
 // 버리지 않는다(두 번 두드림이 사라지거나 두 번째만 남아 0.6 s 뒤 한 번 = YES가 되지 않게)
 static void test_tap_clear_only_on_confirmed_release() {
   Rig r;

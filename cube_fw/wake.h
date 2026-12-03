@@ -1,11 +1,11 @@
 #pragma once
-// 깊은 잠 깨우기 · 켜기 하한 · 잠 실패 판단(감사 C1 · X9 · I3). 아두이노 헤더 없이 PC에서 시험한다. 쓰는 곳은 sleep.cpp · cube_fw.ino
+// 깊은 잠 깨우기 · 켜기 하한 · 잠 실패 판단. 아두이노 헤더 없이 PC에서 시험한다. 쓰는 곳은 sleep.cpp · cube_fw.ino
 #include <stdint.h>
 
 enum : uint8_t { SLEEP_IDLE = 1, SLEEP_DOCK = 2 };  // CubeOut.sleepReq 값과 같다
 
 // 깊은 잠 동안 이만큼마다 타이머로 깨 배터리만 본다: IMU 알림이 안 와도 셀이 보호 차단(2.5 V 아래면 폐기)까지 닳지 않게
-// 잠든 전류(8x8 대기 전류 포함)를 재기 전이라 15분(재검토 판정). 재고 나서 늘린다
+// 잠든 전류(8x8 대기 전류 포함)를 재기 전이라 15분. 재고 나서 늘린다
 #ifdef CS_SLEEP_TEST
 constexpr uint32_t TIMER_WAKE_S = 20;  // 잠-깸 시험에서 타이머 길을 실물로 보려고 짧게
 #else

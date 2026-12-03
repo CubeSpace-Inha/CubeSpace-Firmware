@@ -3,7 +3,7 @@
 #include "wake.h"
 
 // 타이머로 깸(15분, 잠든 전류를 재기 전까지): 하한 아래면 끔, IMU 알림 핀이 HIGH면(움직임) 평소처럼 켬, 아니면 같은 종류로 곧바로 다시 잠.
-// 도크 위(DOCK_N LOW, S1 안 눌림)는 다 된 셀이 충전 중이라 하한 아래로 읽혀도 끄지 않고 다시 잔다(재검토 판정)
+// 도크 위(DOCK_N LOW, S1 안 눌림)는 다 된 셀이 충전 중이라 하한 아래로 읽혀도 끄지 않고 다시 잔다
 static void test_timer_wake() {
   uint8_t n = 0;  // 도크 위 하한 아래 점검이 잇달은 수(RTC 메모리)
   assert(timerWake(3650, false, SLEEP_IDLE, false, n) == TimerWake::PowerOff);

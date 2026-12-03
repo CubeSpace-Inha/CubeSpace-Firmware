@@ -77,16 +77,17 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
 make -C host_test
 ```
 
-PR과 `main` push마다 GitHub Actions([`.github/workflows/check.yml`](.github/workflows/check.yml))가 같은 시험을 돌린다. 빨간 표시가 뜨면 시험이 깨진 것이다.
-
+PR과 `main` push마다 GitHub Actions([`.github/workflows/check.yml`](.github/workflows/check.yml))가 같은 시험을 돌린다. 빨간 표시가 뜨면 시험이 깨진 것이다. 윗면 그림 시험(`test_look.cpp`)은 상황별 LED 시안 01~24번을 뽑은 `look_expected.h`와 칸마다 견준다.
 
 ## 소스 구성
 
 **`cube_fw/`** 큐브
 
 - `cube_fw.ino`: 입력을 모아 `CubeLogic`에 넣고 출력대로 움직이는 층
-- `face.h` · `eyes.h` · `display.*`: 윗면 표시
-- `sleep.*`: 깊은 잠 · 전원
+- `face.h` · `eyes.h` · `display.*`: 윗면 표시(상황별 눈 · 앱 아이콘 · 배터리 그림)
+- `dial.h`: 셔틀 다이얼(놓은 방향에서 돌린 각도 → 단계)
+- `taps.h`: 두드림을 한 번 · 두 번 · 세 번으로 묶기
+- `wake.h` · `sleep.*`: 깸 · 켜기 하한 판단과 깊은 잠 · 전원
 - `pins.h`: 핀
 
 **`pad_fw/`** 패드

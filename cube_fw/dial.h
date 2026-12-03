@@ -108,7 +108,7 @@ class Turn {
     // '가만함'(10 dps 미만)을 영영 못 세워 바로잡히지 않았다. 그 뒤 패드 밖은 예전처럼(가속도 가만 + 10 dps 미만) 빠르게 —
     // 가속도만 보면 손에서 돌리는 것까지 먹는다. 패드 위는 정말 가만할 때(1 dps 미만 1 s)만 아주 천천히: 천천히 시작한 돌림을 먹지 않게.
     // 다만 손에서 10 dps 미만으로 돌린 것은 패드 밖 따라가기가 먹으므로, 놓을 때마다 1 s 가만할 때까지는 빠르게 다시 잡는다
-    // (값: 놓고 1 s 안에 시작한 10 dps 미만 돌림은 먹힌다 — 재검토 N1 판정)
+    // (값: 놓고 1 s 안에 시작한 10 dps 미만 돌림은 먹힌다)
     if (onPad && !prevPad_) padSettled_ = false;
     prevPad_ = onPad;
     const float k = (accelHeld && !settled) || (held && (!onPad || !padSettled_)) ? BIAS_FAST : onPad && dial_.atRest() ? BIAS_SLOW : 0;

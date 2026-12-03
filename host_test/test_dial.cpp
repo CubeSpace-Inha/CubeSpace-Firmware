@@ -96,7 +96,7 @@ static void test_twist_does_not_accumulate() {
 }
 
 // pollTurn과 같은 흐름(Turn): 2 ms마다 가속도(가만, 위아래 1 g)와 자이로(실제 영점 + 돌림 + 잡음)를 넣는다
-// 감사 시험대(fwaudit/bias_sim.cpp)와 같은 경우를 실제 코드로 돌린다
+// 영점 치우침 경우들을 실제 코드로 돌린다
 struct TurnRig {
   float bias[3] = {0, 0, 0}, grav[3] = {0, 0, 1};
   Dial dial;
@@ -193,7 +193,7 @@ static void test_turn_hand_rotation_not_absorbed() {
   assert(fabsf(r.bias[2]) < 0.1f);
 }
 
-// N1(재검토): 영점을 잡은 뒤 손에서 천천히(10 dps 미만, 가속도 가만) 돌리면 그만큼 영점이 틀어진다(패드 밖 따라가기가 먹음).
+// 영점을 잡은 뒤 손에서 천천히(10 dps 미만, 가속도 가만) 돌리면 그만큼 영점이 틀어진다(패드 밖 따라가기가 먹음).
 // 그대로 놓으면 패드 위에서는 1 dps 미만일 때만 따라가 다이얼이 흘렀다. 놓을 때마다 1 s 가만할 때까지 빠르게 다시 잡는다
 static void handTurnThenPlace(float handDps, bool settleFirst) {
   TurnRig r;
