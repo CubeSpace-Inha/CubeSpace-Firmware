@@ -5,13 +5,13 @@
 #include <Arduino.h>
 
 namespace {
-// docs/01-하드웨어/02-패드.md 8절. GPIO40은 인출선을 단 판에서 DATA3에 이어져 있으므로 출력으로 몰지 않는다
+// GPIO40은 인출선을 단 판에서 DATA3에 이어져 있으므로 출력으로 몰지 않는다
 const uint8_t LED_PIN[4] = {1, 2, 41, 44};  // 체인 c = 줄 4c ~ 4c+3
 const uint8_t LED_EN = 17;                  // HIGH = 74AHCT125 출력 허용
 const uint8_t ADAPTER_N = 38;               // LOW = 어댑터 있음
 constexpr uint8_t CHAINS = 4, ROW_LEDS = 24, ROWS = 16;
 constexpr uint16_t CHAIN_LEDS = 96;
-// 전류(03 3.1절 식): W 줄이 384칸을 모두 흰색으로 채워도 384 × 2.5 mA + 384 × 3 × 20 mA × 12/255 ≈ 2.0 A(실측 전) [계산]
+// 전류: W 줄이 384칸을 모두 흰색으로 채워도 384 × 2.5 mA + 384 × 3 × 20 mA × 12/255 ≈ 2.0 A(실측 전) [계산]
 constexpr uint8_t WIN_LEVEL = 12, BORDER_LEVEL = 16, FLASH_LEVEL = 40;
 // 적외선 감지 표시: 파랑만 켠다. 센서 PT204-6B는 검정 몸체라 760 nm 아래 빛에 거의 반응하지 않는데(Everlight 데이터시트),
 // 그 가운데서도 파랑이 가장 멀다: 센서 바로 옆 LED 빛이 센서 값에 섞이는 것을 줄인다. 섞이는 양은 실물로 본다 [실측 필요]
@@ -28,7 +28,7 @@ bool ready = false;  // LED_EN HIGH이고 검정 프레임을 보낸 뒤
 uint32_t lowSince = 0;
 uint8_t highCount = 0;
 
-// LED 줄 k(0 ~ 15, 0 = 패드 먼 쪽), 열 i(0 ~ 23). 체인 0·3은 묶음 끝 줄로 들어가 위로 간다(02-패드 5.2절)
+// LED 줄 k(0 ~ 15, 0 = 패드 먼 쪽), 열 i(0 ~ 23). 체인 0·3은 묶음 끝 줄로 들어가 위로 간다
 void setLed(int k, int i, uint32_t color) {
   if (k < 0 || k >= ROWS || i < 0 || i >= ROW_LEDS) return;
   const bool UP[CHAINS] = {true, false, false, true};

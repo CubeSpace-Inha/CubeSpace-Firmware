@@ -11,7 +11,7 @@ constexpr uint32_t TIMER_WAKE_S = 20;  // 잠-깸 시험에서 타이머 길을 
 #else
 constexpr uint32_t TIMER_WAKE_S = 900;
 #endif
-// 켜기 하한(docs/01-하드웨어/01-큐브.md 5절 V_BOOT_MIN, LED 끈 가벼운 부하). 잠든 큐브도 가벼운 부하라 타이머 점검도 이 값을 쓴다
+// 켜기 하한(V_BOOT_MIN, LED 끈 가벼운 부하). 잠든 큐브도 가벼운 부하라 타이머 점검도 이 값을 쓴다
 constexpr uint16_t V_BOOT_MIN_MV = 3700;
 // 도크 위인데 하한 아래로 읽힌 타이머 점검이 이만큼 잇달면(900 s면 2시간) 충전이 안 되는 것으로 보고 끈다(접점 불량 · 충전기 고장)
 constexpr uint8_t DOCK_LOW_OFF = 8;
@@ -74,7 +74,7 @@ struct DockTouch {
   }
 };
 
-// SW2 4 s 눌러 끄기(팀 요구 REQ-063). SW2는 꺼진 큐브를 켜는 길이기도 해서, 켠 뒤 원값이 1 s 이어서 떼져 있어야 걸린다:
+// SW2 4 s 눌러 끄기. SW2는 꺼진 큐브를 켜는 길이기도 해서, 켠 뒤 원값이 1 s 이어서 떼져 있어야 걸린다:
 // 켤 때 누른 손 · LOW로 붙은 핀으로는 꺼지지 않게. 30 ms 확정, 안정된 LOW부터 4 s면 그 누름에 한 번 true
 class PowerButton {
  public:

@@ -1,5 +1,5 @@
 #pragma once
-// 패드 <-> PC 시리얼 줄 해석과 패드 그림 색 규칙(스펙 7.3·7.4절). 순수 함수, Arduino 헤더 없음
+// 패드 <-> PC 시리얼 줄 해석과 패드 그림 색 규칙. 순수 함수, Arduino 헤더 없음
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>

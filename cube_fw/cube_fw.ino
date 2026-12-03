@@ -1,4 +1,4 @@
-// 큐브 펌웨어(동작은 docs/02-펌웨어/02-큐브.md).
+// 큐브 펌웨어.
 // 자이로 판정(두드림 · 셔틀 다이얼 · 영점 · 놓임)과 그 상수는 원래 그대로 두고, 놓임 · 적외선 · 잠듦 · 도크 · 저전압
 // 판단은 CubeLogic(libraries/CubeSpaceProto/cube_logic.h, PC에서 시험)에 맡긴다. 이 스케치는 입력을 모아 넣고 출력대로 움직이는 얇은 층이다
 // 두드림은 가속도의 위아래 충격으로, 돌림은 자이로를 중력 축(위아래) 방향으로 적분해서 본다
@@ -291,7 +291,7 @@ void checkTap(const float a[3], float len, uint32_t now) {
   }
 }
 
-// 마지막 두드림 뒤 DTAP_MS 안에 다음 두드림이 없으면 한 번 · 두 번으로 확정한다(스펙 6.5절 조작표: 한 번 = YES, 두 번 = NO · 모드)
+// 마지막 두드림 뒤 DTAP_MS 안에 다음 두드림이 없으면 한 번 · 두 번으로 확정한다(한 번 = YES, 두 번 = NO · 모드)
 void pollTapTimeout() {
   const uint8_t n = taps.timeout(millis());
   if (!n) return;
@@ -394,7 +394,7 @@ float readVbat() {
   return sum / 16.0f / 1000.0f * VBAT_DIVIDER;
 }
 
-// 켜기 하한 판단용(하드웨어 문서 5절 V_BOOT_MIN "LED 소등 1 s 평균"): 바로 읽어 넉넉하면 그대로, 하한 아래면 1 s 평균으로 다시 본다
+// 켜기 하한 판단용(V_BOOT_MIN "LED 소등 1 s 평균"): 바로 읽어 넉넉하면 그대로, 하한 아래면 1 s 평균으로 다시 본다
 uint16_t vbatFloorMv() {
   const uint16_t mv = readVbat() * 1000;
   if (mv >= V_BOOT_MIN_MV) return mv;
@@ -418,7 +418,7 @@ uint8_t toPercent(float v) {
 
 void sendBatt() {
   float v = readVbat();
-  // 도크는 DOCK_N 핀(LOW), USB는 배터리 핀이 5 V(> USB_V)인 것으로 본다(하드웨어 문서: 분압은 Q2 뒤, 도크는 TP4056으로 충전)
+  // 도크는 DOCK_N 핀(LOW), USB는 배터리 핀이 5 V(> USB_V)인 것으로 본다(분압은 Q2 뒤, 도크는 TP4056으로 충전)
   uint8_t state = dockPinLow() ? BATT_STATE_DOCK : v > USB_V ? BATT_STATE_USB : BATT_STATE_BATT;
   uint8_t pct = toPercent(v);
   uint16_t mv = (uint16_t)(v * 1000);
@@ -484,7 +484,7 @@ void bleBegin() {
   Serial.printf("BLE 광고 시작: %s\n", name);
 }
 
-// 패드가 보낸 명령 하나를 처리한다. 0x03~0x05(앱 · 아이콘 · 작업)는 번호만 남아 무시한다(스펙 7.2절)
+// 패드가 보낸 명령 하나를 처리한다. 0x03~0x05(앱 · 아이콘 · 작업)는 번호만 남아 무시한다
 void handlePacket(const uint8_t* d, uint8_t n) {
   switch (d[0]) {
     case CMD_ASSIGN:
@@ -543,7 +543,7 @@ void pollBle() {
 // ============================================================
 bool imuStillFor(uint32_t ms) { return millis() - turn.stillSince >= ms; }
 
-// 패드 위에서 움직이는 동안 40 ms마다 큐브 기준 수평 가속도(mg)를 보낸다. PC가 빛점 이동과 맞춰 큐브 방향을 낸다(스펙 6.5절)
+// 패드 위에서 움직이는 동안 40 ms마다 큐브 기준 수평 가속도(mg)를 보낸다. PC가 빛점 이동과 맞춰 큐브 방향을 낸다
 // 수평 두 축은 중력이 가장 크게 걸린 축을 뺀 나머지 둘을 번호 순서로 쓴다. 축과 8x8의 관계는 실물로 한 번 잰다 [실측 필요]
 // 바닥 버튼(S1)이 눌린 동안만 보낸다: 떼진 뒤 2 s(onPad 유지)에 공중에서 돌리거나 흔든 것으로 PC가 방향을 바꾸지 않게
 void pollAccel(uint32_t now) {
@@ -768,7 +768,7 @@ void setup() {
   enableLoopWDT();
 }
 
-// SW2 4 s(REQ-063): 화면 · 적외선을 끄고 아무것도 보내지 않고 전원을 끈다. 누르는 동안은 SW2가 전원 문을 열어 두어 뗄 때 꺼진다.
+// SW2 4 s: 화면 · 적외선을 끄고 아무것도 보내지 않고 전원을 끈다. 누르는 동안은 SW2가 전원 문을 열어 두어 뗄 때 꺼진다.
 // USB로 전원이 남으면 뗀 뒤 1 s까지 아무것도 하지 않다가 평소대로 돌아간다(끄기를 되풀이하지 않고, loop를 막지 않아 워치독도 그대로).
 // 깊은 잠에서 SW2로 깨우기는 넣지 않았다: S3 ext1은 핀마다 다른 깨움 값을 못 써(soc_caps.h에 EXT1_WAKEUP_MODE_PER_PIN 없음,
 // esp_sleep.h 377~380) IMU(HIGH)와 SW2(LOW)를 같이 걸 수 없고, ext0은 DOCK_N이 쓴다. 잠든 동안 SW2는 이미 열린 전원 문만 연다

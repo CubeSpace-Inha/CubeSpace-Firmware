@@ -28,7 +28,7 @@ static void test_dock_wake_level() {
   assert(dockWakeLevel(SLEEP_IDLE, false) == -1);
 }
 
-// 켜기 하한 3.70 V(하드웨어 문서 01-큐브 5절 V_BOOT_MIN): 배터리로 켜졌는데 아래면 끈다. 도크 위는 충전 중이라 켠다
+// 켜기 하한 3.70 V(V_BOOT_MIN): 배터리로 켜졌는데 아래면 끈다. 도크 위는 충전 중이라 켠다
 static void test_boot_floor() {
   assert(bootTooLow(3690, false));
   assert(bootTooLow(0, false));

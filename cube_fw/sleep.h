@@ -1,5 +1,5 @@
 #pragma once
-// 큐브 깊은 잠·전원 끄기. 본 빌드와 CS_SLEEP_TEST가 같은 함수를 쓴다(스펙 6.1·7.1절). 판단은 wake.h(PC에서 시험)
+// 큐브 깊은 잠·전원 끄기. 본 빌드와 CS_SLEEP_TEST가 같은 함수를 쓴다. 판단은 wake.h(PC에서 시험)
 #include <stdint.h>
 
 #include "wake.h"

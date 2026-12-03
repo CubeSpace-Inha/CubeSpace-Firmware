@@ -5,5 +5,5 @@
 
 void scanBegin();
 void scanFrame(uint16_t mv[PO_SENSORS]);  // 77개, 행 우선(r × 11 + c). 약 12 ms
-void scanZeros(uint16_t z[PO_ZEROS]);     // 먹스마다 ch15(GND) 영점 mV(설계서 5.4절 자가진단)
+void scanZeros(uint16_t z[PO_ZEROS]);     // 먹스마다 ch15(GND) 영점 mV(자가진단)
 constexpr uint16_t ZERO_MAX_MV = 30;      // 영점 허용 상한 [가정]

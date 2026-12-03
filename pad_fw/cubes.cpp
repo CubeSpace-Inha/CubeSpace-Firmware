@@ -23,7 +23,7 @@ constexpr uint8_t SLOTS = 6;
 
 namespace {
 constexpr uint32_t CONNECT_MS = 2000;                         // 기본 30 s를 쓰지 않는다(그동안 다른 큐브가 못 붙는다)
-constexpr uint16_t ITVL = 24, LATENCY = 0, SUPERVISION = 200;  // 30 ms, latency 0, 감시 2 s(스펙 6.1절)
+constexpr uint16_t ITVL = 24, LATENCY = 0, SUPERVISION = 200;  // 30 ms, latency 0, 감시 2 s
 constexpr uint8_t CMD_MAX = 13;                                // CMD_LED가 가장 길다
 constexpr UBaseType_t ACCEL_RESERVE = 16;                      // 사건 큐 빈자리가 이보다 적으면 가속도부터 버린다
 // 응답 있는 쓰기는 하나가 GATT 절차 하나를 잡는다. 라이브러리 상한 CONFIG_BT_NIMBLE_GATT_MAX_PROCS(4)에서 연결 태스크 몫 하나를 남긴다
@@ -203,7 +203,7 @@ void connectTask(void*) {
   BLEScan* scan = BLEDevice::getScan();
   scan->setAdvertisedDeviceCallbacks(new ScanCb());
   scan->setActiveScan(false);  // 서비스 UUID는 광고에 있다
-  scan->setInterval(61);       // ms. 01-BLE 1절 itvl 60.625 ms
+  scan->setInterval(61);       // ms. 스캔 간격 약 60.625 ms
   scan->setWindow(15);
   for (;;) {
     int i = freeSlot();

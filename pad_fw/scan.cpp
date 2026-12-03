@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 namespace {
-// docs/01-하드웨어/02-패드.md 8절. GPIO3 스트래핑은 eFuse 기본값이면 무시되므로 ADC로 쓴다
+// GPIO3 스트래핑은 eFuse 기본값이면 무시되므로 ADC로 쓴다
 constexpr uint8_t ROWS = PO_ZEROS;  // 먹스 하나 = 센서 한 행
 const uint8_t MUX_SIG[ROWS] = {3, 4, 5, 7, 8, 9, 10};  // 먹스 M0 ~ M6 SIG → ADC1
 const uint8_t MUX_S[4] = {11, 12, 13, 43};                 // 주소선 S0 ~ S3(S3는 12/01 14 → 43, 14는 쓰지 않음)
@@ -16,7 +16,7 @@ void selectChannel(uint8_t ch) {
   delayMicroseconds(SETTLE_US);
 }
 
-// 4회 읽어 가운데 두 값의 평균(설계서 5.1절)
+// 4회 읽어 가운데 두 값의 평균
 uint16_t readMv(uint8_t pin) {
   uint16_t v[READS];
   for (uint8_t i = 0; i < READS; i++) {  // 삽입 정렬
@@ -31,7 +31,7 @@ uint16_t readMv(uint8_t pin) {
 
 void scanBegin() {
   for (uint8_t b = 0; b < 4; b++) pinMode(MUX_S[b], OUTPUT);
-  analogSetAttenuation(ADC_6db);  // 첫 읽기 전 전역 6 dB(설계서 5.1절)
+  analogSetAttenuation(ADC_6db);  // 첫 읽기 전 전역 6 dB
 }
 
 void scanFrame(uint16_t mv[PO_SENSORS]) {

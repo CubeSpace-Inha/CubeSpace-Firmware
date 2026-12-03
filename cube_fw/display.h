@@ -1,5 +1,5 @@
 #pragma once
-// 윗면 8x8 그리기(스펙 7.1 "표시"). 무엇을 그릴지는 face.h가 고르고, 여기서는 도안 · 눈을 색과 밝기 한도로 칠한다
+// 윗면 8x8 그리기. 무엇을 그릴지는 face.h가 고르고, 여기서는 도안 · 눈을 색과 밝기 한도로 칠한다
 #include <stdint.h>
 
 #include "cube_pad_protocol.h"

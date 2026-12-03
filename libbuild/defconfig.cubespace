@@ -1,4 +1,4 @@
-# CUBE SPACE: 패드가 큐브 6개 + 스캔 1을 동시에(docs/02-펌웨어/01-구조-빌드.md 1.1절)
+# CUBE SPACE: 패드가 큐브 6개 + 스캔 1을 동시에
 # 설치본 기본값은 연결 3·활동 6·재시도 켬·IRAM 꺼짐이라, 6개를 받으려면 이 네 값으로 라이브러리를 다시 빌드해야 한다.
 # NimBLE 동시 연결 수: 큐브 6개 전부를 한 패드가 중앙(central)으로 붙든다.
 CONFIG_BT_NIMBLE_MAX_CONNECTIONS=6

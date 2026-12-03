@@ -1,5 +1,5 @@
 #pragma once
-// 윗면 고르기(스펙 7.1 "표시"): CubeLogic 출력 · 링크 · 다이얼 · 배터리 · 에러 · CMD_LED 도안 → 앱 아이콘 또는 눈 상태
+// 윗면 고르기: CubeLogic 출력 · 링크 · 다이얼 · 배터리 · 에러 · CMD_LED 도안 → 앱 아이콘 또는 눈 상태
 // 아두이노 헤더 없이 PC에서 시험한다. 그리기(색 · 밝기 한도)는 display.cpp가 한다. 눈 상태 고르기는 원래 eyes.h의 select · withTilt
 #include <stdint.h>
 

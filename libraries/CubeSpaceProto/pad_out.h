@@ -1,5 +1,5 @@
 #pragma once
-// 패드 → PC 줄 만들기(스펙 7.4절)와 옆 버튼 누름 가르기. 순수 함수, Arduino 헤더 없음
+// 패드 → PC 줄 만들기와 옆 버튼 누름 가르기. 순수 함수, Arduino 헤더 없음
 // 반환값은 끝 개행을 포함한 글자 수, 자리가 모자라거나 보낼 줄이 아니면 0
 #include <math.h>
 #include <stddef.h>
@@ -56,7 +56,7 @@ struct IrSeen {
           }
         was = top;
         if (!top) continue;
-        // 센서는 LED 네 칸(줄 2r+1 · 2r+2, 열 2c+1 · 2c+2)의 정중앙이다(docs/01-하드웨어/02-패드.md 2절). 4 × 4는 판 안에 머문다
+        // 센서는 LED 네 칸(줄 2r+1 · 2r+2, 열 2c+1 · 2c+2)의 정중앙이다. 4 × 4는 판 안에 머문다
         const auto clamp = [](int x, int n) { return x < 0 ? 0 : x > n - PO_CUBE_LEDS ? n - PO_CUBE_LEDS : x; };
         float sw = 0, sr = 0, sc = 0;  // 봉우리 둘레 3 × 3의 무게중심(센서 한 칸 = LED 두 칸)
         for (int dr = -1; dr <= 1; dr++)
