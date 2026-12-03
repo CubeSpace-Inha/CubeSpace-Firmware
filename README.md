@@ -1,11 +1,21 @@
 # CubeSpace-Firmware
 
-CUBE SPACE의 **큐브 · 패드 펌웨어**와 **하드웨어 제작 파일**, 측정 · 광학 도구, 그에 딸린 문서를 담는 저장소다.
+CUBE SPACE의 **큐브 · 패드 펌웨어**를 담는 저장소다.
 
 - 펌웨어 환경: ESP32-S3, Arduino-ESP32 3.3.12 + arduino-cli
 - 동반 앱 · PC 서비스: [CubeSpace-Application](https://github.com/CubeSpace-Inha/CubeSpace-Application)
 
 ## 폴더
+
+```text
+CubeSpace-Firmware/
+├── cube_fw/            큐브 스케치
+├── pad_fw/             패드 스케치
+├── libraries/
+│   └── CubeSpaceProto/ 큐브 · 패드 공용 헤더(BLE 규격, 큐브 판단, PC 줄 해석)
+├── host_test/          보드 없이 PC에서 도는 시험
+└── libbuild/           BLE 라이브러리 재빌드
+```
 
 | 폴더 | 내용 | 자세히 |
 |---|---|---|
@@ -14,10 +24,6 @@ CUBE SPACE의 **큐브 · 패드 펌웨어**와 **하드웨어 제작 파일**, 
 | `libraries/CubeSpaceProto/` | 큐브 · 패드가 함께 쓰는 헤더 | [소스 구성](#소스-구성) |
 | `host_test/` | 보드 없이 PC에서 도는 시험 | [호스트 시험](#호스트-시험) |
 | `libbuild/` | 패드용 Arduino-ESP32 라이브러리 재빌드 | [`libbuild/README.md`](libbuild/README.md) |
-| `hardware/` | 큐브 · 패드 · 도크 제작 파일(STL · 도면 · PCB 주문 묶음) | [`hardware/README.md`](hardware/README.md), 설계는 [`docs/01-하드웨어/`](docs/01-하드웨어/01-큐브.md) |
-| `measure/` | 측정 · 교정 도구(Python). 패드 센서 값을 CSV로 저장하는 `pad_log.py` | [`measure/README.md`](measure/README.md) |
-| `optics/` | 광학 상수 생성 · 빛 모형(Python) | [`optics/README.md`](optics/README.md) |
-| `docs/` | 하드웨어 · 펌웨어 · 인터페이스 문서 | [`docs/README.md`](docs/README.md) |
 
 ## 빌드
 
@@ -71,7 +77,6 @@ arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
 make -C host_test
 ```
 
-빌드 환경의 자세한 설명은 [`docs/02-펌웨어/01-구조-빌드.md`](docs/02-펌웨어/01-구조-빌드.md)에 있다.
 
 ## 소스 구성
 
@@ -94,11 +99,3 @@ make -C host_test
 - `cube_logic.h`: 큐브 판단
 - `pad_lines.h`: PC → 패드 줄 해석
 - `pad_out.h`: 패드 → PC 줄 만들기
-
-## 문서
-
-[`docs/README.md`](docs/README.md)에서 시작한다.
-
-- 이 저장소가 기준인 문서: 하드웨어(`docs/01-하드웨어/`), 펌웨어(`docs/02-펌웨어/`), 인터페이스(`docs/03-인터페이스/`: BLE · USB · 시험 벡터)
-- 공통 · PC 내부 · 소프트웨어 문서는 [CubeSpace-Application](https://github.com/CubeSpace-Inha/CubeSpace-Application)에 있다.
-- `[권장안 U-nn]` · `[미정 …]` · `[실측 필요]` 표시의 뜻은 `docs/README.md`에 있다.
