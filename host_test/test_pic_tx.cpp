@@ -1,5 +1,6 @@
 #include <cassert>
 #include <cstdio>
+#include <algorithm>
 #include <cstring>
 #include <vector>
 #include "pic_tx.h"
@@ -48,6 +49,47 @@ static void test_asm_missing() {
   feed(b, v, {0, 1, 2});
   assert(b.end(5) == PIC_BAD_CRC);
   assert(b.data(600, v.data(), 1) == false);  // 범위 밖 조각은 받지 않는다
+}
+
+// 빠진 Y 줄의 자리가 0으로 남아도 CRC가 우연히 맞는 그림: 받은 자리 표로 걸러야 한다
+static void test_asm_missing_line_same_crc() {
+  std::vector<uint8_t> v = {1, 0, 15, 7};  // 색 15 · 장 7 = 4 + 45 + 14 + 224 = 287바이트
+  for (int i = 0; i < 45; i++) v.push_back((uint8_t)(i * 5 + 1));
+  for (int i = 0; i < 7; i++) v.push_back(100), v.push_back(0);
+  for (int i = 0; i < 224; i++) v.push_back((uint8_t)(i * 37 + 11));
+  assert(v.size() == 287);
+  std::vector<uint8_t> zero = v;
+  std::fill(zero.begin() + 128, zero.begin() + 256, 0);
+  const uint16_t want = pic_crc16(zero.data(), 287);
+  bool hit = false;  // 128 · 129 두 바이트를 골라 0으로 채운 그림과 CRC가 같게 한다
+  for (uint32_t x = 0; x < 65536 && !hit; x++) {
+    v[128] = (uint8_t)(x >> 8), v[129] = (uint8_t)x;
+    hit = pic_crc16(v.data(), 287) == want;
+  }
+  assert(hit && v != zero);
+  PicView pv;
+  assert(pic_parse(v.data(), 287, &pv) && pic_parse(zero.data(), 287, &pv));
+  PicAsm a;
+  a.begin(6, 287, pic_crc16(v.data(), 287), 1);
+  assert(a.data(0, v.data(), 128));
+  assert(a.data(256, v.data() + 256, 31));  // 128 ~ 255 줄이 빠짐
+  assert(a.end(6) == PIC_BAD_CRC);
+}
+
+// END는 결과와 상관없이 모으기를 닫는다: 다음 pic · Y를 잃고 pice만 와도 앞 그림을 다시 내지 않는다
+static void test_asm_end_closes() {
+  PicAsm a;
+  auto v = good();
+  a.begin(6, 41, pic_crc16(v.data(), 41), 1);
+  feed(a, v, {0, 1, 2});
+  assert(a.end(6) == PIC_OK);
+  assert(a.end(6) == PIC_BAD_CRC);
+  assert(!a.data(0, v.data(), 17));
+  a.begin(6, 41, pic_crc16(v.data(), 41), 1);
+  feed(a, v, {0, 1});
+  a.cancel();  // 큐브가 떠난 칸의 pic: 뒤 Y 줄이 섞이지 않게 닫는다
+  assert(!a.data(34, v.data() + 34, 7));
+  assert(a.end(6) == PIC_BAD_CRC);
 }
 
 static void test_asm_bad_format() {
@@ -109,6 +151,8 @@ int main() {
   test_asm_ok();
   test_asm_missing();
   test_asm_bad_format();
+  test_asm_missing_line_same_crc();
+  test_asm_end_closes();
   test_tx_sequence();
   test_tx_copies();
   test_tx_abort();

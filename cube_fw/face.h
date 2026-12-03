@@ -23,6 +23,7 @@ struct FaceIn {
   int8_t dial = 0;                       // 셔틀 다이얼 단계
   int8_t tiltX = 0;                      // 눈 기울임(eyes.h Motion.x)
   uint8_t touches = 0;                   // 두드림 횟수 표시(TouchSequence)
+  uint32_t touchAt = 0;                  // 마지막으로 센 두드림 시각: 두드림 칸 장면은 여기서부터 돈다(같은 횟수가 이어져도)
   uint8_t batt = 0;                      // battMark 값
 };
 
@@ -133,6 +134,7 @@ class Face {
     FaceOut o;
     if (in.sleepAnim && !wasAnim_) animAt_ = now;
     wasAnim_ = in.sleepAnim;
+    if (in.dial != dialLv_) dialLv_ = in.dial, dialAt_ = now;  // 다이얼 장면은 두드림에 가렸다 돌아와도 이어진다
     // 끊김 · 인식된 순간. 끊김은 무선이 끊긴 것만: 패드가 인식만 푼 것(들어서 뺌 · 가장자리로 밀림, CMD_UNLINK)은
     // 무선이 붙어 있어 '다시 붙는 중' 눈을 보이지 않는다(원래 draw()는 둘을 같이 봤다)
     if (!in.radio && (hadRadio_ || (hadLink_ && !in.recognised))) { lostAt_ = now; lost_ = true; }
@@ -192,7 +194,9 @@ class Face {
     o.state = st;
     o.elapsed = (st == State::SleepEntry || st == State::Docking) ? now - animAt_
               : st == State::Dizzy ? now - shakeAt_ : st == State::Landing ? now - putAt_
-              : (st >= State::AirTouch1 && st <= State::AirTouch3) ? now - airAt_ : now - stateAt_;
+              : (st >= State::AirTouch1 && st <= State::AirTouch3) ? now - airAt_
+              : (st >= State::TouchOne && st <= State::TouchFour) ? now - in.touchAt
+              : (st >= State::TiltLeft && st <= State::TiltRightFar) ? now - dialAt_ : now - stateAt_;
     o.dim = st == State::SleepEntry || st == State::Docking;
     o.batt = o.dim ? 0 : in.batt;
     return o;
@@ -212,9 +216,9 @@ class Face {
 
   bool hadLink_ = false, hadRadio_ = false, lost_ = false, pulse_ = false, pulsedOnce_ = false, wasAnim_ = false, find_ = false, shaking_ = false, putting_ = false;
   uint8_t airLevel_ = 0;  // 보이는 공중 두드림 단계(0 없음)
-  int8_t gaugeDir_ = 0;
+  int8_t gaugeDir_ = 0, dialLv_ = 0;
   uint8_t gaugeStep_ = 0;
   uint32_t gaugeAt_ = 0;
-  uint32_t lostAt_ = 0, linkAt_ = 0, animAt_ = 0, stateAt_ = 0, findAt_ = 0, shakeAt_ = 0, putAt_ = 0, airAt_ = 0;
+  uint32_t lostAt_ = 0, linkAt_ = 0, animAt_ = 0, stateAt_ = 0, findAt_ = 0, shakeAt_ = 0, putAt_ = 0, airAt_ = 0, dialAt_ = 0;
   cube_eyes::State prev_ = cube_eyes::State::Count;
 };

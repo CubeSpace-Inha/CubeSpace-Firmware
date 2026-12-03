@@ -604,7 +604,38 @@ static void test_air_frames() {
   assert(State::Landing < State::AirTouch1 && State::AirTouch3 < State::Count);
 }
 
+// 두드림 칸 장면은 마지막으로 센 두드림부터 돈다: 0.65 s 간격의 한 번 두드림 두 개는 둘 다 첫 장부터(칸 상태는 0.76 s라 그대로 이어진다)
+static void test_touch_scene_from_last_tap() {
+  Rig r;
+  r.run(1100, normal());
+  FaceIn t = normal(); t.touches = 1; t.touchAt = r.now;
+  r.run(650, t);
+  assert(r.last.state == State::TouchOne && r.last.elapsed == 649);
+  t.touchAt = r.now;  // 두 번째 한 번 두드림
+  r.run(1, t);
+  assert(r.last.state == State::TouchOne && r.last.elapsed == 0);
+}
+
+// 다이얼 장면은 그 단계가 된 때부터 돈다: 두드림에 잠깐 가렸다 돌아와도 처음부터 다시 돌지 않는다
+static void test_dial_scene_from_level() {
+  Rig r;
+  r.run(1100, normal());
+  FaceIn d = normal(); d.dial = 1;
+  r.run(500, d);
+  assert(r.last.state == State::TiltRight && r.last.elapsed == 499);
+  FaceIn t = d; t.touches = 1; t.touchAt = r.now;
+  r.run(100, t);
+  assert(r.last.state == State::TouchOne);
+  r.run(1, d);
+  assert(r.last.state == State::TiltRight && r.last.elapsed == 600);
+  d.dial = 2;  // 조금 → 많이는 처음부터
+  r.run(1, d);
+  assert(r.last.state == State::TiltRightFar && r.last.elapsed == 0);
+}
+
 int main() {
+  test_touch_scene_from_last_tap();
+  test_dial_scene_from_level();
   test_shake_dizzy();
   test_put_landing();
   test_dizzy_frames();

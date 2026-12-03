@@ -83,6 +83,7 @@ bool tap1Pending = false, tap2Pending = false, tap3Pending = false;
 cube_eyes::Motion eyeMotion;
 cube_eyes::TouchSequence touchSequence;
 Face face;
+uint32_t touchAtMs = 0;  // 두드림 칸에 센 마지막 두드림 시각(두드림 칸 장면의 시작)
 uint32_t bootMs = 0;  // setup이 끝난 때. 켜짐(0.55 s) · 깸(0.72 s) 눈을 센다
 constexpr uint32_t BATT_SHOW_MS = 3000;  // 도크 위 건드림의 배터리 그림(그 뒤 다시 잔다)
 // 평소 눈에서 한 번 두드림의 배터리 그림. 그 사이 두드림 · 돌림 · 들기 · 놓기가 오면 바로 끝낸다(3 s에서 줄임)
@@ -113,8 +114,8 @@ constexpr uint32_t ACCEL_MS = 40;
 // BLE: 큐브는 서버(주변기기)다. 패드가 찾아와 연결하고 슬롯을 배정한다
 BLECharacteristic* txChar = nullptr;
 volatile bool bleConnected = false;
-volatile uint8_t bleDroppedLink = 0;  // 끊긴 연결 번호
-volatile bool bleDropped = false;  // 연결이 끊겼다는 표시. loop에서 처리한다
+volatile uint8_t bleDroppedLink = 0;  // 마지막으로 끊긴 연결 번호. loop에서 처리한다
+uint8_t dropDoneLink = 0;             // 끊김 처리를 마친 연결 번호: 끊김이 겹쳐도 앞 연결의 명령 뒤에 차례로 처리한다
 bool bleStarted = false;
 uint8_t mySlot = 0;                // 패드가 배정한 슬롯(1~4). 0이면 아직 없음
 uint8_t evSeq = 0;
@@ -367,7 +368,7 @@ struct RxPkt {
   uint8_t d[24];
 };
 RxPkt rxQ[16];
-uint8_t bleLink = 0;
+volatile uint8_t bleLink = 0;  // 지금 연결 번호(onConnect가 올린다). 그림 결과를 보낼 연결을 가린다
 volatile uint8_t rxHead = 0, rxTail = 0;
 
 class RxCb : public BLECharacteristicCallbacks {
@@ -388,7 +389,6 @@ class SrvCb : public BLEServerCallbacks {
   void onDisconnect(BLEServer*) override {
     bleConnected = false;
     bleDroppedLink = bleLink;
-    bleDropped = true;
     BLEDevice::startAdvertising();  // 끊기면 다시 광고해서 패드가 다시 찾을 수 있게 한다
   }
 };
@@ -519,9 +519,11 @@ bool flashJobDone = false;   // 이번 loop에서 플래시 저장을 했다(loo
 bool clearAllActive = false;  // 모두 지우기 중: loop마다 파일 하나씩
 uint8_t clearAllId = 0;
 bool clearAllFailed = false;
+uint8_t clearAllLink = 0;     // 모두 지우기를 받은 연결
 
-void sendPicResult(uint8_t scene, uint8_t code) {
-  if (!txChar || !bleConnected) return;
+// 결과는 요청을 받은 연결에만 보낸다: 그 사이 다른 패드가 붙었으면 버린다(남의 결과로 읽지 않게)
+void sendPicResult(uint8_t scene, uint8_t code, uint8_t link) {
+  if (!txChar || !bleConnected || link != bleLink) return;
   uint8_t pkt[8];
   bleSend(pkt, cp_pic_result(pkt, ++evSeq, mySlot, scene, code));
 }
@@ -540,29 +542,33 @@ void finishPic(const PicDone& d) {
       else if (!displaySetScene(d.scene, d.data, d.len, millis())) code = PIC_BAD_FORMAT;
     }
   }
-  sendPicResult(d.scene, code);
+  sendPicResult(d.scene, code, d.link);
 }
 
-void startClear(uint8_t scene) {
+void startClear(uint8_t scene, uint8_t link) {
   if (scene == SCENE_ALL) {
     if (!sceneStoreMounted()) {
       flashJobDone = true;
       displayClearScene(SCENE_ALL);
-      sendPicResult(scene, sceneStoreFormat() ? PIC_OK : PIC_STORE_FAIL);
+      sendPicResult(scene, sceneStoreFormat() ? PIC_OK : PIC_STORE_FAIL, link);
       return;
     }
     clearAllActive = true;
     clearAllId = 0;
     clearAllFailed = false;
+    clearAllLink = link;
+  } else if (scene == SCENE_LIVE) {  // 지금 그림은 RAM · RTC에만 있다: 플래시와 상관없이 지운다
+    displayClearScene(SCENE_LIVE);
+    sendPicResult(scene, PIC_OK, link);
   } else if (pic_scene_index(scene) < 0) {
-    sendPicResult(scene, PIC_BAD_FORMAT);
+    sendPicResult(scene, PIC_BAD_FORMAT, link);
   } else {
     flashJobDone = true;  // 지우기도 메타데이터를 다시 써서 저장만큼 걸릴 수 있다
     if (!sceneStoreRemove(scene)) {
-      sendPicResult(scene, PIC_STORE_FAIL);
+      sendPicResult(scene, PIC_STORE_FAIL, link);
     } else {
       displayClearScene(scene);
-      sendPicResult(scene, PIC_OK);
+      sendPicResult(scene, PIC_OK, link);
     }
   }
 }
@@ -578,7 +584,7 @@ void stepClearAll() {
   }
   clearAllActive = false;
   displayClearScene(SCENE_LIVE);
-  sendPicResult(SCENE_ALL, clearAllFailed ? PIC_STORE_FAIL : PIC_OK);
+  sendPicResult(SCENE_ALL, clearAllFailed ? PIC_STORE_FAIL : PIC_OK, clearAllLink);
 }
 
 // 패드가 보낸 명령 하나를 처리한다. 0x03~0x05(앱 · 아이콘 · 작업)는 번호만 남아 무시한다
@@ -630,14 +636,14 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       break;
     }
     case CMD_PIC_CLEAR:
-      if (n >= 2) startClear(d[1]);
+      if (n >= 2) startClear(d[1], link);
       break;
   }
 }
 
-// 패드와 끊김: 슬롯을 지운다. 표시는 CubeLogic이 2 s 뒤 다시 붙는 중 눈으로 바꾼다
-void handleDrop() {
-  bleDropped = false;
+// 패드와 끊김: 슬롯을 지운다. 표시는 CubeLogic이 2 s 뒤 다시 붙는 중 눈으로 바꾼다. upTo: 이 연결 번호까지 끊김을 처리했다
+void handleDrop(uint8_t upTo) {
+  dropDoneLink = upTo;
   mySlot = 0;
   bigError = false;  // 에러 표시는 PC가 다시 붙을 때 다시 보낸다. 남겨 두면 PC가 꺼져도 에러 눈이 끊김 표시를 가린다
   Serial.println("BLE 끊김");
@@ -648,13 +654,16 @@ void pollBle() {
   // 플래시 일(저장 · 파일 지우기)은 loop마다 하나라 그 뒤 패킷은 큐에 남겨 다음 loop에 처리한다
   while (rxTail != rxHead && !flashJobDone && !clearAllActive) {
     const RxPkt p = rxQ[rxTail];
-    // 끊김 처리는 끊긴 연결의 명령을 다 처리한 뒤, 새 연결의 첫 패킷 앞에서 한 번만 한다
-    if (bleDropped && p.link != bleDroppedLink) handleDrop();
+    // 끊김 처리는 끊긴 연결의 명령을 다 처리한 뒤, 다음 연결의 첫 패킷 앞에서 한다(이 연결이 붙기 전에 앞 연결은 끊겼다).
+    // 연결 번호로 가려 끊김이 두 번 겹쳐도 앞 연결의 명령(CMD_ERROR 등)이 끊김 처리 뒤에 남지 않는다
+    if ((int8_t)(uint8_t)(p.link - 1 - dropDoneLink) > 0) handleDrop(p.link - 1);
     rxTail = (rxTail + 1) % 16;
     handlePacket(p.d, p.n, p.link);
   }
   if (!flashJobDone) stepClearAll();
-  if (bleDropped && rxTail == rxHead) handleDrop();
+  // 끊긴 번호를 큐보다 먼저 읽는다: 그 연결의 패킷은 끊김 콜백보다 먼저 큐에 들어간다
+  const uint8_t dropped = bleDroppedLink;
+  if (rxTail == rxHead && (int8_t)(uint8_t)(dropped - dropDoneLink) > 0) handleDrop(dropped);
 }
 
 // ============================================================
@@ -717,6 +726,7 @@ void drawNow(uint32_t now) {
   f.dial = dialLevel;
   f.tiltX = eyeMotion.x;
   f.touches = touchSequence.count(now);
+  f.touchAt = touchAtMs;
   f.batt = battMarkNow;
   const FaceOut o = face.step(f);  // 끊김 · 인식된 순간을 놓치지 않게 매 틱 부른다
   if (now - lastDraw < 33) return;
@@ -795,15 +805,20 @@ void tick(uint32_t now) {
   // 놓는 쿵 동안 · S1 확정 뗌에 세던 두드림을 버린다(CubeOut.tapClear). 원값은 보지 않는다: 세게 두드릴 때 1~5 ms 떨려 두 번이 사라지지 않게
   if (out.tapClear) taps.clear();
   s1Down = out.s1;
-  if (out.s1 && !wasS1) airTaps.reset();
-  if (out.s1 && !wasS1 && !out.docked) face.put(now);  // 패드나 바닥에 놓인 순간
+  // 놓였으면 공중 흔들기의 두드림 막기를 끝낸다: 바닥 두드림은 CubeLogic이 놓는 쿵 300 ms만 거른다
+  if (out.s1 && !wasS1) airTaps.reset(), shakeUntil = 0;
+  // 도크 위의 건드림은 공중 두드림이 아니다: 들어서 친 첫 두드림이 도크에서의 두드림에 이어 세어지지 않게
+  if (out.docked || out.sleepReq == SLEEP_DOCK) airTaps.reset();
+  // 놓기 그림은 놓임 사건(EV_PLACED)과 같은 틱에: 도크에서 0.5 s 안에 옮겨 놓으면 S1 확정 때는 아직 도크라 도크가 풀릴 때 나간다
+  for (uint8_t i = 0; i < out.nev; i++)
+    if (out.ev[i] == EV_PLACED) face.put(now);
   if (out.s1 != wasS1) dial.reset(), dialLevel = 0;  // 놓은 방향이 셔틀 다이얼의 0. 뗄 때의 0은 CubeLogic이 보낸다
   // 두드림 횟수 눈: 센 두드림마다(taps.lastMs가 바뀜). 내려놓는 쿵 · 세 번 뒤 버린 두드림은 세지 않는다
   static uint32_t seenTapMs = 0;
   bool tapped = false;
   if (taps.lastMs != seenTapMs) {
     seenTapMs = taps.lastMs;
-    if (!out.tapMute) touchSequence.hit(taps.lastMs, TapCounter::DTAP_MS), tapped = true;
+    if (!out.tapMute) touchSequence.hit(taps.lastMs, TapCounter::DTAP_MS), touchAtMs = taps.lastMs, tapped = true;
   }
   // 한 번 두드림의 배터리 그림은 그 사이 두드림 · 돌림(다이얼) · 들기 · 놓기가 오면 바로 끝내고 그 동작의 화면으로 넘어간다.
   // 그림을 띄운 두드림은 0.6 s 전에 세어져 여기 걸리지 않는다

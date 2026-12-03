@@ -156,6 +156,11 @@ struct PcWatch {
     alive = true;
     return back;
   }
+  // hello 줄도 살아 있다는 신호다(H는 hello가 늘 다시 낸다): 앱이 없던 패드에서 뒤따르는 ping이 H를 또 내어
+  // 붙은 칸 알림을 지우지 않게 한다. ping을 보내지 않는 시험 프로그램은 hello로 걸지 않는다
+  void hello(uint32_t now) {
+    if (armed) ping(now);
+  }
   // loop마다. 이번에 없는 것으로 바뀌었으면 true(한 번).
   // 부호 있는 차이로 본다: now가 마지막 ping보다 조금 앞서도(loop 처음에 잰 시각) 한 바퀴 돈 값이 되지 않게
   bool lost(uint32_t now) {

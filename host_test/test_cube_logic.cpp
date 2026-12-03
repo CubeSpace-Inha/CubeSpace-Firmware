@@ -412,6 +412,30 @@ static void test_dock_lift_then_place_quickly() {
   assert(r.n(EV_PLACED) == 1 && r.last.onPad && r.last.ir && r.last.sleepReq == 0);
 }
 
+// 스케치의 놓기 그림은 EV_PLACED가 나간 틱에 시작한다: 도크에서 0.5 s 안에 옮겨 놓으면 S1 확정 틱은 아직 도크라
+// 'S1 확정 + 도크 아님'으로 보면 놓기 그림이 통째로 빠진다
+static void test_place_reaction_tick_after_dock() {
+  CubeLogic L;
+  CubeOut o{};
+  uint32_t now = 1000;
+  CubeIn dk = base(); dk.dockPin = true;
+  for (int i = 0; i < 1000; i++) dk.now = now++, o = L.step(dk);
+  CubeIn up = base();
+  for (int i = 0; i < 300; i++) up.now = now++, o = L.step(up);
+  CubeIn p = pressed();
+  bool wasS1 = o.s1;
+  int s1Edge = 0, placedTicks = 0;
+  for (int i = 0; i < 2000; i++) {
+    p.now = now++;
+    o = L.step(p);
+    if (o.s1 && !wasS1 && !o.docked) s1Edge++;
+    for (int k = 0; k < o.nev; k++)
+      if (o.ev[k] == EV_PLACED) placedTicks++, assert(o.s1 && !o.docked);
+    wasS1 = o.s1;
+  }
+  assert(s1Edge == 0 && placedTicks == 1);
+}
+
 // DOCK_N이 LOW로 붙은 큐브: 도크에는 S1이 안 눌리므로 S1이 눌린 동안은 핀을 보지 않는다
 static void test_dock_pin_stuck_low_on_pad() {
   Rig r;
@@ -783,7 +807,8 @@ int main() {
   test_unlinked_desk_sleeps(); test_tap_mute_bounce(); test_woke_docked_voltage_unread();
   test_link_lost_after_ack_sleeps(); test_brief_link_loss_keeps_awake();
   test_dial_repeats_while_turned(); test_single_tap(); test_assign_restarts_desk(); test_unlink_clears_recognition();
-  test_dock_lift_then_place_quickly(); test_dock_pin_stuck_low_on_pad(); test_no_dock_clamp_releases();
+  test_dock_lift_then_place_quickly();
+  test_place_reaction_tick_after_dock(); test_dock_pin_stuck_low_on_pad(); test_no_dock_clamp_releases();
   test_no_tap_at_or_after_release(); test_tap_clear_only_on_confirmed_release();
   test_desk_moving_relights_ir(); test_desk_beacon(); test_dock_pin_stuck_low_in_hand(); test_dock_pin_bad_restored();
   puts("cube_logic OK");

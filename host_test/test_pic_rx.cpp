@@ -127,6 +127,20 @@ static void test_rx_new_link_drops_old() {
   assert(feed(rx, pkt_end(9), 3, 2, d) == 1 && d[0].scene == 9 && d[0].code == PIC_OK);
 }
 
+// 결과는 그 전송을 받은 연결의 것: A가 보내다 끊기고 B가 붙은 뒤의 2 s 끊김(4)이 B로 나가지 않게 스케치가 연결 번호를 본다
+static void test_rx_result_keeps_link() {
+  PicRx rx; PicDone d[2]; Bytes pic = make_pic();
+  feed(rx, pkt_begin(5, pic)[0], 0, 1, d);
+  assert(rx.tick(2000, d) && d[0].code == PIC_CUT && d[0].link == 1);
+  feed(rx, pkt_begin(5, pic)[0], 3000, 2, d);
+  assert(feed(rx, pkt_begin(6, pic)[0], 3001, 2, d) == 1 && d[0].scene == 5 && d[0].code == PIC_CUT && d[0].link == 2);
+  for (auto& p : pkt_data(pic)) feed(rx, p, 3002, 2, d);
+  assert(feed(rx, pkt_end(6), 3003, 2, d) == 1 && d[0].code == PIC_OK && d[0].link == 2);
+  uint8_t o[20]; uint8_t n = cp_pic_begin(o, 7, 78, 0);
+  assert(rx.feed(o, n, 3004, 3, d) == 1 && d[0].code == PIC_BAD_FORMAT && d[0].link == 3);
+  assert(feed(rx, pkt_end(9), 3005, 4, d) == 1 && d[0].code == PIC_BAD_CRC && d[0].link == 4);
+}
+
 int main() {
   test_rx_ok();
   test_rx_out_of_order();
@@ -137,6 +151,7 @@ int main() {
   test_rx_reject_begin();
   test_rx_cut_and_reject();
   test_rx_new_link_drops_old();
+  test_rx_result_keeps_link();
   printf("pic_rx OK\n");
   return 0;
 }

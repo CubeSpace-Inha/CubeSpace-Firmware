@@ -27,8 +27,9 @@ CubeStats cubesStats();
 void cubesSend(uint8_t slot, uint16_t gen, const uint8_t* d, uint8_t n);  // ASSIGN·ACK·UNLINK·IDENT: 에러·LED보다 먼저
 void cubesSetLed(uint8_t slot, uint16_t gen, const CpLed& led);           // 칸마다 마지막 값만 보낸다
 void cubesSetError(uint8_t slot, uint16_t gen, bool on);
-// 그림 올리기: 칸마다 전송 하나와 지우기 하나를 차례대로 보낸다. 같은 칸에 새 그림이 오면 앞 전송을 끊는다
+// 그림 올리기: 칸마다 전송 하나와 받은 차례대로의 지우기(최대 4개)를 보낸다. 같은 칸에 새 그림이 오면 앞 전송을 끊는다
 void cubesSendPic(uint8_t slot, uint16_t gen, uint8_t scene, const uint8_t* d, uint16_t len, uint16_t crc);
-void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene);  // 255 = 모두
+// 255 = 모두. 받은 지우기는 큐브의 결과나 패드의 9(대기열 참 · 큐브 바뀜 · 쓰기 실패)로 꼭 한 번 끝난다
+void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene);
 // 패드가 직접 내는 그림 결과(4 · 9)를 하나 꺼낸다. 사건 큐를 거치지 않으므로 세대로 걸러지지 않는다
 bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code);

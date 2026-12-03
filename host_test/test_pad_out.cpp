@@ -237,6 +237,16 @@ int main() {
   assert(!v.again(11002));
   v.ping(12000);
   assert(!v.again(20000));
+  // hello도 살아 있다는 신호: 앱이 없던 패드에 hello 다음 ping이 와도 H를 두 번 내지 않는다(두 번째가 붙은 칸 알림을 지운다)
+  PcWatch h;
+  h.ping(0);
+  assert(h.lost(5000));
+  h.hello(6000);
+  assert(h.alive && !h.ping(6001));
+  assert(!h.lost(11000) && h.lost(11001));
+  PcWatch u;  // ping 없이 hello만 보내는 시험 프로그램은 걸지 않는다
+  u.hello(0);
+  assert(!u.armed && u.alive && !u.lost(100000));
 
   {  // 그림 올리기 결과: G,<칸>,<장면>,<결과>
     char b[64];

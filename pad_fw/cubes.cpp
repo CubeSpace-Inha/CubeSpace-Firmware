@@ -32,6 +32,8 @@ constexpr UBaseType_t ACCEL_RESERVE = 16;                      // 사건 큐 빈
 constexpr UBaseType_t WRITE_PERMITS = 3;
 constexpr uint8_t WRITE_TRIES = 4;     // 처음 한 번 + 다시 3번(같은 세대일 때만)
 constexpr uint32_t RETRY_MS = 30;      // 연결 간격 하나
+constexpr uint8_t CLR_MAX = 4;         // 칸마다 기다리는 지우기 수(차면 받지 않고 바로 9)
+constexpr uint8_t RES_MAX = 8;         // 결과 우편함: 세대가 바뀌면 전송 하나와 지우기 모두가 한꺼번에 9를 낸다
 
 const BLEUUID SVC_UUID(CP_SERVICE_UUID), RX_UUID(CP_RX_UUID), TX_UUID(CP_TX_UUID);
 
@@ -52,14 +54,15 @@ struct Slot {
   bool hasLed = false, hasErr = false, errOn = false;
   CpLed led;
   uint16_t pendGen = 0;
-  // 그림 차례(pendMux로 지킨다): 지금 전송 하나와 기다리는 지우기 하나. 패킷은 이 칸의 쓰기 태스크만 꺼내 순서가 지켜진다
+  // 그림 차례(pendMux로 지킨다): 지금 전송 하나와 받은 차례대로의 지우기. 패킷은 이 칸의 쓰기 태스크만 꺼내 순서가 지켜진다
   PicTx tx;
   uint16_t txGen = 0;
-  bool clrPend = false, clrFirst = false, lastPic = false;  // clrFirst: 지우기가 지금 전송보다 먼저 온 것
-  uint8_t clrScene = 0;
-  uint16_t clrGen = 0;
+  bool lastPic = false;
+  // 받은 지우기는 하나도 덮어쓰지 않는다(덮인 지우기는 결과 없이 사라졌다). first: 지금 전송보다 먼저 온 것
+  struct { uint8_t scene; uint16_t gen; bool first; } clr[CLR_MAX];
+  uint8_t clrHead = 0, clrCount = 0;
   // 패드가 직접 내는 그림 결과. 사건 큐는 loop의 세대 거름에 버려질 수 있어 따로 둔다(한 번에 여럿 쌓일 수 있어 작은 고리)
-  struct { uint8_t scene, code; } res[4];
+  struct { uint8_t scene, code; } res[RES_MAX];
   uint8_t resHead = 0, resCount = 0;
 };
 Slot slots[SLOTS];
@@ -69,6 +72,8 @@ struct Cmd {
   uint16_t gen;
   uint8_t d[CMD_MAX];
   uint32_t txId;  // 그림 전송의 PicTx::id, 아니면 0
+  bool clr;       // 그림 지우기: 못 쓰면 그 장면에 9를 낸다
+  uint8_t clrScene;
 };
 
 QueueHandle_t evQ;
@@ -230,9 +235,15 @@ void connectTask(void*) {
 
 // pendMux를 잡은 채로 부른다. 가득 차면 가장 오래된 결과를 버린다(loop가 매 바퀴 비우므로 일어나기 어렵다)
 void postResult(Slot& s, uint8_t scene, uint8_t code) {
-  if (s.resCount == 4) s.resHead = (s.resHead + 1) % 4, s.resCount--;
-  s.res[(s.resHead + s.resCount) % 4] = {scene, code};
+  if (s.resCount == RES_MAX) s.resHead = (s.resHead + 1) % RES_MAX, s.resCount--;
+  s.res[(s.resHead + s.resCount) % RES_MAX] = {scene, code};
   s.resCount++;
+}
+
+// pendMux를 잡은 채로 부른다. 지우기 대기열의 맨 앞을 뺀다
+void popClear(Slot& s) {
+  s.clrHead = (s.clrHead + 1) % CLR_MAX;
+  s.clrCount--;
 }
 
 // pendMux를 잡은 채로 부른다. 그림 차례에서 다음 패킷 하나를 만든다. 없으면 false
@@ -241,13 +252,17 @@ bool nextPic(Slot& s, Cmd* c) {
     s.tx.abort();
     postResult(s, s.tx.scene(), PIC_GONE);
   }
-  if (s.clrPend && s.clrGen != s.gen) s.clrPend = false;
-  const bool clr = s.clrPend && (s.clrFirst || !s.tx.busy());
-  if (clr) {
-    c->n = cp_pic_clear(c->d, s.clrScene);
-    c->gen = s.clrGen;
-    c->txId = 0;
-    s.clrPend = false;
+  while (s.clrCount && s.clr[s.clrHead].gen != s.gen) {  // 앞 큐브에 받은 지우기도 보내지 않고 9로 끝낸다
+    postResult(s, s.clr[s.clrHead].scene, PIC_GONE);
+    popClear(s);
+  }
+  if (s.clrCount && (s.clr[s.clrHead].first || !s.tx.busy())) {
+    const uint8_t scene = s.clr[s.clrHead].scene;
+    c->n = cp_pic_clear(c->d, scene);
+    c->gen = s.clr[s.clrHead].gen;
+    c->clr = true;
+    c->clrScene = scene;
+    popClear(s);
     return true;
   }
   if (!s.tx.busy()) return false;
@@ -262,9 +277,10 @@ bool takePending(uint8_t i, Cmd* c) {
   Slot& s = slots[i];
   bool got = true;
   c->txId = 0;
+  c->clr = false;
   portENTER_CRITICAL(&pendMux);
   const bool ledErr = s.hasErr || s.hasLed;
-  const bool pic = s.tx.busy() || s.clrPend;
+  const bool pic = s.tx.busy() || s.clrCount;
   c->slot = i + 1;
   if (pic && !(ledErr && s.lastPic) && nextPic(s, c)) {
     s.lastPic = true;
@@ -296,6 +312,13 @@ void picFailed(uint8_t i, uint32_t id) {
   portEXIT_CRITICAL(&pendMux);
 }
 
+// 꺼낸 지우기를 끝내 못 썼을 때(큐브가 바뀜 · 쓰기 실패): 그 장면의 결과를 한 번 낸다
+void clearFailed(uint8_t i, uint8_t scene) {
+  portENTER_CRITICAL(&pendMux);
+  postResult(slots[i], scene, PIC_GONE);
+  portEXIT_CRITICAL(&pendMux);
+}
+
 // 옛 세대 명령은 버린다. 실패(GATT 절차 부족 등)는 같은 큐브가 붙어 있는 동안만 다시 하고, 끝내 못 쓰면 센다
 void writeCmd(const Cmd& c) {
   Slot& s = slots[c.slot - 1];
@@ -316,6 +339,7 @@ void writeCmd(const Cmd& c) {
     tried = true;
   }
   if (c.txId) picFailed(c.slot - 1, c.txId);
+  if (c.clr) clearFailed(c.slot - 1, c.clrScene);
   if (tried) cmdDropped++;
 }
 
@@ -374,7 +398,7 @@ CubeStats cubesStats() { return {evDropped, cmdDropped, paramFails}; }
 
 void cubesSend(uint8_t slot, uint16_t gen, const uint8_t* d, uint8_t n) {
   if (!slotOk(slot) || n > CMD_MAX) return;
-  Cmd c = {slot, n, gen, {}, 0};
+  Cmd c = {slot, n, gen, {}, 0, false, 0};
   memcpy(c.d, d, n);
   Slot& s = slots[slot - 1];
   if (xQueueSend(s.hiQ, &c, 0) == pdTRUE) xSemaphoreGive(s.wake);
@@ -413,7 +437,7 @@ void cubesSendPic(uint8_t slot, uint16_t gen, uint8_t scene, const uint8_t* d, u
   }
   s.tx.start(scene, d, len, crc);
   s.txGen = gen;
-  if (s.clrPend) s.clrFirst = true;  // 기다리던 지우기는 이 그림보다 먼저 온 것
+  for (uint8_t k = 0; k < s.clrCount; k++) s.clr[(s.clrHead + k) % CLR_MAX].first = true;  // 기다리던 지우기는 이 그림보다 먼저 온 것
   portEXIT_CRITICAL(&pendMux);
   xSemaphoreGive(s.wake);
 }
@@ -422,16 +446,16 @@ void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene) {
   if (!slotOk(slot)) return;
   Slot& s = slots[slot - 1];
   portENTER_CRITICAL(&pendMux);
-  if (s.tx.busy() && (scene == SCENE_ALL || scene == s.tx.scene())) {
-    if (s.txGen != gen) postResult(s, s.tx.scene(), PIC_GONE);
-    else if (!s.tx.begun()) postResult(s, s.tx.scene(), PIC_CUT);
-    s.tx.abort();
-  }
-  if (!(s.clrPend && s.clrScene == SCENE_ALL && s.clrGen == gen)) {  // 모두 지우기가 기다리면 그것이 덮는다
-    s.clrPend = true;
-    s.clrFirst = false;
-    s.clrScene = scene;
-    s.clrGen = gen;
+  if (s.clrCount == CLR_MAX) {  // 대기열이 찼다: 받지 않았으니 보내던 전송은 그대로 두고 이 지우기만 9로 끝낸다
+    postResult(s, scene, PIC_GONE);
+  } else {
+    if (s.tx.busy() && (scene == SCENE_ALL || scene == s.tx.scene())) {
+      if (s.txGen != gen) postResult(s, s.tx.scene(), PIC_GONE);
+      else if (!s.tx.begun()) postResult(s, s.tx.scene(), PIC_CUT);
+      s.tx.abort();
+    }
+    s.clr[(s.clrHead + s.clrCount) % CLR_MAX] = {scene, gen, false};
+    s.clrCount++;
   }
   portEXIT_CRITICAL(&pendMux);
   xSemaphoreGive(s.wake);
@@ -444,7 +468,7 @@ bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code) {
     portENTER_CRITICAL(&pendMux);
     if (s.resCount) {
       *slot = i + 1, *scene = s.res[s.resHead].scene, *code = s.res[s.resHead].code;
-      s.resHead = (s.resHead + 1) % 4;
+      s.resHead = (s.resHead + 1) % RES_MAX;
       s.resCount--;
       got = true;
     }

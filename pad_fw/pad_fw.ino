@@ -160,17 +160,23 @@ void pumpPicResults() {
 void handlePic(const PadCmd& c) {
   const uint8_t s = c.slot;
   char b[OUT_LEN];
-  if (!ann[s].up) {  // 조각(Y)만 빼고 큐브가 결과를 내는 명령이라 도구가 기다리다 멈추지 않게 못 보낸다고 알린다
-    if (c.kind != PC_PIC_DATA) queueLine(b, po_pic_result(b, sizeof b, s, c.scene, PIC_GONE));
+  PicAsm& a = picAsm[s];
+  if (!ann[s].up) {
+    // 큐브가 없는 칸: 모으던 그림은 닫아 뒤 Y 줄이 섞이지 않게 하고, 못 보낸다는 결과는 전송 하나에 한 번만 낸다(pic은 pice가 알린다)
+    if (c.kind == PC_PIC || c.kind == PC_PIC_DATA) a.cancel();
+    else queueLine(b, po_pic_result(b, sizeof b, s, c.scene, PIC_GONE));
     return;
   }
   const uint16_t g = ann[s].gen;
   switch (c.kind) {
-    case PC_PIC: picAsm[s].begin(c.scene, c.picLen, c.picCrc, g); break;
-    case PC_PIC_DATA: picAsm[s].data(c.offset, c.data, c.dataLen); break;
+    case PC_PIC: a.begin(c.scene, c.picLen, c.picCrc, g); break;
+    case PC_PIC_DATA:
+      if (a.gen() == g) a.data(c.offset, c.data, c.dataLen);
+      else a.cancel();  // pic 뒤에 다른 큐브가 붙었다: 세대는 남겨 pice가 9를 낸다
+      break;
     case PC_PIC_END: {
-      PicAsm& a = picAsm[s];
       const uint8_t code = a.gen() != g ? PIC_GONE : a.end(c.scene);  // 모으는 사이 다른 큐브가 붙었으면 보내지 않는다
+      a.cancel();
       if (code == PIC_OK) cubesSendPic(s, g, c.scene, a.bytes(), a.len(), a.crc());
       else queueLine(b, po_pic_result(b, sizeof b, s, c.scene, code));
       break;
@@ -180,7 +186,10 @@ void handlePic(const PadCmd& c) {
 }
 
 void handle(const PadCmd& c) {
-  if (c.kind == PC_HELLO) return sendHello();
+  if (c.kind == PC_HELLO) {
+    pc.hello(millis());
+    return sendHello();
+  }
   if (c.kind == PC_PING) {
     // 앱이 돌아왔으면 H부터 다시 맞춘다: 큐브는 CMD_ASSIGN에 적외선을 다시 켜고 placed를 다시 보낸다
     if (pc.ping(millis())) sendHello();
