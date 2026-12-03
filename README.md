@@ -97,6 +97,9 @@ make -C host_test
 | `cube_fw.ino`                     | 입력을 모아 `CubeLogic`에 넣고 출력대로 움직이는 층 |
 | `face.h` · `eyes.h` · `display.*` | 윗면 표시(상황별 눈 · 앱 아이콘 · 배터리 그림)      |
 | `dial.h`                          | 셔틀 다이얼(놓은 방향에서 돌린 각도 → 단계)         |
+| `scenes.h` · `scene_store.*`      | 올려 받은 LED 그림 그리기 · 플래시 저장             |
+| `pic_rx.h`                        | BLE로 그림 받기                                     |
+| `shake.h` · `air_taps.h`          | 공중 흔들기 · 이어 두드림 판정                      |
 | `taps.h`                          | 두드림을 한 번 · 두 번 · 세 번으로 묶기             |
 | `wake.h` · `sleep.*`              | 깸 · 켜기 하한 판단과 깊은 잠 · 전원                |
 | `pins.h`                          | 핀                                                  |
@@ -111,9 +114,10 @@ make -C host_test
 
 **`libraries/CubeSpaceProto/`** 큐브 · 패드 공용 헤더
 
-| 파일                  | 하는 일             |
-| --------------------- | ------------------- |
-| `cube_pad_protocol.h` | BLE 규격            |
-| `cube_logic.h`        | 큐브 판단           |
-| `pad_lines.h`         | PC → 패드 줄 해석   |
-| `pad_out.h`           | 패드 → PC 줄 만들기 |
+| 파일                  | 하는 일                          |
+| --------------------- | -------------------------------- |
+| `cube_pad_protocol.h` | BLE 규격                         |
+| `cube_logic.h`        | 큐브 판단                        |
+| `pic.h` · `pic_tx.h`  | LED 그림 형식과 패드 → 큐브 전송 |
+| `pad_lines.h`         | PC → 패드 줄 해석                |
+| `pad_out.h`           | 패드 → PC 줄 만들기              |

@@ -1,7 +1,7 @@
 #pragma once
 // 셔틀 다이얼 판정: 빨리 돌린 것이 아니라 놓은 방향에서 돌린 각도로 본다. 45도 넘으면 ±1, 90도 넘으면 ±2,
 // 내려갈 때는 5도 더(85 · 40도). 천천히(2 dps) 돌려도 같은 단계가 된다. 아두이노 헤더 없이 PC에서 시험한다
-// 처음 30 · 60도였던 것을 덜 민감하게 올렸다
+// 처음 30 · 60도에서 덜 민감하게 올렸다
 #include <math.h>
 #include <stdint.h>
 
@@ -13,7 +13,7 @@ class Dial {
   static constexpr float REST_DPS = 1.0f;
   static constexpr float REST_MS = 1000.0f;
   // 가만할 때 이 안이면 각도를 0으로 다시 잡는다. 0단계(SLOW_DEG 아래)에서 가만하면 어느 각도든 지금 방향이 새 0이다:
-  // 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열리지 않게. 1단계 이상에서 쉬면 그 단계를 지킨다
+  // 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열리지 않게(12/03 QA). 1단계 이상에서 쉬면 그 단계를 지킨다
   static constexpr float REZERO_DEG = 10.0f;
 
   static int8_t levelFor(float angle, int8_t cur) {
@@ -28,12 +28,12 @@ class Dial {
   // 놓음 · 뗌(S1 확정 바뀜)마다: 지금 방향이 새 0이다
   void reset() { angle_ = 0; level_ = 0; }
 
-  // rate: 위에서 본 회전 속도(dps, 영점 뺀 값, 오른쪽 +), dt: s, still: 가속도가 가만함, onPad: S1 눌림(이때만 센다)
-  int8_t step(float rate, float dt, bool still, bool onPad) {
+  // rate: 위에서 본 회전 속도(dps, 영점 뺀 값, 오른쪽 +), dt: s, still: 가속도가 가만함.
+  // 들고 있을 때도 센다(윗면에 보이기). PC로 보내는 것은 S1이 눌린 동안만이다(CubeLogic)
+  int8_t step(float rate, float dt, bool still) {
     const bool quiet = still && fabsf(rate) < REST_DPS;
     quietMs_ = quiet ? quietMs_ + dt * 1000.0f : 0;
     rest_ = quietMs_ >= REST_MS;
-    if (!onPad) return level_;
     if (rest_) {
       // 가만한 동안은 적분하지 않아 영점 오차가 쌓이지 않는다
       if (level_ == 0 || fabsf(angle_) < REZERO_DEG) angle_ = 0;
@@ -74,7 +74,7 @@ class Turn {
 
   Turn(float (&bias)[3], float (&gravity)[3], Dial& dial) : bias_(bias), gravity_(gravity), dial_(dial) {}
 
-  // a: g, gy: dps(영점 빼기 전), dt: s, onPad: S1 눌림(다이얼은 이때만 센다). 중력 방향을 모르면(떨어뜨리는 중) false
+  // a: g, gy: dps(영점 빼기 전), dt: s, onPad: S1 눌림(영점 따라가기 빠르기에 쓴다). 중력 방향을 모르면(떨어뜨리는 중) false
   bool step(const float a[3], const float gy[3], float dt, uint32_t now, bool onPad) {
     float aNorm = 0, aJump = 0, spin = 0;
     len = 0;
@@ -101,8 +101,8 @@ class Turn {
     for (int k = 0; k < 3; k++) rate += (gy[k] - bias_[k]) * gravity_[k] / len;
     rate *= RIGHT_SIGN;
 
-    // 셔틀 다이얼: 속도와 상관없이 놓은 방향에서 돌린 각도로 센다. 패드 위에서만 센다
-    dial_.step(rate, dt, accelSteady, onPad);
+    // 셔틀 다이얼: 속도와 상관없이 놓은(또는 든) 방향에서 돌린 각도로 센다
+    dial_.step(rate, dt, accelSteady);
 
     // 자이로 영점 따라가기. 켜진 뒤 처음 가라앉기 전에는 가속도만 가만해도 빠르게: 손에 든 채 깨어 10 dps 넘게 틀린 영점은
     // '가만함'(10 dps 미만)을 영영 못 세워 바로잡히지 않았다. 그 뒤 패드 밖은 예전처럼(가속도 가만 + 10 dps 미만) 빠르게 —

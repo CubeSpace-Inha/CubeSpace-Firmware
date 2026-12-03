@@ -9,7 +9,8 @@ enum class State : uint8_t {
   Lifted, Working, Done, Failed, LowBattery, CriticalBattery, Docking,
   SleepEntry, Asleep, Waking, TouchOne, TouchTwo, TouchThree, TouchFour,
   SensorError, Updating, ChargeCheck,
-  TiltLeft, TiltRight, TiltLeftFar, TiltRightFar, Count
+  TiltLeft, TiltRight, TiltLeftFar, TiltRightFar, Dizzy, Landing,
+  AirTouch1, AirTouch2, AirTouch3, Count
 };
 
 enum class EyeArt : uint8_t {
@@ -249,6 +250,8 @@ inline bool followsMotion(State state) {
     case State::Updating: case State::ChargeCheck:
     case State::TouchOne: case State::TouchTwo: case State::TouchThree: case State::TouchFour:
     case State::TiltLeft: case State::TiltRight: case State::TiltLeftFar: case State::TiltRightFar:
+    case State::Dizzy: case State::Landing:
+    case State::AirTouch1: case State::AirTouch2: case State::AirTouch3:
       return false;
     default:
       return true;
@@ -270,7 +273,9 @@ inline State withTilt(State state, int x) {
 inline bool fixedShape(State state) {
   return (state >= State::TouchOne && state <= State::TouchFour)
       || (state >= State::TiltLeft && state <= State::TiltRightFar)
-      || state == State::Linked || state == State::Reconnecting || state == State::SensorError;
+      || state == State::Linked || state == State::Reconnecting || state == State::SensorError
+      || state == State::Dizzy || state == State::Landing
+      || (state >= State::AirTouch1 && state <= State::AirTouch3);
 }
 
 inline int inRange(int v, int lo, int hi) {
@@ -357,6 +362,75 @@ inline void sparkle(const uint8_t (&frame)[64], uint32_t (&color)[64]) {
   }
 }
 
+// 흔들기(어지러움) 18장과 놓기(착지) 3장. 칸 글자 '1'~'9'는 DIZZY_COLOR 색, '#'은 상태 색, 'W'는 SPARKLE
+constexpr uint8_t DIZZY_FRAMES = 18;
+constexpr uint16_t DIZZY_MS[DIZZY_FRAMES] = {280, 140, 140, 140, 140, 140, 160, 200, 190, 220, 120, 230, 150, 110, 170, 360, 190, 660};
+constexpr uint32_t DIZZY_TOTAL_MS = 3740;
+constexpr uint32_t DIZZY_COLOR[9] = {0xB37BFF, 0xECD2FF, 0x894FD5, 0x9A60E7, 0x6D39B0, 0xBC82FF, 0x46D84C, 0xA7FF4E, 0x34A149};
+constexpr char DIZZY_ART[DIZZY_FRAMES][8][9] = {
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", "........", ".23..45.", ".65..65.", ".45..23.", "........", "........"},
+  {"........", "........", "........", ".62..55.", ".43..43.", ".55..62.", "........", "........"},
+  {"........", "........", "........", ".46..53.", ".52..52.", ".53..46.", "........", "........"},
+  {"........", "........", "........", ".54..32.", ".56..56.", ".32..54.", "........", "........"},
+  {"........", "........", "........", ".55..26.", ".34..34.", ".26..55.", "........", "........"},
+  {"........", "........", "........", ".35..64.", ".25..25.", ".64..35.", "........", "........"},
+  {"........", "........", ".....11.", ".11..11.", ".11..11.", ".11.....", "........", "........"},
+  {"........", "........", "........", ".....11.", ".11..11.", ".11..11.", ".11.....", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", ".11.....", ".11..11.", ".11..11.", ".....11.", "........", "........"},
+  {"........", "........", ".11.....", ".11.....", ".11..11.", ".....11.", ".....11.", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...77...", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...77...", "...88..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...88...", "...77..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...99...", "...99..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+};
+// 네 번째 장은 평소 둥근 눈과 같아 넣지 않는다
+// 공중 두드림 그림 3개(2 · 3 · 4번째 두드림). 칸 글자는 그림마다 따로 둔 색표 번호('1'~'9', 'a'~'b')
+constexpr uint8_t AIR_FRAMES[3] = {5, 5, 8};
+constexpr uint16_t AIR_MS[3][8] = {{300, 90, 100, 110, 900}, {260, 90, 100, 110, 900}, {260, 180, 140, 760, 100, 560, 200, 1000}};
+constexpr uint32_t AIR_COLOR[3][11] = {
+  {0xFFFFFF, 0x4488FE, 0xD6CDFF, 0x7989F8, 0x758BFE, 0xA98BBE, 0x816895, 0xB394E6, 0x4E3C49, 0xE3A2B5, 0xFFB868},
+  {0xFFB868, 0xD99F5D, 0xFF9F5F, 0x9B764B, 0xFF7B53, 0x5E2E2F, 0xFF5948, 0xFF393D},
+  {0xFF393D, 0xE37765, 0x944870, 0xD66F9B},
+};
+constexpr char AIR_ART[3][8][8][9] = {
+  {
+    {"........", "........", "........", ".12..12.", ".22..22.", ".22..22.", "........", "........"},
+    {"........", "........", "........", ".34..34.", ".55..55.", ".55..55.", "........", "........"},
+    {"........", "........", "........", ".67..67.", ".88..88.", ".88..88.", "........", "........"},
+    {"........", "........", "........", ".99..99.", ".aa..aa.", ".aa..aa.", "........", "........"},
+    {"........", "........", "........", "........", ".bb..bb.", ".bb..bb.", "........", "........"},
+  },
+  {
+    {"........", "........", "........", "........", ".11..11.", ".11..11.", "........", "........"},
+    {"........", "........", "........", "........", ".22..22.", ".33..33.", "........", "........"},
+    {"........", "........", "........", "........", ".44..44.", ".55..55.", "........", "........"},
+    {"........", "........", "........", "........", ".66..66.", ".77..77.", "........", "........"},
+    {"........", "........", "........", "........", "........", ".88..88.", "........", "........"},
+  },
+  {
+    {"........", "........", "........", "........", "........", ".11..11.", "........", "........"},
+    {"........", "........", "........", "........", "........", ".22..22.", "........", "........"},
+    {"........", "........", "........", "........", "..33..33", "..44..44", "........", "........"},
+    {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+    {"........", "........", "........", "........", "........", "........", "..44..44", "........"},
+    {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+    {"........", "........", "........", "........", "........", ".33..33.", ".44..44.", "........"},
+    {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+  },
+};
+constexpr uint8_t LANDING_FRAMES = 3;
+constexpr uint16_t LANDING_MS[LANDING_FRAMES] = {440, 130, 120};
+constexpr uint32_t LANDING_TOTAL_MS = 690;
+constexpr char LANDING_ART[LANDING_FRAMES][8][9] = {
+  {"........", "........", ".W#..W#.", ".##..##.", ".##..##.", "........", "........", "........"},
+  {"........", "........", "........", "........", "........", "###..###", "........", "........"},
+  {"........", "........", ".W#..W#.", ".##..##.", ".##..##.", ".##..##.", "........", "........"},
+};
+
 inline uint32_t rgb(State state);
 
 // 한 장(칸 밝기 0~255와 색). progress: 다이얼(Tilt*)은 채운 칸 수 | 앞끝이면 0x80, 그 밖은 진행 값
@@ -374,6 +448,36 @@ inline void renderState(State state, uint32_t elapsed, int x, int y,
     frame[row * 8 + col] = level;
     color[row * 8 + col] = c;
   };
+  if (state == State::Dizzy || state == State::Landing) {
+    const bool dizzy = state == State::Dizzy;
+    const uint8_t n = dizzy ? DIZZY_FRAMES : LANDING_FRAMES;
+    uint8_t fr = 0;
+    for (uint32_t t = dizzy ? DIZZY_MS[0] : LANDING_MS[0]; fr + 1 < n && elapsed >= t; ) {
+      ++fr;
+      t += dizzy ? DIZZY_MS[fr] : LANDING_MS[fr];
+    }
+    for (int row = 0; row < 8; ++row) {
+      for (int col = 0; col < 8; ++col) {
+        const char ch = dizzy ? DIZZY_ART[fr][row][col] : LANDING_ART[fr][row][col];
+        if (ch == '.') continue;
+        put(col, row, 255, ch == 'W' ? SPARKLE : ch == '#' ? base : DIZZY_COLOR[ch - '1']);
+      }
+    }
+    return;
+  }
+  if (state >= State::AirTouch1 && state <= State::AirTouch3) {
+    const int a = static_cast<int>(state) - static_cast<int>(State::AirTouch1);
+    uint8_t fr = 0;
+    for (uint32_t t = AIR_MS[a][0]; fr + 1 < AIR_FRAMES[a] && elapsed >= t; ) t += AIR_MS[a][++fr];
+    for (int row = 0; row < 8; ++row) {
+      for (int col = 0; col < 8; ++col) {
+        const char ch = AIR_ART[a][fr][row][col];
+        if (ch == '.') continue;
+        put(col, row, 255, AIR_COLOR[a][ch >= 'a' ? ch - 'a' + 9 : ch - '1']);
+      }
+    }
+    return;
+  }
   if (state >= State::TouchOne && state <= State::TouchFour) {
     const int touches = static_cast<int>(state) - static_cast<int>(State::TouchOne) + 1;
     for (int row = 4 - touches; row < 4 + touches; ++row) {
@@ -429,7 +533,12 @@ inline uint32_t rgb(State state) {
     case State::Ready: case State::Searching: case State::Unassigned: case State::Lifted:
       return 0x48E66D;
     case State::Offline: case State::OnSurface: case State::Linked: case State::Reconnecting:
+    case State::Landing:
       return 0x4589FF;
+    case State::Dizzy: return 0xB37BFF;
+    case State::AirTouch1: return 0x4488FE;
+    case State::AirTouch2: return 0xFFB868;
+    case State::AirTouch3: return 0xFF393D;
     case State::Done: return 0xFF8FB7;
     case State::Updating: return 0x90CDFF;
     case State::LowBattery: return 0xFF994A;

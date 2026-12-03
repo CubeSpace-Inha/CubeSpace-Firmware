@@ -10,7 +10,7 @@ struct Rig {
   int8_t run(float seconds, float rateDps, bool still = true, bool onPad = true) {
     const int n = (int)lroundf(seconds / 0.002f);
     int8_t lv = 0;
-    for (int i = 0; i < n; i++) lv = D.step(rateDps, 0.002f, still, onPad);
+    for (int i = 0; i < n; i++) lv = D.step(rateDps, 0.002f, still);  // onPad는 다이얼 세기에 쓰지 않는다(공중에서도 셈)
     return lv;
   }
 };
@@ -58,10 +58,11 @@ static void test_repress_resets() {
   assert(r.run(2.0f, 10.0f) == 0);  // 새 기준에서 20도
 }
 
-static void test_off_pad_not_counted() {
+// 들고 있을 때도 돌림을 센다(큐브 윗면에 보이기). PC로 보낼지는 CubeLogic이 S1 눌림으로 거른다(test_air_dial_not_sent)
+static void test_counts_in_air() {
   Rig r;
-  assert(r.run(1.0f, 100.0f, false, false) == 0);
-  assert(r.D.angle() == 0.0f);
+  assert(r.run(1.0f, 100.0f, false, false) == 2);  // 100도
+  assert(fabsf(r.D.angle() - 100.0f) < 1.0f);
 }
 
 static void test_left_and_hysteresis() {
@@ -85,7 +86,7 @@ static void test_rest_rezero_near_zero() {
   assert(r.run(3.0f, 10.0f) == 0);  // 이어 30도 돌려도 아직 0단계
 }
 
-// 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열렸다(30도 → 2 s 가만 → 20도 = 50도, 1단계).
+// 12/03 QA: 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열렸다(30도 → 2 s 가만 → 20도 = 50도, 1단계).
 // 0단계에서 1 s 넘게 가만하면 새 0이라 쌓이지 않는다. 1단계 이상에서 쉬면 그 단계를 지킨다(test_hold_then_back)
 static void test_twist_does_not_accumulate() {
   Rig r;
@@ -142,7 +143,7 @@ struct TurnRig {
   }
 };
 
-// C3: 천천히 시작한 돌림(0.5 ~ 3 s에 걸쳐 빨라짐)을 패드 위 영점 따라가기가 먹으면 안 된다. 멈춘 뒤 거꾸로 흘러도 안 된다
+// 천천히 시작한 돌림(0.5 ~ 3 s에 걸쳐 빨라짐)을 패드 위 영점 따라가기가 먹으면 안 된다. 멈춘 뒤 거꾸로 흘러도 안 된다
 static void slowStart(float rampS, float peak, float holdS, int8_t want, float noise = 0) {
   TurnRig r;
   r.noise = noise;
@@ -165,7 +166,7 @@ static void test_turn_ramped_slow_start() {
   slowStart(2.0f, -5.0f, 11.0f, -1);        // 왼쪽도 같다
 }
 
-// C2: 손에 든 채 깨어 위아래 축 영점을 12 dps 틀리게 잡음. 패드 위에 가만히 두면 바로잡혀 다이얼이 생기지 않는다
+// 손에 든 채 깨어 위아래 축 영점을 12 dps 틀리게 잡음. 패드 위에 가만히 두면 바로잡혀 다이얼이 생기지 않는다
 static void test_turn_wake_bias_error_on_pad() {
   TurnRig r;
   r.noise = 0.2f;
@@ -175,7 +176,7 @@ static void test_turn_wake_bias_error_on_pad() {
   assert(fabsf(r.bias[2]) < 0.3f && r.T.settled && r.T.held);
 }
 
-// C2: x축 영점이 12 dps 틀린 채 패드 밖(책상 · 손)에 가만히: 가만함이 서야 유휴 잠 · 도크 잠 2 s · EV_ACCEL 멈춤이 된다
+// x축 영점이 12 dps 틀린 채 패드 밖(책상 · 손)에 가만히: 가만함이 서야 유휴 잠 · 도크 잠 2 s · EV_ACCEL 멈춤이 된다
 static void test_turn_wake_bias_error_off_pad() {
   TurnRig r;
   r.noise = 0.2f;
@@ -212,7 +213,7 @@ static void test_turn_hand_turn_then_place() {
   handTurnThenPlace(4.0f, false);  // 깨자마자 손에서 4 dps로 돌리는 중에 가라앉음 판정 → 바로 놓음
 }
 
-// N1: 패드 위에서 틀어진 영점(놓은 직후 1 s 안에 시작한 느린 돌림을 먹는 등)은 들어 다시 놓으면 바로잡힌다
+// 패드 위에서 틀어진 영점(놓은 직후 1 s 안에 시작한 느린 돌림을 먹는 등)은 들어 다시 놓으면 바로잡힌다
 static void test_turn_replace_recovers_bias() {
   TurnRig r;
   r.noise = 0.2f;
@@ -228,7 +229,7 @@ static void test_turn_replace_recovers_bias() {
 
 int main() {
   test_fast_turn(); test_slow_turn_5dps(); test_slow_turn_2dps(); test_hold_then_back(); test_bias_drift_at_rest();
-  test_repress_resets(); test_off_pad_not_counted(); test_left_and_hysteresis(); test_rest_rezero_near_zero(); test_twist_does_not_accumulate();
+  test_repress_resets(); test_counts_in_air(); test_left_and_hysteresis(); test_rest_rezero_near_zero(); test_twist_does_not_accumulate();
   test_turn_ramped_slow_start(); test_turn_wake_bias_error_on_pad(); test_turn_wake_bias_error_off_pad();
   test_turn_hand_rotation_not_absorbed(); test_turn_hand_turn_then_place(); test_turn_replace_recovers_bias();
   std::puts("dial OK");

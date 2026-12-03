@@ -21,6 +21,10 @@ enum : uint8_t {
   CMD_IDENT = 0x08,   // [08][t]           식별: 불빛을 t x 10 ms 동안 끈다(최대 2550 ms)
   CMD_LED = 0x09,     // [09][R][G][B][깜빡임][도안 8바이트]  13바이트. 도안은 한 줄 8비트 8줄
                       // 깜빡임이 켜진 도안은 찾기: 어느 상태든(안 묶임 · 패드 밖) 5 s 또는 깜빡임 없는 CMD_LED까지 그린다
+  CMD_PIC_BEGIN = 0x0A,  // [0A][장면][길이 u16][CRC u16]  그림 올리기 시작. 새 BEGIN은 앞 전송을 끊는다
+  CMD_PIC_DATA = 0x0B,   // [0B][위치 u16][데이터 17바이트 이하]
+  CMD_PIC_END = 0x0C,    // [0C][장면]  다 보냄. 큐브가 길이 · CRC · 모양을 보고 EV_PIC으로 답한다
+  CMD_PIC_CLEAR = 0x0D,  // [0D][장면]  저장한 그림 지우기(255 = 모두)
 };
 
 // 큐브 -> 패드. [종류][seq][slot]. seq는 보낼 때마다 1씩 커진다
@@ -42,6 +46,7 @@ enum : uint8_t {
   EV_ACCEL = 0x8C,    // [8C][seq][slot][ax i16][ay i16]  mg, 리틀 엔디언, 큐브 기준 수평. 패드 위에서 움직이는 동안만
                       // 중력(느린 저역 통과 값)을 뺀 값이라 기울기는 빠지고 움직임만 남는다(고역 통과에 가까움)
   EV_SLEEP = 0x8D,    // [8D][seq][slot]  유휴로 잠듦
+  EV_PIC = 0x8E,      // [8E][seq][slot][장면][결과]  그림 올리기 결과(pic.h의 PIC_OK 등)
 };
 
 constexpr uint8_t BATT_STATE_BATT = 0, BATT_STATE_DOCK = 1, BATT_STATE_USB = 2;
@@ -49,6 +54,7 @@ constexpr uint8_t BATT_STATE_BATT = 0, BATT_STATE_DOCK = 1, BATT_STATE_USB = 2;
 constexpr uint8_t ICON_CHUNK = 16;    // 조각 하나의 데이터 크기
 constexpr uint8_t ICON_BYTES = 193;   // RGB 192 + CRC-8 1
 constexpr uint8_t ICON_CHUNKS = 13;   // ceil(193 / 16)
+constexpr uint8_t PIC_CHUNK = 17;     // 그림 조각 하나의 데이터 크기(패킷 20바이트 - 머리 3바이트)
 
 // 패킷을 바이트로 만들고 읽는 순수 함수(Arduino 헤더 없음, 호스트 시험용). 반환값은 바이트 수다
 struct CpLed { uint8_t r, g, b; bool blink; uint8_t rows[8]; };
@@ -100,4 +106,33 @@ static inline uint8_t cp_accel(uint8_t* out, uint8_t seq, uint8_t slot, int16_t 
   out[3] = (uint8_t)(ax & 0xFF); out[4] = (uint8_t)((uint16_t)ax >> 8);
   out[5] = (uint8_t)(ay & 0xFF); out[6] = (uint8_t)((uint16_t)ay >> 8);
   return 7;
+}
+
+// 그림 올리기 패킷. u16은 리틀 엔디언
+static inline uint8_t cp_pic_begin(uint8_t* out, uint8_t scene, uint16_t len, uint16_t crc) {
+  out[0] = CMD_PIC_BEGIN; out[1] = scene;
+  out[2] = (uint8_t)(len & 0xFF); out[3] = (uint8_t)(len >> 8);
+  out[4] = (uint8_t)(crc & 0xFF); out[5] = (uint8_t)(crc >> 8);
+  return 6;
+}
+
+static inline uint8_t cp_pic_data(uint8_t* out, uint16_t offset, const uint8_t* d, uint8_t n) {
+  out[0] = CMD_PIC_DATA; out[1] = (uint8_t)(offset & 0xFF); out[2] = (uint8_t)(offset >> 8);
+  for (uint8_t i = 0; i < n; i++) out[3 + i] = d[i];
+  return 3 + n;
+}
+
+static inline uint8_t cp_pic_end(uint8_t* out, uint8_t scene) {
+  out[0] = CMD_PIC_END; out[1] = scene;
+  return 2;
+}
+
+static inline uint8_t cp_pic_clear(uint8_t* out, uint8_t scene) {
+  out[0] = CMD_PIC_CLEAR; out[1] = scene;
+  return 2;
+}
+
+static inline uint8_t cp_pic_result(uint8_t* out, uint8_t seq, uint8_t slot, uint8_t scene, uint8_t code) {
+  out[0] = EV_PIC; out[1] = seq; out[2] = slot; out[3] = scene; out[4] = code;
+  return 5;
 }

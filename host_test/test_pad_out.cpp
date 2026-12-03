@@ -238,6 +238,14 @@ int main() {
   v.ping(12000);
   assert(!v.again(20000));
 
+  {  // 그림 올리기 결과: G,<칸>,<장면>,<결과>
+    char b[64];
+    const uint8_t r[] = {EV_PIC, 5, 2, 6, 0};
+    assert(S(b, po_notify(b, sizeof b, 2, r, sizeof r, 0)) == "G,2,6,0\n");
+    assert(po_notify(b, sizeof b, 2, r, 4, 0) == 0);
+    assert(S(b, po_pic_result(b, sizeof b, 3, 6, 9)) == "G,3,6,9\n");
+  }
+
   printf("test_pad_out ok\n");
   return 0;
 }

@@ -4,8 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 #include "cube_pad_protocol.h"
+#include "pic.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -15,6 +16,10 @@ struct PadCmd {
   uint16_t ms;   // ident
   bool on;       // error
   CpLed led;
+  uint8_t scene;                 // pic 계열
+  uint16_t picLen, picCrc, offset;
+  uint8_t data[128];             // Y 줄의 조각
+  uint8_t dataLen;
   char cells[PL_CELLS];
 };
 
@@ -32,6 +37,33 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
       out->cells[i] = ch;
     }
     out->kind = PC_FRAME;
+    return true;
+  }
+  if (line[0] == 'Y') {  // Y<칸><위치 4자리 16진><데이터 16진 2~256자>: 쉼표 줄 48자 제한 밖이라 따로 읽는다
+    if (n < 8 || n > 6 + 256 || (n - 6) % 2) return false;
+    auto hx = [](char ch) -> int {
+      if (ch >= '0' && ch <= '9') return ch - '0';
+      if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+      if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+      return -1;
+    };
+    if (line[1] < '1' || line[1] > '6') return false;
+    unsigned off = 0;
+    for (int i = 2; i < 6; i++) {
+      int h = hx(line[i]);
+      if (h < 0) return false;
+      off = off << 4 | (unsigned)h;
+    }
+    const size_t bytes = (n - 6) / 2;
+    for (size_t i = 0; i < bytes; i++) {
+      int h = hx(line[6 + 2 * i]), l = hx(line[7 + 2 * i]);
+      if (h < 0 || l < 0) return false;
+      out->data[i] = (uint8_t)(h << 4 | l);
+    }
+    out->kind = PC_PIC_DATA;
+    out->slot = (uint8_t)(line[1] - '0');
+    out->offset = (uint16_t)off;
+    out->dataLen = (uint8_t)bytes;
     return true;
   }
   // 쉼표로 나눈다(조각 최대 5개, 길이 제한)
@@ -113,6 +145,26 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     out->led.blink = v == 1;
     memcpy(out->led.rows, rows, 8);
     out->kind = PC_LED;
+    return true;
+  }
+  if (!strcmp(f[0], "pic") || !strcmp(f[0], "pice") || !strcmp(f[0], "picx")) {
+    const bool begin = f[0][3] == 0;
+    const bool clear = f[0][3] == 'x';
+    if (nf != (begin ? 5u : 3u) || !num(f[2], 255, &v)) return false;
+    if (pic_scene_index((uint8_t)v) < 0 && !(clear && v == SCENE_ALL)) return false;
+    out->scene = (uint8_t)v;
+    if (begin) {
+      unsigned len = 0, crc = 0;
+      if (!num(f[3], PIC_MAX, &len) || len < 1 || strlen(f[4]) != 4) return false;
+      for (int i = 0; i < 4; i++) {
+        int h = hex(f[4][i]);
+        if (h < 0) return false;
+        crc = crc << 4 | (unsigned)h;
+      }
+      out->picLen = (uint16_t)len;
+      out->picCrc = (uint16_t)crc;
+    }
+    out->kind = begin ? PC_PIC : clear ? PC_PIC_CLEAR : PC_PIC_END;
     return true;
   }
   return false;

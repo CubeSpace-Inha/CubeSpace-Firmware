@@ -11,6 +11,8 @@
 
 #include <atomic>
 
+#include "pic_tx.h"
+
 #ifndef CONFIG_BT_NIMBLE_ENABLED
 #error "패드 펌웨어는 NimBLE 코어(Arduino-ESP32 3.x, ESP32-S3)를 전제로 한다"
 #endif
@@ -24,7 +26,7 @@ constexpr uint8_t SLOTS = 6;
 namespace {
 constexpr uint32_t CONNECT_MS = 2000;                         // 기본 30 s를 쓰지 않는다(그동안 다른 큐브가 못 붙는다)
 constexpr uint16_t ITVL = 24, LATENCY = 0, SUPERVISION = 200;  // 30 ms, latency 0, 감시 2 s
-constexpr uint8_t CMD_MAX = 13;                                // CMD_LED가 가장 길다
+constexpr uint8_t CMD_MAX = 20;                                // 그림 패킷(BEGIN·DATA)이 가장 길다
 constexpr UBaseType_t ACCEL_RESERVE = 16;                      // 사건 큐 빈자리가 이보다 적으면 가속도부터 버린다
 // 응답 있는 쓰기는 하나가 GATT 절차 하나를 잡는다. 라이브러리 상한 CONFIG_BT_NIMBLE_GATT_MAX_PROCS(4)에서 연결 태스크 몫 하나를 남긴다
 constexpr UBaseType_t WRITE_PERMITS = 3;
@@ -50,6 +52,15 @@ struct Slot {
   bool hasLed = false, hasErr = false, errOn = false;
   CpLed led;
   uint16_t pendGen = 0;
+  // 그림 차례(pendMux로 지킨다): 지금 전송 하나와 기다리는 지우기 하나. 패킷은 이 칸의 쓰기 태스크만 꺼내 순서가 지켜진다
+  PicTx tx;
+  uint16_t txGen = 0;
+  bool clrPend = false, clrFirst = false, lastPic = false;  // clrFirst: 지우기가 지금 전송보다 먼저 온 것
+  uint8_t clrScene = 0;
+  uint16_t clrGen = 0;
+  // 패드가 직접 내는 그림 결과. 사건 큐는 loop의 세대 거름에 버려질 수 있어 따로 둔다(한 번에 여럿 쌓일 수 있어 작은 고리)
+  struct { uint8_t scene, code; } res[4];
+  uint8_t resHead = 0, resCount = 0;
 };
 Slot slots[SLOTS];
 
@@ -57,6 +68,7 @@ struct Cmd {
   uint8_t slot, n;
   uint16_t gen;
   uint8_t d[CMD_MAX];
+  uint32_t txId;  // 그림 전송의 PicTx::id, 아니면 0
 };
 
 QueueHandle_t evQ;
@@ -216,29 +228,78 @@ void connectTask(void*) {
   }
 }
 
-// 바로 쓸 명령 다음에 에러, 그다음 LED
+// pendMux를 잡은 채로 부른다. 가득 차면 가장 오래된 결과를 버린다(loop가 매 바퀴 비우므로 일어나기 어렵다)
+void postResult(Slot& s, uint8_t scene, uint8_t code) {
+  if (s.resCount == 4) s.resHead = (s.resHead + 1) % 4, s.resCount--;
+  s.res[(s.resHead + s.resCount) % 4] = {scene, code};
+  s.resCount++;
+}
+
+// pendMux를 잡은 채로 부른다. 그림 차례에서 다음 패킷 하나를 만든다. 없으면 false
+bool nextPic(Slot& s, Cmd* c) {
+  if (s.tx.busy() && s.txGen != s.gen) {  // 다른 큐브가 붙었다: 남은 조각은 보내지 않는다
+    s.tx.abort();
+    postResult(s, s.tx.scene(), PIC_GONE);
+  }
+  if (s.clrPend && s.clrGen != s.gen) s.clrPend = false;
+  const bool clr = s.clrPend && (s.clrFirst || !s.tx.busy());
+  if (clr) {
+    c->n = cp_pic_clear(c->d, s.clrScene);
+    c->gen = s.clrGen;
+    c->txId = 0;
+    s.clrPend = false;
+    return true;
+  }
+  if (!s.tx.busy()) return false;
+  c->n = s.tx.next(c->d);
+  c->gen = s.txGen;
+  c->txId = s.tx.id();
+  return c->n > 0;
+}
+
+// 바로 쓸 명령 다음에는 에러·LED와 그림 차례를 번갈아 하나씩(LED가 계속 바뀌어도 그림 조각이 밀리지 않게)
 bool takePending(uint8_t i, Cmd* c) {
   Slot& s = slots[i];
   bool got = true;
+  c->txId = 0;
   portENTER_CRITICAL(&pendMux);
-  if (s.hasErr) {
+  const bool ledErr = s.hasErr || s.hasLed;
+  const bool pic = s.tx.busy() || s.clrPend;
+  c->slot = i + 1;
+  if (pic && !(ledErr && s.lastPic) && nextPic(s, c)) {
+    s.lastPic = true;
+  } else if (s.hasErr) {
     c->n = cp_error(c->d, s.errOn);
     s.hasErr = false;
+    s.lastPic = false;
+    c->gen = s.pendGen;
   } else if (s.hasLed) {
     c->n = cp_led(c->d, s.led.r, s.led.g, s.led.b, s.led.blink, s.led.rows);
     s.hasLed = false;
+    s.lastPic = false;
+    c->gen = s.pendGen;
   } else {
     got = false;
   }
-  c->slot = i + 1;
-  c->gen = s.pendGen;
   portEXIT_CRITICAL(&pendMux);
   return got;
+}
+
+// 쓰기가 끝내 안 됐을 때: 그 전송이 지금 전송이면 끊고 9를 알린다(이미 END까지 나간 전송이어도 알린다)
+void picFailed(uint8_t i, uint32_t id) {
+  Slot& s = slots[i];
+  portENTER_CRITICAL(&pendMux);
+  if (s.tx.id() == id) {
+    s.tx.abort();
+    postResult(s, s.tx.scene(), PIC_GONE);
+  }
+  portEXIT_CRITICAL(&pendMux);
 }
 
 // 옛 세대 명령은 버린다. 실패(GATT 절차 부족 등)는 같은 큐브가 붙어 있는 동안만 다시 하고, 끝내 못 쓰면 센다
 void writeCmd(const Cmd& c) {
   Slot& s = slots[c.slot - 1];
+  bool tried = false;
   for (uint8_t t = 0; t < WRITE_TRIES; t++) {
     if (t) vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
     xSemaphoreTake(s.mx, portMAX_DELAY);
@@ -250,9 +311,12 @@ void writeCmd(const Cmd& c) {
       xSemaphoreGive(writePermits);
     }
     xSemaphoreGive(s.mx);
-    if (!current || ok) return;
+    if (ok) return;
+    if (!current) break;
+    tried = true;
   }
-  cmdDropped++;
+  if (c.txId) picFailed(c.slot - 1, c.txId);
+  if (tried) cmdDropped++;
 }
 
 void writeTask(void* arg) {
@@ -310,7 +374,7 @@ CubeStats cubesStats() { return {evDropped, cmdDropped, paramFails}; }
 
 void cubesSend(uint8_t slot, uint16_t gen, const uint8_t* d, uint8_t n) {
   if (!slotOk(slot) || n > CMD_MAX) return;
-  Cmd c = {slot, n, gen, {}};
+  Cmd c = {slot, n, gen, {}, 0};
   memcpy(c.d, d, n);
   Slot& s = slots[slot - 1];
   if (xQueueSend(s.hiQ, &c, 0) == pdTRUE) xSemaphoreGive(s.wake);
@@ -337,4 +401,54 @@ void cubesSetError(uint8_t slot, uint16_t gen, bool on) {
   s.hasErr = true;
   portEXIT_CRITICAL(&pendMux);
   xSemaphoreGive(s.wake);
+}
+
+void cubesSendPic(uint8_t slot, uint16_t gen, uint8_t scene, const uint8_t* d, uint16_t len, uint16_t crc) {
+  if (!slotOk(slot)) return;
+  Slot& s = slots[slot - 1];
+  portENTER_CRITICAL(&pendMux);
+  if (s.tx.busy()) {  // BEGIN 전이면 큐브가 모르는 전송이라 패드가 4를 낸다. 뒤면 큐브가 새 BEGIN에 알린다
+    if (s.txGen != gen) postResult(s, s.tx.scene(), PIC_GONE);
+    else if (!s.tx.begun()) postResult(s, s.tx.scene(), PIC_CUT);
+  }
+  s.tx.start(scene, d, len, crc);
+  s.txGen = gen;
+  if (s.clrPend) s.clrFirst = true;  // 기다리던 지우기는 이 그림보다 먼저 온 것
+  portEXIT_CRITICAL(&pendMux);
+  xSemaphoreGive(s.wake);
+}
+
+void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene) {
+  if (!slotOk(slot)) return;
+  Slot& s = slots[slot - 1];
+  portENTER_CRITICAL(&pendMux);
+  if (s.tx.busy() && (scene == SCENE_ALL || scene == s.tx.scene())) {
+    if (s.txGen != gen) postResult(s, s.tx.scene(), PIC_GONE);
+    else if (!s.tx.begun()) postResult(s, s.tx.scene(), PIC_CUT);
+    s.tx.abort();
+  }
+  if (!(s.clrPend && s.clrScene == SCENE_ALL && s.clrGen == gen)) {  // 모두 지우기가 기다리면 그것이 덮는다
+    s.clrPend = true;
+    s.clrFirst = false;
+    s.clrScene = scene;
+    s.clrGen = gen;
+  }
+  portEXIT_CRITICAL(&pendMux);
+  xSemaphoreGive(s.wake);
+}
+
+bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code) {
+  bool got = false;
+  for (uint8_t i = 0; i < activeSlots && !got; i++) {
+    Slot& s = slots[i];
+    portENTER_CRITICAL(&pendMux);
+    if (s.resCount) {
+      *slot = i + 1, *scene = s.res[s.resHead].scene, *code = s.res[s.resHead].code;
+      s.resHead = (s.resHead + 1) % 4;
+      s.resCount--;
+      got = true;
+    }
+    portEXIT_CRITICAL(&pendMux);
+  }
+  return got;
 }

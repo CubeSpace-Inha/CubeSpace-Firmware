@@ -4,9 +4,10 @@
 #include <Arduino.h>
 
 #include "pins.h"
+#include "scenes.h"
 
-// 채널별 최고값과 화면 전체 합 한도(원래 눈 표시 코드 그대로). 밝기는 setBrightness가 아니라 이 값으로 줄인다
-// 평소 최고값은 원래 12에서 8로 낮췄다
+// 채널별 최고값과 화면 전체 합 한도(받은 눈 표시 코드 cube_eyes.ino 그대로). 밝기는 setBrightness가 아니라 이 값으로 줄인다
+// 평소 최고값은 받은 12에서 8로 낮췄다(눈이 너무 밝아서)
 constexpr uint8_t EYE_PEAK = 8;
 constexpr uint8_t EYE_SLEEP_PEAK = 6;
 constexpr uint16_t NORMAL_LED_DUTY = 40 * 255 / 19;
@@ -19,6 +20,12 @@ static Adafruit_NeoPixel pixels(64, LED_PIN, NEO_RGB + NEO_KHZ800);
 // 패드가 보낸 마지막 그림. 깊은 잠 뒤 다시 인식되면 패드가 또 보내기 전에도 바로 그린다
 RTC_DATA_ATTR static CpLed rtcLed;
 RTC_DATA_ATTR static bool rtcHasLed = false;
+
+// 올려 받은 장면 표. 장면 0(지금 그림)만 깊은 잠 뒤에도 쓰려고 RTC에 한 부 더 둔다
+static Scenes scenes;
+RTC_DATA_ATTR static uint8_t rtcPic[PIC_MAX];
+RTC_DATA_ATTR static uint16_t rtcPicLen = 0;
+static uint32_t liveAt = 0;  // 장면 0을 받은(되살린) 시각. 장면 0 움직임은 여기서부터 센다
 
 // 지난번에 보낸 색. 같으면 보내지 않는다(show 한 번에 약 2 ms)
 static uint8_t shown[64][3];
@@ -37,7 +44,23 @@ static void push(const uint8_t (&mapped)[64][3]) {
 void displayBegin() {
   pixels.begin();
   started = true;
+  if (rtcPicLen && scenes.set(SCENE_LIVE, rtcPic, rtcPicLen)) liveAt = millis();
   displayOff();
+}
+
+bool displaySetScene(uint8_t scene, const uint8_t* d, uint16_t n, uint32_t now) {
+  if (!scenes.set(scene, d, n)) return false;
+  if (scene == SCENE_LIVE) {
+    memcpy(rtcPic, d, n);
+    rtcPicLen = n;
+    liveAt = now;
+  }
+  return true;
+}
+
+void displayClearScene(uint8_t scene) {
+  scenes.clear(scene);
+  if (scene == SCENE_LIVE || scene == SCENE_ALL) rtcPicLen = 0;
 }
 
 void displaySetLed(const CpLed& led) {
@@ -46,6 +69,7 @@ void displaySetLed(const CpLed& led) {
 }
 
 bool displayIconRows() {
+  if (scenes.has(SCENE_LIVE)) return true;
   if (!rtcHasLed) return false;
   for (uint8_t r : rtcLed.rows)
     if (r) return true;
@@ -76,10 +100,13 @@ static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], 
   push(mapped);
 }
 
-void displayBatt(uint8_t pct) {
+void displayBatt(uint8_t pct, uint32_t elapsed) {
   uint8_t level[64];
   uint32_t color[64];
-  battIcon(pct, level, color);
+  PicView v;
+  const int s = battScene(pct);
+  if (s >= 0 && scenes.view((uint8_t)s, &v)) drawPic(v, elapsed, level, color);
+  else battIcon(pct, level, color);
   capAndPush(level, color, false);
 }
 
@@ -90,13 +117,15 @@ void displayFace(const FaceOut& f, int8_t eyeX, int8_t eyeY, uint32_t now) {
   uint8_t level[64];
   uint32_t color[64];
   if (f.icon) {
-    const bool on = !rtcLed.blink || now / BLINK_MS % 2 == 0;
-    const uint32_t c = (uint32_t)rtcLed.r << 16 | (uint32_t)rtcLed.g << 8 | rtcLed.b;
-    for (uint8_t i = 0; i < 64; i++) {
-      level[i] = on && (rtcLed.rows[i / 8] >> (7 - i % 8) & 1) ? 255 : 0;
-      color[i] = c;
+    if (!liveFrame(scenes, now - liveAt, level, color)) {
+      const bool on = !rtcLed.blink || now / BLINK_MS % 2 == 0;
+      const uint32_t c = (uint32_t)rtcLed.r << 16 | (uint32_t)rtcLed.g << 8 | rtcLed.b;
+      for (uint8_t i = 0; i < 64; i++) {
+        level[i] = on && (rtcLed.rows[i / 8] >> (7 - i % 8) & 1) ? 255 : 0;
+        color[i] = c;
+      }
     }
-  } else {
+  } else if (!sceneFrame(scenes, f, level, color)) {
     faceFrame(f, eyeX, eyeY, level, color);
   }
   // 배터리 부족: 오른쪽 위 두 칸을 도안 · 눈 위에 겹친다

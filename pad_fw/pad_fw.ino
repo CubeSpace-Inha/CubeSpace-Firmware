@@ -11,6 +11,7 @@
 #include "leds.h"
 #include "pad_lines.h"
 #include "pad_out.h"
+#include "pic_tx.h"
 #include "scan.h"
 
 constexpr char FW[] = "pad-1";
@@ -33,6 +34,7 @@ struct Announced {
   uint16_t gen;
   char mac[18];
 } ann[7];
+PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
 PadButton button;
 PressBlink pressBlink;  // 옆 버튼을 누르면 테두리가 두 번 깜빡인다
@@ -148,6 +150,35 @@ void pcLost() {
   say("# app quiet %lu ms: frame cleared, cubes unlinked\n", (unsigned long)PO_PC_QUIET_MS);
 }
 
+// 패드가 직접 내는 그림 결과(4 · 9)를 G 줄로. 줄 대기열이 차면 우편함에 남긴다
+void pumpPicResults() {
+  uint8_t s, scene, code;
+  char b[OUT_LEN];
+  while (outCount < OUT_LINES && cubesPicResult(&s, &scene, &code)) queueLine(b, po_pic_result(b, sizeof b, s, scene, code));
+}
+
+void handlePic(const PadCmd& c) {
+  const uint8_t s = c.slot;
+  char b[OUT_LEN];
+  if (!ann[s].up) {  // 조각(Y)만 빼고 큐브가 결과를 내는 명령이라 도구가 기다리다 멈추지 않게 못 보낸다고 알린다
+    if (c.kind != PC_PIC_DATA) queueLine(b, po_pic_result(b, sizeof b, s, c.scene, PIC_GONE));
+    return;
+  }
+  const uint16_t g = ann[s].gen;
+  switch (c.kind) {
+    case PC_PIC: picAsm[s].begin(c.scene, c.picLen, c.picCrc, g); break;
+    case PC_PIC_DATA: picAsm[s].data(c.offset, c.data, c.dataLen); break;
+    case PC_PIC_END: {
+      PicAsm& a = picAsm[s];
+      const uint8_t code = a.gen() != g ? PIC_GONE : a.end(c.scene);  // 모으는 사이 다른 큐브가 붙었으면 보내지 않는다
+      if (code == PIC_OK) cubesSendPic(s, g, c.scene, a.bytes(), a.len(), a.crc());
+      else queueLine(b, po_pic_result(b, sizeof b, s, c.scene, code));
+      break;
+    }
+    default: cubesClearPic(s, g, c.scene); break;
+  }
+}
+
 void handle(const PadCmd& c) {
   if (c.kind == PC_HELLO) return sendHello();
   if (c.kind == PC_PING) {
@@ -161,6 +192,7 @@ void handle(const PadCmd& c) {
     if (ROTATED_180) po_rotate180(cells, PL_CELLS);
     return;
   }
+  if (c.kind >= PC_PIC) return handlePic(c);
   const uint8_t s = c.slot;
   if (!ann[s].up) return;  // PC가 붙었다고 알지 못하는 칸의 명령은 버린다
   const uint16_t g = ann[s].gen;
@@ -274,6 +306,7 @@ void loop() {
     frameTick(now);
   }
   pumpEvents();
+  pumpPicResults();
   reconcile();
   flushOut();
   delay(1);

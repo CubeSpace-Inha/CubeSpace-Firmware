@@ -166,7 +166,7 @@ static void test_boot_and_waking() {
   assert(r.last.state == State::Waking && !r.last.icon);
 }
 
-// 눈은 원래 그림보다 한 칸 아래. 고정 모양(두드림 사각형 · 다이얼 그림)은 그대로
+// 눈은 받은 그림보다 한 칸 아래. 고정 모양(두드림 사각형 · 다이얼 그림)은 그대로
 static int rowsLit(const uint8_t (&f)[64], int& top, int& bottom) {
   int n = 0; top = 8; bottom = -1;
   for (int i = 0; i < 64; i++) if (f[i]) { n++; if (i / 8 < top) top = i / 8; if (i / 8 > bottom) bottom = i / 8; }
@@ -177,7 +177,7 @@ static void test_eyes_one_row_down() {
   uint8_t f[64]; uint32_t c[64]; int top, bottom;
   FaceOut o; o.state = State::Ready; o.elapsed = 0;  // 둥근 눈
   faceFrame(o, 0, 0, f, c);
-  assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 원래 그림은 2~4줄
+  assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 받은 그림은 2~4줄
   o.state = State::Failed;  // 큰 에러는 스스로 흔들리고 기울임은 따르지 않는다
   faceFrame(o, 0, 2, f, c);
   assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);
@@ -349,7 +349,7 @@ static void test_dial_gauge_steps() {
   assert(r.last.icon && r.last.gauge == 0);
 }
 
-// 패드가 인식하지 않은 큐브(책상 위, 무선만)는 앱이 다이얼을 버리므로 반원을 그리지 않는다
+// 12/03 QA: 패드가 인식하지 않은 큐브(책상 위, 무선만)는 앱이 다이얼을 버리므로 반원을 그리지 않는다
 static void test_gauge_only_when_recognised() {
   Rig r;
   FaceIn desk; desk.radio = true; desk.onPad = true; desk.dial = 1;
@@ -357,7 +357,7 @@ static void test_gauge_only_when_recognised() {
   assert(r.last.state == State::Searching);
 }
 
-// 들어 올려 깨우면 첫 IMU 값이 1 g에서 벗어나 '센서 끊김'(빨간 테두리)이 잠깐 떴다. 깬 뒤 IMU_GRACE_MS는 판정하지 않는다
+// 12/03 QA: 들어 올려 깨우면 첫 IMU 값이 1 g에서 벗어나 '센서 끊김'(빨간 테두리)이 잠깐 떴다. 깬 뒤 IMU_GRACE_MS는 판정하지 않는다
 static void test_imu_fault_grace_after_wake() {
   assert(!imuFault(100, false, 100));                    // 깬 직후: 흔들려 아직 못 믿어도 오류가 아니다
   assert(!imuFault(IMU_GRACE_MS - 1, false, 400));
@@ -366,7 +366,252 @@ static void test_imu_fault_grace_after_wake() {
   assert(!imuFault(IMU_GRACE_MS, true, 100));
 }
 
+// 들어 올린 인식된 큐브도 돌리면 반원 그림이 뜬다(돌림 인식은 보이고, 창 전환은 CubeLogic이 막는다)
+static void test_air_dial_gauge_shows() {
+  Rig r;
+  r.run(1100, normal());
+  FaceIn up = normal(); up.onPad = false; up.dial = 1;
+  r.run(10, up);
+  assert(r.last.state == State::TiltRight && r.last.gauge > 0);
+}
+
+// 칸 데이터(시안 GIF, 줄 0이 위). 글자 '.'은 꺼짐
+static const char* const SHAKE_FRAMES[18][8] = {
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", "........", ".23..45.", ".65..65.", ".45..23.", "........", "........"},
+  {"........", "........", "........", ".62..55.", ".43..43.", ".55..62.", "........", "........"},
+  {"........", "........", "........", ".46..53.", ".52..52.", ".53..46.", "........", "........"},
+  {"........", "........", "........", ".54..32.", ".56..56.", ".32..54.", "........", "........"},
+  {"........", "........", "........", ".55..26.", ".34..34.", ".26..55.", "........", "........"},
+  {"........", "........", "........", ".35..64.", ".25..25.", ".64..35.", "........", "........"},
+  {"........", "........", ".....11.", ".11..11.", ".11..11.", ".11.....", "........", "........"},
+  {"........", "........", "........", ".....11.", ".11..11.", ".11..11.", ".11.....", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", ".11.....", ".11..11.", ".11..11.", ".....11.", "........", "........"},
+  {"........", "........", ".11.....", ".11.....", ".11..11.", ".....11.", ".....11.", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...77...", "........"},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...77...", "...88..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...88...", "...77..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "...99...", "...99..."},
+  {"........", "........", "........", ".11..11.", ".11..11.", ".11..11.", "........", "........"},
+};
+static const uint32_t SHAKE_COLORS[10] = {0, 0xB37BFF, 0xECD2FF, 0x894FD5, 0x9A60E7, 0x6D39B0, 0xBC82FF, 0x46D84C, 0xA7FF4E, 0x34A149};
+static const char* const PUT_FRAMES[3][8] = {
+  {"........", "........", ".W#..W#.", ".##..##.", ".##..##.", "........", "........", "........"},
+  {"........", "........", "........", "........", "........", "###..###", "........", "........"},
+  {"........", "........", ".W#..W#.", ".##..##.", ".##..##.", ".##..##.", "........", "........"},
+};
+
+static void test_shake_dizzy() {
+  Rig r;
+  r.run(1100, normal());
+  assert(r.last.icon);
+  r.F.shake(r.now);
+  r.run(1, normal());
+  assert(r.last.state == State::Dizzy && !r.last.icon);
+  r.run(3000, normal());
+  assert(r.last.state == State::Dizzy && !r.last.icon);
+  FaceIn t = normal(); t.touches = 2;
+  r.run(500, t);
+  assert(r.last.state == State::Dizzy);  // 3501 ms째
+  r.run(300, normal());                  // 3740 ms 지남
+  assert(r.last.icon && r.last.state == State::Ready);
+  Rig s;
+  s.run(1100, normal());
+  FaceIn z = normal(); z.onPad = false; z.recognised = false; z.sleepAnim = true;
+  s.F.shake(s.now);
+  s.run(100, z);
+  assert(s.last.state == State::SleepEntry);
+  Rig e;
+  e.run(1100, normal());
+  FaceIn bad = normal(); bad.fault = true;
+  e.F.shake(e.now);
+  e.run(100, bad);
+  assert(e.last.state == State::SensorError);
+}
+
+static void test_put_landing() {
+  Rig r;
+  FaceIn in; in.radio = true; in.onPad = true;  // 무선 연결 · 인식 전 · 바닥
+  r.run(100, in);
+  r.F.put(r.now);
+  r.run(1, in);
+  assert(r.last.state == State::Landing && !r.last.icon && r.last.landColor == cube_eyes::rgb(State::Searching));
+  r.run(600, in);
+  assert(r.last.state == State::Landing);
+  r.run(100, in);
+  assert(r.last.state != State::Landing);
+  Rig o;
+  FaceIn off; off.onPad = true;
+  o.run(100, off);
+  o.F.put(o.now);
+  o.run(1, off);
+  assert(o.last.state == State::Landing && o.last.landColor == cube_eyes::rgb(State::OnSurface));
+  Rig w;
+  FaceIn wk = off; wk.waking = true;
+  w.F.put(w.now);
+  w.run(10, wk);
+  assert(w.last.state == State::Waking);
+}
+
+static void test_dizzy_frames() {
+  using namespace cube_eyes;
+  Rig r;
+  r.run(1100, normal());
+  const uint32_t at[] = {0, 300, 2530, 3000};
+  const int idx[] = {0, 1, 15, 16};
+  for (int k = 0; k < 4; k++) {
+    Rig q;
+    q.run(1100, normal());
+    q.F.shake(q.now);
+    q.run(at[k] + 1, normal());
+    uint8_t lv[64]; uint32_t co[64];
+    faceFrame(q.last, 0, 0, lv, co);
+    for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
+      const char ch = SHAKE_FRAMES[idx[k]][row][col];
+      if (ch == '.') assert(lv[row * 8 + col] == 0);
+      else assert(lv[row * 8 + col] == 255 && co[row * 8 + col] == SHAKE_COLORS[ch - '0']);
+    }
+  }
+  assert(rgb(State::Dizzy) == 0xB37BFF && fixedShape(State::Dizzy) && !followsMotion(State::Dizzy));
+}
+
+static void test_landing_frames() {
+  using namespace cube_eyes;
+  const uint32_t at[] = {0, 440, 570};
+  for (int k = 0; k < 3; k++) {
+    Rig q;
+    FaceIn in; in.radio = true; in.onPad = true;
+    q.run(100, in);
+    q.F.put(q.now);
+    q.run(at[k] + 1, in);
+    assert(q.last.state == State::Landing);
+    uint8_t lv[64]; uint32_t co[64];
+    faceFrame(q.last, 0, 0, lv, co);
+    for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
+      const char ch = PUT_FRAMES[k][row][col];
+      if (ch == '.') assert(lv[row * 8 + col] == 0);
+      else assert(lv[row * 8 + col] == 255 && co[row * 8 + col] == (ch == 'W' ? SPARKLE : q.last.landColor));
+    }
+  }
+  assert(rgb(State::Landing) == 0x4589FF && fixedShape(State::Landing) && !followsMotion(State::Landing));
+}
+
+// 공중 두드림 그림(시안 GIF, 줄 0이 위). 글자는 그 그림의 색표 번호
+static const char* const AIR1_FRAMES[5][8] = {
+  {"........", "........", "........", ".12..12.", ".22..22.", ".22..22.", "........", "........"},
+  {"........", "........", "........", ".34..34.", ".55..55.", ".55..55.", "........", "........"},
+  {"........", "........", "........", ".67..67.", ".88..88.", ".88..88.", "........", "........"},
+  {"........", "........", "........", ".99..99.", ".aa..aa.", ".aa..aa.", "........", "........"},
+  {"........", "........", "........", "........", ".bb..bb.", ".bb..bb.", "........", "........"},
+};
+static const uint32_t AIR1_COLORS[11] = {0xFFFFFF, 0x4488FE, 0xD6CDFF, 0x7989F8, 0x758BFE, 0xA98BBE, 0x816895, 0xB394E6, 0x4E3C49, 0xE3A2B5, 0xFFB868};
+static const char* const AIR2_FRAMES[5][8] = {
+  {"........", "........", "........", "........", ".11..11.", ".11..11.", "........", "........"},
+  {"........", "........", "........", "........", ".22..22.", ".33..33.", "........", "........"},
+  {"........", "........", "........", "........", ".44..44.", ".55..55.", "........", "........"},
+  {"........", "........", "........", "........", ".66..66.", ".77..77.", "........", "........"},
+  {"........", "........", "........", "........", "........", ".88..88.", "........", "........"},
+};
+static const uint32_t AIR2_COLORS[8] = {0xFFB868, 0xD99F5D, 0xFF9F5F, 0x9B764B, 0xFF7B53, 0x5E2E2F, 0xFF5948, 0xFF393D};
+static const char* const AIR3_FRAMES[8][8] = {
+  {"........", "........", "........", "........", "........", ".11..11.", "........", "........"},
+  {"........", "........", "........", "........", "........", ".22..22.", "........", "........"},
+  {"........", "........", "........", "........", "..33..33", "..44..44", "........", "........"},
+  {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+  {"........", "........", "........", "........", "........", "........", "..44..44", "........"},
+  {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+  {"........", "........", "........", "........", "........", ".33..33.", ".44..44.", "........"},
+  {"........", "........", "........", "........", "........", "..33..33", "..44..44", "........"},
+};
+static const uint32_t AIR3_COLORS[4] = {0xFF393D, 0xE37765, 0x944870, 0xD66F9B};
+
+static int hexv(char c) { return c >= 'a' ? c - 'a' + 9 : c - '1'; }
+
+static void test_air_tap_windows() {
+  const uint32_t ms[] = {0, 1500, 1460, 3200};
+  const State st[] = {State::Ready, State::AirTouch1, State::AirTouch2, State::AirTouch3};
+  for (int lv = 2; lv <= 4; lv++) {
+    Rig r;
+    r.run(1100, normal());
+    r.F.airTap(r.now, lv);
+    r.run(1, normal());
+    assert(r.last.state == st[lv - 1] && !r.last.icon);
+    FaceIn t = normal(); t.touches = 2;
+    r.run(ms[lv - 1] - 2, t);  // 끝 직전까지 두드림 칸이 앞서지 않는다
+    assert(r.last.state == st[lv - 1]);
+    r.run(2, normal());
+    assert(r.last.icon && r.last.state == State::Ready);
+  }
+  // 흔들기가 앞선다
+  Rig d;
+  d.run(1100, normal());
+  d.F.airTap(d.now, 2);
+  d.F.shake(d.now);
+  d.run(1, normal());
+  assert(d.last.state == State::Dizzy);
+  // 놓기가 앞선다
+  Rig p;
+  FaceIn in; in.radio = true; in.onPad = true;
+  p.run(100, in);
+  p.F.airTap(p.now, 3);
+  p.F.put(p.now);
+  p.run(1, in);
+  assert(p.last.state == State::Landing);
+  p.run(700, in);
+  assert(p.last.state != State::Landing && p.last.state != State::AirTouch2);  // 착지 뒤 공중 그림이 되살아나지 않는다
+  // 잠드는 화면 · 깸 중에는 아니다
+  Rig s;
+  s.run(1100, normal());
+  FaceIn z = normal(); z.onPad = false; z.recognised = false; z.sleepAnim = true;
+  s.F.airTap(s.now, 2);
+  s.run(100, z);
+  assert(s.last.state == State::SleepEntry);
+  Rig w;
+  FaceIn wk; wk.waking = true;
+  w.F.airTap(w.now, 2);
+  w.run(10, wk);
+  assert(w.last.state == State::Waking);
+}
+
+static void check_air(int lv, const char* const (*fr)[8], const uint32_t* pal, const uint32_t* at, const int* idx, int n) {
+  using namespace cube_eyes;
+  for (int k = 0; k < n; k++) {
+    Rig q;
+    q.run(1100, normal());
+    q.F.airTap(q.now, lv);
+    q.run(at[k] + 1, normal());
+    uint8_t lv8[64]; uint32_t co[64];
+    faceFrame(q.last, 0, 0, lv8, co);
+    for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
+      const char ch = fr[idx[k]][row][col];
+      if (ch == '.') assert(lv8[row * 8 + col] == 0);
+      else assert(lv8[row * 8 + col] == 255 && co[row * 8 + col] == pal[hexv(ch)]);
+    }
+  }
+}
+
+static void test_air_frames() {
+  using namespace cube_eyes;
+  const uint32_t a1[] = {0, 300, 550, 1498}, a2[] = {0, 260, 500, 1458}, a3[] = {0, 260, 1000, 3198};
+  const int i1[] = {0, 1, 3, 4}, i2[] = {0, 1, 3, 4}, i3[] = {0, 1, 3, 7};
+  check_air(2, AIR1_FRAMES, AIR1_COLORS, a1, i1, 4);
+  check_air(3, AIR2_FRAMES, AIR2_COLORS, a2, i2, 4);
+  check_air(4, AIR3_FRAMES, AIR3_COLORS, a3, i3, 4);
+  assert(rgb(State::AirTouch1) == 0x4488FE && rgb(State::AirTouch2) == 0xFFB868 && rgb(State::AirTouch3) == 0xFF393D);
+  for (State s : {State::AirTouch1, State::AirTouch2, State::AirTouch3}) assert(fixedShape(s) && !followsMotion(s));
+  assert(State::Landing < State::AirTouch1 && State::AirTouch3 < State::Count);
+}
+
 int main() {
+  test_shake_dizzy();
+  test_put_landing();
+  test_dizzy_frames();
+  test_landing_frames();
+  test_air_tap_windows();
+  test_air_frames();
+  test_air_dial_gauge_shows();
   test_gauge_only_when_recognised();
   test_imu_fault_grace_after_wake();
   test_tilt_never_draws_dial();

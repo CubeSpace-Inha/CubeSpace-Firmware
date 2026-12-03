@@ -34,16 +34,17 @@ struct FaceOut {
   uint8_t batt = 0;                      // 겹칠 배터리 모서리 표시(0 없음, 1 주황, 2 빨강)
   uint8_t gauge = 0;                     // 다이얼 그림에서 채운 칸 수(eyes.h GAUGE)
   bool gaugeEdge = false;                // 방금 채운 앞끝을 밝게
+  uint32_t landColor = 0;                // 놓기 그림(Landing)의 '#' 칸 색: 놓인 뒤 상태의 눈 색
 };
 
 // IMU 오류(센서 끊김 화면): 값을 아직 못 믿거나(가속도가 1 g에서 벗어난 채 시작) 0.35 s 넘게 안 옴.
-// 켜거나 깬 뒤 IMU_GRACE_MS 동안은 보지 않는다: 들어 올려 깨우면 첫 값이 흔들려 빨간 테두리가 잠깐 떴다
+// 켜거나 깬 뒤 IMU_GRACE_MS 동안은 보지 않는다: 들어 올려 깨우면 첫 값이 흔들려 빨간 테두리가 잠깐 떴다(12/03 QA)
 constexpr uint32_t IMU_GRACE_MS = 500, IMU_SILENT_MS = 350;
 inline bool imuFault(uint32_t sinceBoot, bool valid, uint32_t sinceSample) {
   return sinceBoot >= IMU_GRACE_MS && (!valid || sinceSample > IMU_SILENT_MS);
 }
 
-// 배터리 모서리 표시: 30 % 이하 주황, 10 % 미만 빨강, 켜진 뒤에는 33 %가 돼야 꺼진다(원래 코드의 값)
+// 배터리 모서리 표시: 30 % 이하 주황, 10 % 미만 빨강, 켜진 뒤에는 33 %가 돼야 꺼진다(받은 코드의 값)
 constexpr uint8_t LOW_BATT_ON_PCT = 30, LOW_BATT_OFF_PCT = 33, LOW_BATT_RED_PCT = 10;
 inline uint8_t battMark(uint8_t pct, uint8_t prev) {
   const bool low = prev ? pct < LOW_BATT_OFF_PCT : pct <= LOW_BATT_ON_PCT;
@@ -62,6 +63,12 @@ struct BattSmooth {
 // (시안 19: 100 · 80 · 60 % 초록, 40 % 주황, 20 % 빨강. 비어도 한 칸은 보인다). 모르면(255) 테두리만. 밝기 한도는 display가 건다
 constexpr uint32_t BATT_FRAME = 0xFFFFFF, BATT_GREEN = 0x00FF00, BATT_ORANGE = 0xFF8C00, BATT_RED = 0xFF0000;
 constexpr uint8_t BATT_FRAME_LEVEL = 90;  // 테두리는 속보다 어둡게
+// 잔량 20 %마다 한 칸, 1~5칸(모르면 255는 0)
+inline int battCols(uint8_t pct) {
+  if (pct == 255) return 0;
+  const int cols = (pct + 19) / 20;
+  return cols < 1 ? 1 : cols > 5 ? 5 : cols;
+}
 inline void battIcon(uint8_t pct, uint8_t (&level)[64], uint32_t (&color)[64]) {
   for (int i = 0; i < 64; i++) level[i] = 0, color[i] = 0;
   auto px = [&](int x, int y, uint32_t c, uint8_t l) { level[y * 8 + x] = l, color[y * 8 + x] = c; };
@@ -69,20 +76,19 @@ inline void battIcon(uint8_t pct, uint8_t (&level)[64], uint32_t (&color)[64]) {
   for (int y = 3; y <= 4; y++)
     px(0, y, BATT_FRAME, BATT_FRAME_LEVEL), px(6, y, BATT_FRAME, BATT_FRAME_LEVEL), px(7, y, BATT_FRAME, BATT_FRAME_LEVEL);
   if (pct == 255) return;
-  int cols = (pct + 19) / 20;
-  cols = cols < 1 ? 1 : cols > 5 ? 5 : cols;
+  const int cols = battCols(pct);
   const uint32_t c = cols >= 3 ? BATT_GREEN : cols == 2 ? BATT_ORANGE : BATT_RED;
   for (int k = 0; k < cols; k++) px(1 + k, 3, c, 255), px(1 + k, 4, c, 255);
 }
 
-// 한 번 두드림에 배터리 그림을 2 s 보일 때(기본 표정에서 한 번 터치하면 배터리 잔량): 눈을 보이는 평소 상태.
+// 한 번 두드림에 배터리 그림을 2 s 보일 때(기본 표정에서 한 번 건드리면 배터리 잔량): 눈을 보이는 평소 상태.
 // 패드가 준 도안을 보이는 큐브(인식 + 패드 위 + 도안)는 한 번 두드림이 PC로 가는 입력(AI 물음에 예)이라 보이지 않는다.
 // 잠드는 화면 · 잠 요청 중(sleeping)도 아니다: 도크 위는 건드림으로 따로 보인다(wake.h DockTouch)
 inline bool tapShowsBatt(bool recognised, bool onPad, bool iconRows, bool sleeping) {
   return !sleeping && !(recognised && onPad && iconRows);
 }
 
-// 눈은 원래 그림(2~4줄)보다 한 칸 아래에 그린다. eyes.h는 고치지 않고 y만 더한다
+// 눈은 받은 그림(2~4줄)보다 한 칸 아래에 그린다. eyes.h는 고치지 않고 y만 더한다
 // 고정 모양(두드림 사각형 · 다이얼 그림 · 블루투스 기호 · 센서 끊김)은 renderState가 x · y를 쓰지 않아 그대로다. 아래 끝을 넘으면 render가 잘리지 않게 멈춘다
 constexpr int EYE_DOWN = 1;
 
@@ -91,17 +97,35 @@ inline void faceFrame(const FaceOut& f, int eyeX, int eyeY, uint8_t (&level)[64]
   const bool follow = cube_eyes::followsMotion(f.state);
   cube_eyes::renderState(f.state, f.elapsed, follow ? eyeX : 0, (follow ? eyeY : 0) + EYE_DOWN,
                          f.gauge | (f.gaugeEdge ? 0x80 : 0), level, color);
+  if (f.state == cube_eyes::State::Landing) {
+    // 눈 색이 놓인 뒤 상태(무선 없음 파랑 · 연결 초록)를 따르고, 흰 반짝임 칸은 그대로 둔다
+    for (int i = 0; i < 64; i++) {
+      if (level[i] && color[i] != cube_eyes::SPARKLE) color[i] = f.landColor;
+    }
+  }
 }
 
 class Face {
  public:
-  // LINKED_MS: 인식한 순간 블루투스 기호 0.65 s + 꺼짐 0.35 s(시안 05). 나머지는 원래 draw()의 값
+  // LINKED_MS: 인식한 순간 블루투스 기호 0.65 s + 꺼짐 0.35 s(시안 05). 나머지는 받은 draw()의 값
   static constexpr uint32_t LOST_MS = 4200, LINKED_MS = 1000, BOOT_MS = 550, WAKE_MS = 720;
   static constexpr uint32_t GAUGE_STEP_MS = 70;  // 다이얼 그림을 한 칸씩 채우는 간격(시안 11~14)
+  static constexpr uint32_t SHAKE_MS = 3740, PUT_MS = 690;  // 어지러움 · 착지 그림 전체 길이(eyes.h)
+  static constexpr uint32_t AIR_MS[3] = {1500, 1460, 3200};  // 공중 두드림 2 · 3 · 4단계 그림 전체 길이(eyes.h)
   static constexpr uint32_t FIND_MS = 5000;  // 깜빡이는 CMD_LED(찾기)를 상태와 상관없이 그리는 시간
 
   // CMD_LED를 받을 때마다: 깜빡임이면 찾기(안 묶인 큐브 · 패드 밖 큐브에서도 보이게), 깜빡임 없는 도안이면 찾기를 끝낸다
   void led(uint32_t now, bool blink) { find_ = blink; findAt_ = now; }
+
+  // 공중에서 흔들림이 잡힌 때 · 바닥이나 패드에 놓인 때. step이 그 시간 동안 해당 그림으로 덮어쓴다
+  void shake(uint32_t now) { shakeAt_ = now; shaking_ = true; }
+  // 놓으면 공중 두드림 그림은 버린다: 착지 그림이 끝난 뒤 남은 부분이 되살아나지 않게
+  void put(uint32_t now) { putAt_ = now; putting_ = true; airLevel_ = 0; }
+  // 공중에서 이어 두드린 단계(2~4)가 정해진 때. 그 단계의 그림을 한 번 보인다
+  void airTap(uint32_t now, uint8_t level) {
+    if (level < 2 || level > 4) return;
+    airAt_ = now, airLevel_ = level;
+  }
 
   FaceOut step(const FaceIn& in) {
     using namespace cube_eyes;
@@ -144,16 +168,31 @@ class Face {
     State st = select(s);
     // 무선은 붙었는데 패드가 인식하지 않은 큐브: 바닥에 놓였으면 초록 깜빡임(시안 08), 들려 있으면 들린 눈(시안 09)
     if (st == State::Searching && !in.onPad) st = State::Lifted;
+    if (shaking_ && now - shakeAt_ >= SHAKE_MS) shaking_ = false;
+    if (putting_ && now - putAt_ >= PUT_MS) putting_ = false;
+    if (airLevel_ && now - airAt_ >= AIR_MS[airLevel_ - 2]) airLevel_ = 0;
+    // 잠 · 도킹 · 에러 · 켜짐 · 깸 화면은 흔들기 · 놓기 그림이 덮지 않는다
+    const bool plain = st != State::SleepEntry && st != State::Docking && st != State::SensorError
+                    && st != State::Failed && st != State::Boot && st != State::Waking;
+    const bool dizzy = shaking_ && plain, landing = !dizzy && putting_ && plain;
+    const bool air = !dizzy && !landing && airLevel_ && plain;
+    if (landing) o.landColor = rgb(st);
+    if (dizzy) st = State::Dizzy;
+    else if (landing) st = State::Landing;
+    else if (air) st = static_cast<State>(static_cast<int>(State::AirTouch1) + airLevel_ - 2);
     // 인식된 평소(Ready)에만 도안을 그리고, 다이얼을 돌려 둔 동안은 다이얼 그림. 찾기 동안은 어느 상태든 도안
     o.icon = find_ || (st == State::Ready && in.dial == 0);
+    if (dizzy || landing || air) o.icon = false;
     // 다이얼 그림은 다이얼 단계(PC가 넘기는 방향)만 따른다. 기울임(tiltX)으로는 그리지 않는다:
     // 시안에 기울임 그림이 없고, 손에 든 큐브를 기울이거나 돌려도 회전으로 보이지 않게
-    // 패드가 인식하지 않은 큐브(책상 위)의 다이얼은 앱이 버리므로 그리지 않는다
-    if (!o.icon && in.recognised) st = withTilt(st, in.dial);
+    // 패드가 인식하지 않은 큐브(책상 위)의 다이얼은 앱이 버리므로 그리지 않는다(12/03 QA)
+    if (!o.icon && in.recognised && !dizzy && !landing && !air) st = withTilt(st, in.dial);
     gauge(in.dial, now, o);
     if (st != prev_) { prev_ = st; stateAt_ = now; }
     o.state = st;
-    o.elapsed = (st == State::SleepEntry || st == State::Docking) ? now - animAt_ : now - stateAt_;
+    o.elapsed = (st == State::SleepEntry || st == State::Docking) ? now - animAt_
+              : st == State::Dizzy ? now - shakeAt_ : st == State::Landing ? now - putAt_
+              : (st >= State::AirTouch1 && st <= State::AirTouch3) ? now - airAt_ : now - stateAt_;
     o.dim = st == State::SleepEntry || st == State::Docking;
     o.batt = o.dim ? 0 : in.batt;
     return o;
@@ -171,10 +210,11 @@ class Face {
     o.gaugeEdge = gaugeStep_ && now - gaugeAt_ < GAUGE_STEP_MS;
   }
 
-  bool hadLink_ = false, hadRadio_ = false, lost_ = false, pulse_ = false, pulsedOnce_ = false, wasAnim_ = false, find_ = false;
+  bool hadLink_ = false, hadRadio_ = false, lost_ = false, pulse_ = false, pulsedOnce_ = false, wasAnim_ = false, find_ = false, shaking_ = false, putting_ = false;
+  uint8_t airLevel_ = 0;  // 보이는 공중 두드림 단계(0 없음)
   int8_t gaugeDir_ = 0;
   uint8_t gaugeStep_ = 0;
   uint32_t gaugeAt_ = 0;
-  uint32_t lostAt_ = 0, linkAt_ = 0, animAt_ = 0, stateAt_ = 0, findAt_ = 0;
+  uint32_t lostAt_ = 0, linkAt_ = 0, animAt_ = 0, stateAt_ = 0, findAt_ = 0, shakeAt_ = 0, putAt_ = 0, airAt_ = 0;
   cube_eyes::State prev_ = cube_eyes::State::Count;
 };

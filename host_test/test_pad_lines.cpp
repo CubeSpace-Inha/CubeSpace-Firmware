@@ -77,6 +77,30 @@ int main() {
   pl_cell_color('f', 0, 255, rgb); assert(rgb[0] == 0xea);
   pl_cell_color('F', 0, 255, rgb); assert(rgb[0] == 0xea);
 
+  // 그림 올리기 줄
+  assert(P("pic,2,6,149,1A2B\n", &c) && c.kind == PC_PIC && c.slot == 2 && c.scene == 6 && c.picLen == 149 && c.picCrc == 0x1A2B);
+  assert(P("pic,1,40,593,ffff", &c) && c.picLen == 593 && c.picCrc == 0xFFFF);
+  assert(P("Y20010" "01020304\n", &c) && c.kind == PC_PIC_DATA && c.slot == 2 && c.offset == 0x0010 && c.dataLen == 4 && c.data[3] == 4);
+  assert(P("pice,2,6", &c) && c.kind == PC_PIC_END && c.slot == 2 && c.scene == 6);
+  assert(P("picx,2,255", &c) && c.kind == PC_PIC_CLEAR && c.scene == 255);
+  assert(P("picx,2,6", &c) && c.scene == 6);
+  assert(!P("pic,7,6,149,1A2B", &c));    // 칸 7
+  assert(!P("pic,2,7,149,1A2B", &c));    // 없는 장면
+  assert(!P("pic,2,255,149,1A2B", &c));  // 올리기는 255 불가
+  assert(!P("pic,2,6,594,1A2B", &c));    // 길이 594
+  assert(!P("pic,2,6,0,1A2B", &c));
+  assert(!P("pic,2,6,149,1A2", &c));     // CRC 4자리
+  assert(!P("pic,2,6,149,1A2G", &c));
+  assert(!P("pice,2,255", &c));
+  assert(!P("picx,2,7", &c));
+  assert(!P("Y20010" "010", &c));        // 홀수 자리
+  assert(!P("Y20010", &c));              // 데이터 없음
+  assert(!P("Y20010" "0G", &c));         // 16진 아님
+  assert(!P("Y70010" "01", &c));
+  assert(!P("Y200101", &c));             // 위치만 있고 데이터 없음
+  assert(P("Y2" "0010" + std::string(256, 'A'), &c) && c.dataLen == 128);
+  assert(!P("Y2" "0010" + std::string(258, 'A'), &c));
+
   std::puts("test_pad_lines ok");
   return 0;
 }

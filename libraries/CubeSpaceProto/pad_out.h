@@ -74,6 +74,11 @@ struct IrSeen {
 
 static inline int po_fit(int n, size_t cap) { return n > 0 && (size_t)n < cap ? n : 0; }
 
+// G,<칸>,<장면>,<결과>: 그림 올리기 결과(결과 번호는 pic.h)
+static inline int po_pic_result(char* out, size_t cap, uint8_t slot, uint8_t scene, uint8_t code) {
+  return po_fit(snprintf(out, cap, "G,%u,%u,%u\n", slot, scene, code), cap);
+}
+
 // 큐브 알림 하나 → E·D·B·A 줄. slot은 패드가 아는 칸(배정 전 큐브는 패킷 slot이 0이라 쓰지 않는다)
 // ms는 패드가 받은 시각으로 A 줄에만 쓴다(F 줄과 같은 시계)
 static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* d, size_t n, uint32_t ms) {
@@ -100,6 +105,9 @@ static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* 
       int ax = (int16_t)(uint16_t)(d[3] | d[4] << 8), ay = (int16_t)(uint16_t)(d[5] | d[6] << 8);
       return po_fit(snprintf(out, cap, "A,%lu,%u,%u,%d,%d\n", (unsigned long)ms, slot, seq, ax, ay), cap);
     }
+    case EV_PIC:
+      if (n < 5) return 0;
+      return po_pic_result(out, cap, slot, d[3], d[4]);
     default: return 0;  // EV_TURN_*는 쓰지 않는 번호
   }
   return po_fit(snprintf(out, cap, "E,%u,%u,%s\n", slot, seq, ev), cap);

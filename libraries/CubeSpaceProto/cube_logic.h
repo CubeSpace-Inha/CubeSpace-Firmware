@@ -43,7 +43,7 @@ class CubeLogic {
   static constexpr uint32_t S1_DEBOUNCE_MS = 30;
   static constexpr uint32_t DOCK_CONFIRM_MS = 500;
   // 'DOCK_N LOW + S1 눌림'이 이만큼 이어지면 핀을 믿지 않는다. 1 s였을 때는 도크에 비스듬히 걸쳐 S1이 눌렸다가
-  // 미끄러져 앉은 큐브도 핀을 버려 도크 잠 대신 유휴 잠으로 갔다. 도크 핀 하드웨어는 고쳐져 10 s로 늘렸다
+  // 미끄러져 앉은 큐브도 핀을 버려 도크 잠 대신 유휴 잠으로 갔다(12/03 QA). 도크 핀 하드웨어는 고쳐져 10 s로 늘렸다
   static constexpr uint32_t DOCK_PIN_BAD_MS = 10000;
   static constexpr uint16_t DOCK_MV = 4400;           // 초과면 USB 5 V가 배터리 핀에 보임(도크에서는 셀 전압이라 핀으로 본다)
   static constexpr uint16_t DOCK_OFF_MV = 4300;       // 도크 확정 뒤에는 이 아래로 내려가야 떨어진 것(떨림 방지)
@@ -51,7 +51,7 @@ class CubeLogic {
   static constexpr uint16_t NO_DOCK_CLAMP_MV = DOCK_OFF_MV - 1;
   static constexpr uint32_t DIAL_REPEAT_MS = 1000;    // 돌려 둔 동안 같은 단계를 다시 보내는 간격(알림을 잃어도 끝없이 넘기지 않게)
   static constexpr uint32_t DIAL_ZERO_AGAIN_MS = 300; // 0으로 돌아온 뒤 0을 한 번 더 보내는 때
-  static constexpr uint32_t PAD_HOLD_MS = 2000;       // 뗀 뒤에도 패드 위로 치는 시간(적외선도 이만큼 더 켠다)
+  static constexpr uint32_t PAD_HOLD_MS = 2000;       // 뗀 뒤에도 패드 위로 치는 시간(적외선도 이만큼 더 켠다, 3 s에서 줄임)
   static constexpr uint32_t DESK_MS = 5000;           // 눌림 뒤 ACK를 기다리는 시간
   // 표지 빛: 인식 없이 적외선을 끈 큐브도 이 주기의 끝 BEACON_ON_MS 동안 켠다. 패드 가장자리에서 아주 매끄럽게 밀어 넣어
   // 움직임으로 못 잡아도 패드가 빛을 보고 식별할 수 있게(평균 41 mA x 2/10, 잠들 때까지만)
@@ -176,8 +176,11 @@ class CubeLogic {
       if (in.tap1Raw && settled) add(o, EV_TAP1);
       if (in.tap2Raw && settled) add(o, EV_TAP2);
       if (in.tap3Raw && settled) add(o, EV_TAP3);
-      if (!dialMute_ && in.dialLevel != dialSent_) sendDial(o, in.dialLevel, now);
-      else if (!dialMute_ && dialSent_ != 0 && now - dialAt_ >= DIAL_REPEAT_MS) sendDial(o, dialSent_, now);
+      // 다이얼은 S1이 눌린(확정) 동안만 PC로 보낸다. 큐브는 공중에서도 돌림을 세어 윗면에 보이지만 창 전환은 하지 않는다.
+      // 놓여 확정되는 틱에는 스케치가 아직 공중 단계를 들고 있어(그 뒤에 0으로 다시 잡는다) 그 틱은 건너뛴다
+      const bool dialLive = !dialMute_ && s1_ && !pressedNow;
+      if (dialLive && in.dialLevel != dialSent_) sendDial(o, in.dialLevel, now);
+      else if (dialLive && dialSent_ != 0 && now - dialAt_ >= DIAL_REPEAT_MS) sendDial(o, dialSent_, now);
     }
     // 0으로 돌아온 뒤 0을 한 번 더(그 0 하나를 잃으면 PC가 끝없이 넘긴다)
     if (zeroAgain_ && now - dialAt_ >= DIAL_ZERO_AGAIN_MS) { zeroAgain_ = false; o.dial = 0; add(o, EV_DIAL); }

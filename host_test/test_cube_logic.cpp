@@ -446,7 +446,7 @@ static void test_dock_pin_stuck_low_in_hand() {
   assert(r.n(EV_DOCK) == 1);                     // 이제 LOW는 진짜 도크
 }
 
-// 도크에 비스듬히 걸쳐 S1이 몇 초 눌렸다가 미끄러져 제자리에 앉아도 도크로 본다(1 s면 핀을 버려 도크 잠 대신 유휴 잠)
+// 도크에 비스듬히 걸쳐 S1이 몇 초 눌렸다가 미끄러져 제자리에 앉아도 도크로 본다(12/03 QA: 1 s면 핀을 버려 도크 잠 대신 유휴 잠)
 static void test_tilted_on_dock_then_seated() {
   Rig r;
   CubeIn tilted = pressed(); tilted.dockPin = true;
@@ -746,7 +746,28 @@ static void test_woke_docked_pin() {
   assert(q.last.sleepReq == 0 && q.n(EV_DOCK) == 0);
 }
 
+// 공중에서 돌린 단계(큐브는 윗면에 보인다)는 PC로 가지 않는다: 떼진 꼬리 · 패드 밖 · 다시 놓는 그 틱 모두.
+// 스케치는 놓인 틱 뒤에 다이얼을 0으로 다시 잡으므로, 놓는 틱에 남아 있던 공중 단계가 창 고르기를 열면 안 된다
+static void test_air_dial_not_sent() {
+  Rig r;
+  r.run(500, pressed());
+  CubeIn ack = pressed(); ack.ackSeen = true;
+  r.run(1, ack);
+  const int before = r.n(EV_DIAL);
+  r.run(31, base());                   // 뗌 확정(스케치는 이때 다이얼을 0으로 다시 잡는다)
+  CubeIn air = base(); air.dialLevel = 2;
+  r.run(5000, air);                    // 들어서 많이 돌림(꼬리 2 s 포함)
+  CubeIn landing = pressed(); landing.dialLevel = 2;
+  r.run(31, landing);                  // 놓음: 30 ms 확정되는 틱에도 공중 단계가 남아 있다
+  r.run(1000, pressed());              // 스케치가 0으로 다시 잡음
+  assert(r.n(EV_DIAL) == before);
+  CubeIn turn = pressed(); turn.dialLevel = 1;  // 바닥에서 돌리면 그대로 간다
+  r.run(10, turn);
+  assert(r.n(EV_DIAL) == before + 1 && r.dialSent == 1);
+}
+
 int main() {
+  test_air_dial_not_sent();
   test_tilted_on_dock_then_seated();
   test_place(); test_lift_briefly(); test_repress_keeps_ir();
   test_desk_then_sleep(); test_desk_moving_delays_sleep(); test_recognized_cube_never_sleeps();
