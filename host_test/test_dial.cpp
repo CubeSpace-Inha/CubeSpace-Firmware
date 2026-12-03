@@ -17,27 +17,27 @@ struct Rig {
 
 static void test_fast_turn() {
   Rig r;
-  assert(r.run(0.5f, 140.0f, false) == 2);  // 70도
+  assert(r.run(0.7f, 140.0f, false) == 2);  // 98도
 }
 
 // 천천히 돌려도 각도로 센다(예전 판은 3 dps 아래를 버리고, 가만함 200 ms마다 0으로 되돌려 못 셌다)
 static void test_slow_turn_5dps() {
   Rig r;
-  assert(r.run(7.0f, 5.0f) == 1);  // 35도
-  assert(fabsf(r.D.angle() - 35.0f) < 1.0f);
+  assert(r.run(10.0f, 5.0f) == 1);  // 50도
+  assert(fabsf(r.D.angle() - 50.0f) < 1.0f);
 }
 
 static void test_slow_turn_2dps() {
   Rig r;
-  assert(r.run(32.5f, 2.0f) == 2);  // 65도
+  assert(r.run(47.5f, 2.0f) == 2);  // 95도
 }
 
 static void test_hold_then_back() {
   Rig r;
-  r.run(4.0f, 10.0f);  // 40도
+  r.run(5.0f, 10.0f);  // 50도
   assert(r.run(60.0f, 0.0f) == 1);  // 가만히 1분: 그대로
-  assert(fabsf(r.D.angle() - 40.0f) < 0.5f && r.D.atRest());
-  assert(r.run(4.0f, -5.0f) == 0);  // 20도로 돌아옴
+  assert(fabsf(r.D.angle() - 50.0f) < 0.5f && r.D.atRest());
+  assert(r.run(4.0f, -5.0f) == 0);  // 30도로 돌아옴
 }
 
 // 자이로 영점이 0.2 dps 어긋난 채 10분 가만히 두어도 단계가 생기지 않는다
@@ -65,24 +65,34 @@ static void test_off_pad_not_counted() {
 }
 
 static void test_left_and_hysteresis() {
-  assert(Dial::levelFor(29.9f, 0) == 0 && Dial::levelFor(30.0f, 0) == 1 && Dial::levelFor(60.0f, 1) == 2);
-  assert(Dial::levelFor(55.1f, 2) == 2 && Dial::levelFor(54.9f, 2) == 1);  // 내려갈 때 55도
-  assert(Dial::levelFor(25.1f, 1) == 1 && Dial::levelFor(24.9f, 1) == 0);  // 내려갈 때 25도
-  assert(Dial::levelFor(-30.0f, 0) == -1 && Dial::levelFor(-61.0f, -1) == -2 && Dial::levelFor(-56.0f, -2) == -2);
+  assert(Dial::levelFor(44.9f, 0) == 0 && Dial::levelFor(45.0f, 0) == 1 && Dial::levelFor(90.0f, 1) == 2);
+  assert(Dial::levelFor(85.1f, 2) == 2 && Dial::levelFor(84.9f, 2) == 1);  // 내려갈 때 85도
+  assert(Dial::levelFor(40.1f, 1) == 1 && Dial::levelFor(39.9f, 1) == 0);  // 내려갈 때 40도
+  assert(Dial::levelFor(-45.0f, 0) == -1 && Dial::levelFor(-91.0f, -1) == -2 && Dial::levelFor(-86.0f, -2) == -2);
   Rig r;
-  assert(r.run(1.0f, -70.0f, false) == -2);
+  assert(r.run(1.0f, -100.0f, false) == -2);
 }
 
-// 아주 느린 떨림(1 dps 미만)은 가만함으로 보아 세지 않고, 0 가까이면 기준을 다시 잡는다
+// 아주 느린 떨림(1 dps 미만)은 가만함으로 보아 세지 않고, 0단계에서 가만하면 지금 방향을 새 0으로 잡는다
 static void test_rest_rezero_near_zero() {
   Rig r;
   r.run(1.0f, 8.0f);  // 8도
-  r.run(2.0f, 0.0f);  // 가만히: 10도 안이면 0으로
+  r.run(2.0f, 0.0f);  // 가만히: 0으로
   assert(r.D.angle() == 0.0f && r.D.level() == 0);
-  r.run(2.0f, 10.0f);  // 20도에서 멈추면 기준을 지키고
+  r.run(2.0f, 10.0f);  // 20도에서 멈추면(0단계) 그 방향이 새 0
   r.run(2.0f, 0.0f);
+  assert(r.D.angle() == 0.0f);
+  assert(r.run(3.0f, 10.0f) == 0);  // 이어 30도 돌려도 아직 0단계
+}
+
+// 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열렸다(30도 → 2 s 가만 → 20도 = 50도, 1단계).
+// 0단계에서 1 s 넘게 가만하면 새 0이라 쌓이지 않는다. 1단계 이상에서 쉬면 그 단계를 지킨다(test_hold_then_back)
+static void test_twist_does_not_accumulate() {
+  Rig r;
+  r.run(1.0f, 30.0f, false);  // 미는 동안 30도 틀어짐
+  r.run(2.0f, 0.0f);
+  assert(r.run(1.0f, 20.0f, false) == 0);
   assert(fabsf(r.D.angle() - 20.0f) < 0.5f);
-  assert(r.run(1.0f, 10.0f) == 1);  // 이어 돌리면 30도
 }
 
 // pollTurn과 같은 흐름(Turn): 2 ms마다 가속도(가만, 위아래 1 g)와 자이로(실제 영점 + 돌림 + 잡음)를 넣는다
@@ -148,11 +158,11 @@ static void slowStart(float rampS, float peak, float holdS, int8_t want, float n
 }
 
 static void test_turn_ramped_slow_start() {
-  slowStart(0.5f, 2.0f, 34.75f, 2);         // 2 dps, 0.5 s에 걸쳐 시작해 70도
-  slowStart(1.0f, 2.0f, 34.5f, 2, 0.2f);    // 잡음 0.2 dps
-  slowStart(2.0f, 5.0f, 8.0f, 1);           // 5 dps, 2 s 램프로 45도
-  slowStart(3.0f, 10.0f, 5.5f, 2);          // 10 dps, 3 s 램프로 70도
-  slowStart(2.0f, -5.0f, 8.0f, -1);         // 왼쪽도 같다
+  slowStart(0.5f, 2.0f, 47.25f, 2);         // 2 dps, 0.5 s에 걸쳐 시작해 95도
+  slowStart(1.0f, 2.0f, 47.0f, 2, 0.2f);    // 잡음 0.2 dps
+  slowStart(2.0f, 5.0f, 11.0f, 1);          // 5 dps, 2 s 램프로 60도
+  slowStart(3.0f, 10.0f, 8.0f, 2);          // 10 dps, 3 s 램프로 95도
+  slowStart(2.0f, -5.0f, 11.0f, -1);        // 왼쪽도 같다
 }
 
 // C2: 손에 든 채 깨어 위아래 축 영점을 12 dps 틀리게 잡음. 패드 위에 가만히 두면 바로잡혀 다이얼이 생기지 않는다
@@ -218,7 +228,7 @@ static void test_turn_replace_recovers_bias() {
 
 int main() {
   test_fast_turn(); test_slow_turn_5dps(); test_slow_turn_2dps(); test_hold_then_back(); test_bias_drift_at_rest();
-  test_repress_resets(); test_off_pad_not_counted(); test_left_and_hysteresis(); test_rest_rezero_near_zero();
+  test_repress_resets(); test_off_pad_not_counted(); test_left_and_hysteresis(); test_rest_rezero_near_zero(); test_twist_does_not_accumulate();
   test_turn_ramped_slow_start(); test_turn_wake_bias_error_on_pad(); test_turn_wake_bias_error_off_pad();
   test_turn_hand_rotation_not_absorbed(); test_turn_hand_turn_then_place(); test_turn_replace_recovers_bias();
   std::puts("dial OK");

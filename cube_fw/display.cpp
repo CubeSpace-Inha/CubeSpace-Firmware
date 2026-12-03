@@ -6,7 +6,8 @@
 #include "pins.h"
 
 // 채널별 최고값과 화면 전체 합 한도(원래 눈 표시 코드 그대로). 밝기는 setBrightness가 아니라 이 값으로 줄인다
-constexpr uint8_t EYE_PEAK = 12;
+// 평소 최고값은 원래 12에서 8로 낮췄다
+constexpr uint8_t EYE_PEAK = 8;
 constexpr uint8_t EYE_SLEEP_PEAK = 6;
 constexpr uint16_t NORMAL_LED_DUTY = 40 * 255 / 19;
 constexpr uint16_t DIM_LED_DUTY = 15 * 255 / 19;
@@ -96,8 +97,7 @@ void displayFace(const FaceOut& f, int8_t eyeX, int8_t eyeY, uint32_t now) {
       color[i] = c;
     }
   } else {
-    faceEyes(f, eyeX, eyeY, level);
-    for (uint32_t& c : color) c = rgb(f.state);
+    faceFrame(f, eyeX, eyeY, level, color);
   }
   // 배터리 부족: 오른쪽 위 두 칸을 도안 · 눈 위에 겹친다
   if (f.batt) {

@@ -42,7 +42,7 @@ constexpr float RATE_DEADBAND = 3.0f;
 // ============================================================
 // ■ [입력 판정 · 셔틀 다이얼] 앱 · 프리셋 · effort 넘기기, Yes/No 고르기
 // ============================================================
-// 놓은 방향에서 30도 넘게 돌려 두면 조금(PC가 1초마다 한 칸), 60도 넘게면 많이(0.5초마다 한 칸). 0으로 돌아오면 PC가 확정한다
+// 놓은 방향에서 45도 넘게 돌려 두면 조금(PC가 1초마다 한 칸), 90도 넘게면 많이(0.5초마다 한 칸). 0으로 돌아오면 PC가 확정한다
 // Yes/No는 넘기지 않고 돌려 둔 단계로 바로 고른다(PC가 정한다). 기준 각도 · 되돌림 · 가만함 판정은 dial.h(속도와 상관없이 각도로)
 // 이만큼 멈춰 있으면 세다 만 각도를 버린다(다음 돌림이 처음부터 세지게)
 constexpr uint32_t STILL_RESET_MS = 500;
@@ -75,8 +75,11 @@ cube_eyes::Motion eyeMotion;
 cube_eyes::TouchSequence touchSequence;
 Face face;
 uint32_t bootMs = 0;  // setup이 끝난 때. 켜짐(0.55 s) · 깸(0.72 s) 눈을 센다
-constexpr uint32_t BATT_SHOW_MS = 3000;  // 배터리 그림을 보이는 시간: 도크 위 건드림(그 뒤 다시 잔다) · 평소 눈에서 한 번 두드림
+constexpr uint32_t BATT_SHOW_MS = 3000;  // 도크 위 건드림의 배터리 그림(그 뒤 다시 잔다)
+// 평소 눈에서 한 번 두드림의 배터리 그림. 그 사이 두드림 · 돌림 · 들기 · 놓기가 오면 바로 끝낸다
+constexpr uint32_t TAP_BATT_MS = 2000;
 uint32_t battShowUntil = 0;              // 0이 아니면 이때까지 배터리 그림을 보인다
+uint32_t battCutTapMs = 0;               // 그림을 끝낸 두드림 시각: 그 두드림이 한 번으로 확정돼도 그림을 다시 띄우지 않는다
 uint8_t battShowPct = 255;
 bool battShowDocked = false;             // 도크 위에서 띄운 그림: 그 사이 도크를 떠나면 지우고 깸 눈부터 켠다(battShowing)
 
@@ -296,7 +299,8 @@ void pollTapTimeout() {
   if (n == 1) tap1Pending = true;
   else tap2Pending = true;
   // 평소 눈에서 한 번 두드림은 배터리 그림(face.h tapShowsBatt). 두 번 · 세 번과 가르려고 확정된 때(0.6 s 뒤) 띄운다
-  if (n == 1 && tapShowsBatt(out.showLinked, out.onPad, displayIconRows(), out.sleepAnim || out.sleepReq)) showBatt(millis(), false);
+  if (n == 1 && taps.lastMs != battCutTapMs && tapShowsBatt(out.showLinked, out.onPad, displayIconRows(), out.sleepAnim || out.sleepReq))
+    showBatt(millis(), false);
 }
 
 // ============================================================
@@ -541,9 +545,10 @@ bool imuStillFor(uint32_t ms) { return millis() - turn.stillSince >= ms; }
 
 // 패드 위에서 움직이는 동안 40 ms마다 큐브 기준 수평 가속도(mg)를 보낸다. PC가 빛점 이동과 맞춰 큐브 방향을 낸다(스펙 6.5절)
 // 수평 두 축은 중력이 가장 크게 걸린 축을 뺀 나머지 둘을 번호 순서로 쓴다. 축과 8x8의 관계는 실물로 한 번 잰다 [실측 필요]
+// 바닥 버튼(S1)이 눌린 동안만 보낸다: 떼진 뒤 2 s(onPad 유지)에 공중에서 돌리거나 흔든 것으로 PC가 방향을 바꾸지 않게
 void pollAccel(uint32_t now) {
   static uint32_t lastMs = 0;
-  if (!out.onPad || imuStillFor(Turn::STILL_HOLD_MS) || now - lastMs < ACCEL_MS || !txChar || !bleConnected) return;
+  if (!out.s1 || imuStillFor(Turn::STILL_HOLD_MS) || now - lastMs < ACCEL_MS || !txChar || !bleConnected) return;
   lastMs = now;
   float a[3], g[3];
   if (!readImu(a, g)) return;
@@ -581,7 +586,7 @@ void drawNow(uint32_t now) {
   const bool woke = wokeFrom() != 0;
   f.booting = !woke && now - bootMs < Face::BOOT_MS;
   f.waking = woke && now - bootMs < Face::WAKE_MS;
-  f.fault = !f.booting && (!eyeMotion.valid || now - eyeMotion.sampleMs > 350);
+  f.fault = !f.booting && imuFault(now - bootMs, eyeMotion.valid, now - eyeMotion.sampleMs);
   f.radio = bleConnected;
   f.recognised = out.showLinked;
   f.onPad = out.onPad;
@@ -600,14 +605,14 @@ void drawNow(uint32_t now) {
   displayFace(o, eyeMotion.x, eyeMotion.y, now);
 }
 
-// 배터리 그림을 3 s 보이기 시작한다. docked: 도크 위에서 띄움
+// 배터리 그림을 보이기 시작한다(도크 위 3 s, 평소 2 s). docked: 도크 위에서 띄움
 void showBatt(uint32_t now, bool docked) {
   battShowPct = toPercent(readVbat());  // 충전 중에는 충전 전류 때문에 배터리 핀이 조금 높게 읽힌다. 잰 %를 그대로 보인다
-  battShowUntil = now + BATT_SHOW_MS;
+  battShowUntil = now + (docked ? BATT_SHOW_MS : TAP_BATT_MS);
   battShowDocked = docked;
 }
 
-// 배터리 그림: 3 s 동안 그림만 그리고 잠은 미룬다. 도크 위에서 띄웠는데 그 사이 들어 올려 도크가 풀리면(잠 요청 0) 깸 눈부터 평소처럼 켠다
+// 배터리 그림: 보이는 동안 그림만 그리고 잠은 미룬다. 도크 위에서 띄웠는데 그 사이 들어 올려 도크가 풀리면(잠 요청 0) 깸 눈부터 평소처럼 켠다
 bool battShowing(uint32_t now) {
   if (!battShowUntil) return false;
   if (battShowDocked && out.sleepReq == 0) battShowUntil = 0, bootMs = now;
@@ -673,9 +678,16 @@ void tick(uint32_t now) {
   if (out.s1 != wasS1) dial.reset(), dialLevel = 0;  // 놓은 방향이 셔틀 다이얼의 0. 뗄 때의 0은 CubeLogic이 보낸다
   // 두드림 횟수 눈: 센 두드림마다(taps.lastMs가 바뀜). 내려놓는 쿵 · 세 번 뒤 버린 두드림은 세지 않는다
   static uint32_t seenTapMs = 0;
+  bool tapped = false;
   if (taps.lastMs != seenTapMs) {
     seenTapMs = taps.lastMs;
-    if (!out.tapMute) touchSequence.hit(taps.lastMs, TapCounter::DTAP_MS);
+    if (!out.tapMute) touchSequence.hit(taps.lastMs, TapCounter::DTAP_MS), tapped = true;
+  }
+  // 한 번 두드림의 배터리 그림은 그 사이 두드림 · 돌림(다이얼) · 들기 · 놓기가 오면 바로 끝내고 그 동작의 화면으로 넘어간다.
+  // 그림을 띄운 두드림은 0.6 s 전에 세어져 여기 걸리지 않는다
+  if (battShowUntil && !battShowDocked && (tapped || out.s1 != wasS1 || dialLevel != 0)) {
+    battShowUntil = 0;
+    if (tapped) battCutTapMs = taps.lastMs;
   }
 
   static bool irOn = false;

@@ -1,17 +1,19 @@
 #pragma once
-// 셔틀 다이얼 판정: 빨리 돌린 것이 아니라 놓은 방향에서 돌린 각도로 본다. 30도 넘으면 ±1, 60도 넘으면 ±2,
-// 내려갈 때는 5도 더(55 · 25도). 천천히(2 dps) 돌려도 같은 단계가 된다. 아두이노 헤더 없이 PC에서 시험한다
+// 셔틀 다이얼 판정: 빨리 돌린 것이 아니라 놓은 방향에서 돌린 각도로 본다. 45도 넘으면 ±1, 90도 넘으면 ±2,
+// 내려갈 때는 5도 더(85 · 40도). 천천히(2 dps) 돌려도 같은 단계가 된다. 아두이노 헤더 없이 PC에서 시험한다
+// 처음 30 · 60도였던 것을 덜 민감하게 올렸다
 #include <math.h>
 #include <stdint.h>
 
 class Dial {
  public:
-  static constexpr float SLOW_DEG = 30.0f, FAST_DEG = 60.0f, HYST_DEG = 5.0f;
+  static constexpr float SLOW_DEG = 45.0f, FAST_DEG = 90.0f, HYST_DEG = 5.0f;
   // 정말 가만함: 가속도가 가만하고 위에서 본 회전이 1 dps 미만인 채 1 s. 일부러 천천히(2 dps) 돌리는 것은 여기에 들지 않는다
   // 1 dps는 켜질 때 잡은 자이로 영점의 남은 오차(0.1 dps 안팎)보다 넉넉히 크다
   static constexpr float REST_DPS = 1.0f;
   static constexpr float REST_MS = 1000.0f;
-  // 가만할 때 이 안이면 각도를 0으로 다시 잡는다(돌리다 쉰 20도는 지킨다)
+  // 가만할 때 이 안이면 각도를 0으로 다시 잡는다. 0단계(SLOW_DEG 아래)에서 가만하면 어느 각도든 지금 방향이 새 0이다:
+  // 패드에서 밀며 조금씩 틀어진 각도가 쌓여 고르기가 저절로 열리지 않게. 1단계 이상에서 쉬면 그 단계를 지킨다
   static constexpr float REZERO_DEG = 10.0f;
 
   static int8_t levelFor(float angle, int8_t cur) {
@@ -34,7 +36,7 @@ class Dial {
     if (!onPad) return level_;
     if (rest_) {
       // 가만한 동안은 적분하지 않아 영점 오차가 쌓이지 않는다
-      if (fabsf(angle_) < REZERO_DEG) angle_ = 0;
+      if (level_ == 0 || fabsf(angle_) < REZERO_DEG) angle_ = 0;
     } else {
       angle_ += rate * dt;
     }
