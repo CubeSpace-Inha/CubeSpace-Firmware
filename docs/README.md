@@ -26,7 +26,7 @@
 | | [02-USB](03-인터페이스/02-USB.md) | 패드 ↔ PC USB 줄 규격 |
 | | [04-시험-벡터](03-인터페이스/04-시험-벡터.md) | 펌웨어·PC 공용 시험 벡터 |
 
-하드웨어 제작 파일과 생성 스크립트는 [`hardware/`](../hardware/README.md), 광학 상수 도구는 [`optics/`](../optics/README.md), 측정 도구는 [`measure/`](../measure/README.md)에 있다.
+하드웨어 제작 파일은 [`hardware/`](../hardware/README.md), 광학 상수 도구는 [`optics/`](../optics/README.md), 측정 도구는 [`measure/`](../measure/README.md)에 있다.
 
 ## 다른 저장소에 있는 문서
 
