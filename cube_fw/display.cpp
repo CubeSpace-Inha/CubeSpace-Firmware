@@ -82,7 +82,7 @@ void displayOff() {
 }
 
 // 색 · 밝기 한도(원래 draw()와 같은 계산): 켜진 칸이 많아도 합이 한도를 넘지 않게 고르게 줄인다
-static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim) {
+static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim, uint8_t iconLevel = 255) {
   using namespace cube_eyes;
   const uint8_t peak = dim ? EYE_SLEEP_PEAK : EYE_PEAK;
   const uint16_t limit = dim ? DIM_LED_DUTY : NORMAL_LED_DUTY;
@@ -97,6 +97,10 @@ static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], 
   if (duty > limit)
     for (auto& px : mapped)
       for (auto& c : px) c = uint32_t(c) * limit / duty;
+  // 도안 숨 쉬기는 한도를 거친 뒤 채널에 건다(앞에서 걸면 한도에 먹혀 안 보이고 어두운 색은 0이 된다)
+  if (iconLevel != 255)
+    for (auto& px : mapped)
+      for (auto& c : px) c = iconLevel ? scaleLit(c, iconLevel) : 0;  // 0은 완료 번쩍의 꺼짐: 바닥 1을 주지 않는다
   push(mapped);
 }
 
@@ -125,8 +129,6 @@ void displayFace(const FaceOut& f, uint32_t now) {
         color[i] = c;
       }
     }
-    if (f.iconLevel != 255)
-      for (uint8_t i = 0; i < 64; i++) level[i] = (uint16_t)level[i] * f.iconLevel / 255;
   } else if (!sceneFrame(scenes, f, level, color)) {
     faceFrame(f, level, color);
   }
@@ -134,5 +136,5 @@ void displayFace(const FaceOut& f, uint32_t now) {
   if (f.batt) {
     for (uint8_t i : {6, 7}) level[i] = 255, color[i] = f.batt == 2 ? BATT_RED : BATT_ORANGE;
   }
-  capAndPush(level, color, f.dim);
+  capAndPush(level, color, f.dim, f.icon ? f.iconLevel : 255);
 }

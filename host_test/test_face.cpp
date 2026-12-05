@@ -687,6 +687,31 @@ static void test_task_none() {
   for (uint32_t t = 5000; t < 7000; t += 100) assert(stepAt(r.F, t, 0).iconLevel == 255);
 }
 
+// 번쩍이던 중 task가 2를 벗어나면 어두운 구간이 바로 끝난다
+static void test_flash_ends_when_task_leaves_2() {
+  Rig r;
+  r.run(1500, normal());
+  Face& F = r.F;
+  stepAt(F, 5000, 1);
+  assert(stepAt(F, 6000, 2).iconLevel == 0);
+  assert(stepAt(F, 6100, 0).iconLevel == 255);
+  stepAt(F, 7000, 1);
+  assert(stepAt(F, 8000, 2).iconLevel == 0);
+  assert(stepAt(F, 8100, 1).iconLevel == 255);  // 숨쉬기 시작은 가장 밝게
+}
+
+// 밝기는 도안 칸 밝기가 아니라 한도를 거친 채널 값에 건다(F1)
+static void test_scale_lit() {
+  assert(scaleLit(0, 64) == 0);
+  assert(scaleLit(2, 64) == 1);
+  assert(scaleLit(8, 64) == 2);
+  assert(scaleLit(8, 255) == 8);
+  assert(scaleLit(1, 0) == 1);  // 바닥 1: 숨쉬는 동안 아이콘이 완전히 꺼지지 않는다
+  // 예전 문제: display.cpp EYE_PEAK = 8일 때 어두운 색(0x30)에 level 64를 먼저 걸면 채널이 0이라 아이콘이 사라졌다
+  assert(cube_eyes::channel(0x30, 0, 64, 8) == 0);
+  assert(scaleLit(cube_eyes::channel(0x30, 0, 255, 8), 64) >= 1);
+}
+
 int main() {
   test_touch_scene_from_last_tap();
   test_dial_scene_from_level();
@@ -711,6 +736,7 @@ int main() {
   test_eyes_one_row_down(); test_on_surface_blue_searching_green(); test_linked_pulse_only_first();
   test_unlink_is_not_reconnecting(); test_dial_arrow_follows_level_not_motion();
   test_breath_level(); test_task_breathes_icon(); test_task_done_flash(); test_task_none();
+  test_flash_ends_when_task_leaves_2(); test_scale_lit();
   std::puts("face OK");
   return 0;
 }

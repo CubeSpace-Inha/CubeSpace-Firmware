@@ -40,6 +40,13 @@ struct FaceOut {
   uint8_t iconLevel = 255;               // 앱 도안 밝기(작업 중 숨 쉬기 · 완료 번쩍). 눈 · 장면 그림에는 걸지 않는다
 };
 
+// 숨 쉬기 밝기를 한도를 거친 채널 값에 건다. 켜진 채널은 최소 1(숨 쉬는 동안 아이콘이 완전히 꺼지지 않게)
+inline uint8_t scaleLit(uint8_t ch, uint8_t level) {
+  if (ch == 0) return 0;
+  const uint8_t v = (uint8_t)(((uint16_t)ch * level + 127) / 255);
+  return v < 1 ? 1 : v;
+}
+
 // AI 작업 중 아이콘 숨 쉬기: BREATH_MS 주기로 255 ↔ BREATH_MIN(실행이 시작된 때 가장 밝게 시작). 완료는 TASK_FLASH_MS 동안 꺼졌다 돌아온다
 constexpr uint32_t BREATH_MS = 2000, TASK_FLASH_MS = 200;
 constexpr uint8_t BREATH_MIN = 64;
@@ -161,6 +168,7 @@ class Face {
     if (in.task != task_) {
       if (in.task == 1) taskAt_ = now;
       else if (in.task == 2) flashAt_ = now, flash_ = true;
+      if (in.task != 2) flash_ = false;  // 2를 벗어나면 어두운 구간도 바로 끝난다
       task_ = in.task;
     }
     if (flash_ && now - flashAt_ >= TASK_FLASH_MS) flash_ = false;

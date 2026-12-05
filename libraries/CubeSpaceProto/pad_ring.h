@@ -16,7 +16,7 @@ struct Ring {
 };
 
 constexpr uint8_t PR_LEN = 20, PR_SPIN_LIT = 3;
-constexpr uint32_t PR_STEP_MS = 60;
+constexpr uint32_t PR_STEP_MS = 50;  // 돌기 한 칸 = 패드 한 장(50 ms), 한 바퀴 1000 ms
 
 // 20자리의 PC 좌표 칸 번호. 위 줄 0~5, 오른쪽 6~9, 아래 줄 10~15, 왼쪽 16~19. 판 밖은 -1
 static inline void pr_positions(uint8_t row, uint8_t col, int16_t out[PR_LEN]) {
@@ -33,9 +33,11 @@ static inline void pr_positions(uint8_t row, uint8_t col, int16_t out[PR_LEN]) {
 
 // 칸 1~6의 둘레를 cells(판 좌표)에 칸 글자로 얹는다. off · 판 밖 자리 · rings[0]은 건드리지 않는다
 static inline void pr_paint(const Ring rings[7], uint32_t ms, bool rotated, char cells[384]) {
+  // 깜빡임을 먼저, 돌기를 나중에 그린다: 꺼진 깜빡임 둘레가 겹친 돌기 자리를 덮어 지우지 않게
+  for (int pass = 0; pass < 2; pass++)
   for (int slot = 1; slot <= 6; slot++) {
     const Ring& g = rings[slot];
-    if (g.mode == RING_OFF) continue;
+    if (g.mode == RING_OFF || (g.mode == RING_SPIN) != (pass == 1)) continue;
     int16_t p[PR_LEN];
     pr_positions(g.row, g.col, p);
     int head = (int)((ms / PR_STEP_MS) % PR_LEN);

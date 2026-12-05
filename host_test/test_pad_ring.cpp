@@ -42,12 +42,12 @@ static void test_spin() {
   assert(cells[105] == '2' && cells[129] == '2' && cells[153] == '2');
   assert(countNot(cells, '.') == 3);
   fill(cells, '.');
-  pr_paint(rings, 60, false, cells);
+  pr_paint(rings, 50, false, cells);
   assert(cells[106] == '2' && cells[105] == '2' && cells[129] == '2');
   assert(countNot(cells, '.') == 3);
   char a[384];
   fill(a, '.');
-  pr_paint(rings, 1200, false, a);
+  pr_paint(rings, 1000, false, a);
   fill(cells, '.');
   pr_paint(rings, 0, false, cells);
   assert(memcmp(a, cells, 384) == 0);
@@ -61,7 +61,7 @@ static void test_spin_edge_keeps_speed() {
   pr_paint(rings, 0, false, cells);
   assert(countNot(cells, '.') == 0);
   fill(cells, '.');
-  pr_paint(rings, 6 * 60, false, cells);
+  pr_paint(rings, 6 * 50, false, cells);
   assert(cells[4] == '1' && countNot(cells, '.') == 1);
 }
 
@@ -70,7 +70,7 @@ static void test_blink() {
   rings[3] = {RING_BLINK, 5, 10};
   int16_t p[PR_LEN];
   pr_positions(5, 10, p);
-  uint32_t times[3] = {0, 60, 777};
+  uint32_t times[3] = {0, 50, 777};
   for (uint32_t ms : times) {
     char cells[384];
     fill(cells, '.');
@@ -103,6 +103,30 @@ static void test_rotated() {
   assert(countNot(cells, '.') == 3);
 }
 
+static void test_blink_does_not_black_out_spin() {
+  Ring rings[7];
+  rings[1] = {RING_SPIN, 5, 5};
+  rings[2] = {RING_BLINK, 5, 10};  // 두 둘레가 9열 5~8줄을 같이 쓴다
+  int16_t p1[PR_LEN], p2[PR_LEN];
+  pr_positions(5, 5, p1);
+  pr_positions(5, 10, p2);
+  auto shared = [&](int16_t c) {
+    for (int k = 0; k < PR_LEN; k++) if (p1[k] == c) return true;
+    return false;
+  };
+  char cells[384];
+  // ms 0: 앞머리 0 → 켜진 자리 k = 0, 19, 18
+  fill(cells, '.');
+  pr_paint(rings, 0, false, cells);
+  assert(cells[p1[0]] == '1' && cells[p1[19]] == '1' && cells[p1[18]] == '1');
+  for (int i = 0; i < PR_LEN; i++) if (!shared(p2[i])) assert(cells[p2[i]] == 'b');
+  // 앞머리가 7인 때(ms 350): 켜진 k = 7, 6, 5 중 6 · 7이 겹치는 자리. 깜빡임 글자가 덮으면 안 된다
+  fill(cells, '.');
+  pr_paint(rings, 7 * PR_STEP_MS, false, cells);
+  assert(shared(p1[6]) && shared(p1[7]));
+  assert(cells[p1[5]] == '1' && cells[p1[6]] == '1' && cells[p1[7]] == '1');
+}
+
 int main() {
   test_positions_inside();
   test_positions_corners();
@@ -111,6 +135,7 @@ int main() {
   test_blink();
   test_off_and_overlay();
   test_rotated();
+  test_blink_does_not_black_out_spin();
   printf("pad_ring OK\n");
   return 0;
 }
