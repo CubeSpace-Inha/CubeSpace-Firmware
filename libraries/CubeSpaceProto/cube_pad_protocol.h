@@ -15,7 +15,7 @@ enum : uint8_t {
   CMD_ACK = 0x02,     // [02][slot][cell]  패드가 이 큐브를 인식함 -> 큐브가 연결 상태가 됨
   CMD_APP = 0x03,     // [03][이름...]     app 이름(18자 이하). 이름이 없으면 null
   CMD_ICON = 0x04,    // [04][idx][최대 16바이트]  8x8 아이콘 조각. 전체 193바이트(RGB 192 + CRC-8 1)
-  CMD_TASK = 0x05,    // [05][state]       0 없음, 1 진행, 2 완료, 3 실패
+  CMD_TASK = 0x05,    // [05][state]       0 없음, 1 실행 중, 2 완료(확인 전). 3은 쓰지 않는다(실패는 CMD_ERROR)
   CMD_UNLINK = 0x06,  // [06]              연결 해제. 큐브는 인식 없음으로 돌아가 5 s 뒤 적외선을 끄고 120 s 가만하면 잔다
   CMD_ERROR = 0x07,   // [07][on]          큰 에러 표시(테두리 빨강 깜빡임). on 1 켬, 0 끔
   CMD_IDENT = 0x08,   // [08][t]           식별: 불빛을 t x 10 ms 동안 끈다(최대 2550 ms)
@@ -93,6 +93,12 @@ static inline uint8_t cp_batt(uint8_t* out, uint8_t seq, uint8_t slot, uint16_t 
 static inline uint8_t cp_dial(uint8_t* out, uint8_t seq, uint8_t slot, int8_t level) {
   out[0] = EV_DIAL; out[1] = seq; out[2] = slot; out[3] = (uint8_t)level;
   return 4;
+}
+
+static inline uint8_t cp_task(uint8_t* out, uint8_t state) {
+  out[0] = CMD_TASK;
+  out[1] = state;
+  return 2;
 }
 
 static inline uint8_t cp_error(uint8_t* out, bool on) {

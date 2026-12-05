@@ -101,6 +101,17 @@ int main() {
   assert(P("Y2" "0010" + std::string(256, 'A'), &c) && c.dataLen == 128);
   assert(!P("Y2" "0010" + std::string(258, 'A'), &c));
 
+  // task · ring 줄
+  assert(P("task,3,1", &c) && c.kind == PC_TASK && c.slot == 3 && c.task == 1);
+  assert(P("task,3,0", &c) && c.task == 0);
+  assert(P("task,3,2", &c) && c.task == 2);
+  assert(!P("task,3,3", &c) && !P("task,7,1", &c) && !P("task,3", &c) && !P("task,3,1,0", &c));
+  assert(P("ring,2,off", &c) && c.kind == PC_RING && c.slot == 2 && c.ring == RING_OFF);
+  assert(P("ring,2,spin,5,10", &c) && c.ring == RING_SPIN && c.row == 5 && c.col == 10);
+  assert(P("ring,6,blink,12,20", &c) && c.ring == RING_BLINK && c.row == 12 && c.col == 20);
+  assert(!P("ring,2,spin,13,0", &c) && !P("ring,2,spin,0,21", &c) && !P("ring,2,off,1,1", &c));
+  assert(!P("ring,2,spin,5", &c) && !P("ring,2,turn,5,10", &c) && !P("ring,0,off", &c));
+
   std::puts("test_pad_lines ok");
   return 0;
 }

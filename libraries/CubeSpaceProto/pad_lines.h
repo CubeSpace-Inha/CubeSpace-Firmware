@@ -5,8 +5,9 @@
 #include <string.h>
 #include "cube_pad_protocol.h"
 #include "pic.h"
+#include "pad_ring.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -15,6 +16,9 @@ struct PadCmd {
   uint8_t slot;  // 1~6
   uint16_t ms;   // ident
   bool on;       // error
+  uint8_t task;  // task: 0 없음, 1 실행 중, 2 완료
+  RingMode ring; // ring
+  uint8_t row, col;  // ring: 큐브 아래 4 x 4 칸의 왼쪽 위(행 0~12, 열 0~20)
   CpLed led;
   uint8_t scene;                 // pic 계열
   uint16_t picLen, picCrc, offset;
@@ -114,6 +118,26 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
   if (!strcmp(f[0], "ack") || !strcmp(f[0], "unlink")) {
     if (nf != 2) return false;
     out->kind = f[0][0] == 'a' ? PC_ACK : PC_UNLINK;
+    return true;
+  }
+  if (!strcmp(f[0], "task")) {
+    if (nf != 3 || !num(f[2], 2, &v)) return false;
+    out->kind = PC_TASK;
+    out->task = (uint8_t)v;
+    return true;
+  }
+  if (!strcmp(f[0], "ring")) {  // 칸 = 앱의 큐브 번호(둘레 색)
+    unsigned r = 0, c = 0;
+    if (nf == 3 && !strcmp(f[2], "off")) {
+      out->ring = RING_OFF;
+    } else if (nf == 5 && (!strcmp(f[2], "spin") || !strcmp(f[2], "blink")) && num(f[3], 12, &r) && num(f[4], 20, &c)) {
+      out->ring = f[2][0] == 's' ? RING_SPIN : RING_BLINK;
+      out->row = (uint8_t)r;
+      out->col = (uint8_t)c;
+    } else {
+      return false;
+    }
+    out->kind = PC_RING;
     return true;
   }
   if (!strcmp(f[0], "ident")) {

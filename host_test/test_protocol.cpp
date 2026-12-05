@@ -30,6 +30,8 @@ int main() {
 
   assert(cp_accel(b, 1, 2, -120, 450) == 7 && b[0] == 0x8C && (int16_t)(b[3] | b[4] << 8) == -120 && (int16_t)(b[5] | b[6] << 8) == 450);
 
+  assert(cp_task(b, 2) == 2 && b[0] == 0x05 && b[1] == 2);
+
   puts("protocol ok");
   return 0;
 }
