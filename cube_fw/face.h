@@ -93,10 +93,9 @@ inline bool tapShowsBatt(bool recognised, bool onPad, bool iconRows, bool sleepi
 // 고정 모양(두드림 사각형 · 다이얼 그림 · 블루투스 기호 · 센서 끊김)은 renderState가 x · y를 쓰지 않아 그대로다. 아래 끝을 넘으면 render가 잘리지 않게 멈춘다
 constexpr int EYE_DOWN = 1;
 
-// 눈 · 기호 한 장(칸 밝기 0~255와 색). eyeX · eyeY: 기울임을 따라 옮겨 갈 만큼(followsMotion일 때만)
-inline void faceFrame(const FaceOut& f, int eyeX, int eyeY, uint8_t (&level)[64], uint32_t (&color)[64]) {
-  const bool follow = cube_eyes::followsMotion(f.state);
-  cube_eyes::renderState(f.state, f.elapsed, follow ? eyeX : 0, (follow ? eyeY : 0) + EYE_DOWN,
+// 눈 · 기호 한 장(칸 밝기 0~255와 색). 눈은 기울임을 따라 움직이지 않는다
+inline void faceFrame(const FaceOut& f, uint8_t (&level)[64], uint32_t (&color)[64]) {
+  cube_eyes::renderState(f.state, f.elapsed, 0, EYE_DOWN,
                          f.gauge | (f.gaugeEdge ? 0x80 : 0), level, color);
   if (f.state == cube_eyes::State::Landing) {
     // 눈 색이 놓인 뒤 상태(무선 없음 파랑 · 연결 초록)를 따르고, 흰 반짝임 칸은 그대로 둔다
