@@ -253,7 +253,13 @@ void pollTurn() {
 
   // 센 흔들림은 중력 방향을 못 믿는 구간이라 아래 turn.step이 건너뛰기 전에 본다
   const uint32_t shakeNow = millis();
-  if (shakeDetect.step(sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), shakeNow, !s1Down)) {
+  const float mag = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  const bool shook = shakeDetect.step(mag, shakeNow, !s1Down);
+  if (shakeDetect.counted()) {
+    if (shook) Serial.printf("SHAKE 봉우리 %.1fg 6/6 → 흔들기\n", mag);
+    else Serial.printf("SHAKE 봉우리 %.1fg %u/6\n", mag, (unsigned)shakeDetect.count());
+  }
+  if (shook) {
     face.shake(shakeNow);
     taps.clear();
     shakeUntil = shakeNow + Face::SHAKE_MS;
