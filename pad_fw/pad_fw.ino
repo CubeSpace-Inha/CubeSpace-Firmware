@@ -206,7 +206,7 @@ void handle(const PadCmd& c) {
     if (ROTATED_180) po_rotate180(cells, PL_CELLS);
     return;
   }
-  if (c.kind >= PC_PIC) return handlePic(c);
+  if (c.kind >= PC_PIC && c.kind <= PC_PIC_CLEAR) return handlePic(c);  // 그림 줄은 이어진 번호, task·ring은 그 뒤라 빼야 한다
   const uint8_t s = c.slot;
   if (c.kind == PC_RING) {  // 앱 칸 번호라 ann 검사 앞에서 받는다
     rings[s] = {(RingMode)c.ring, c.row, c.col};
