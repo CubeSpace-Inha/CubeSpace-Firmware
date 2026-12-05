@@ -633,6 +633,60 @@ static void test_dial_scene_from_level() {
   assert(r.last.state == State::TiltRightFar && r.last.elapsed == 0);
 }
 
+static void test_breath_level() {
+  assert(breathLevel(0) == 255);
+  assert(breathLevel(1000) >= 63 && breathLevel(1000) <= 65);
+  assert(breathLevel(500) >= 158 && breathLevel(500) <= 161);
+  assert(breathLevel(2000) == 255);
+  assert(breathLevel(3000) == breathLevel(1000));
+  for (uint32_t ms = 50; ms <= 1000; ms += 50) assert(breathLevel(ms) <= breathLevel(ms - 50));
+}
+
+static FaceOut stepAt(Face& F, uint32_t t, uint8_t task) {
+  FaceIn in = normal();
+  in.now = t;
+  in.task = task;
+  return F.step(in);
+}
+
+static void test_task_breathes_icon() {
+  Rig r;
+  r.run(1500, normal());
+  Face& F = r.F;
+  const uint32_t t = 5000;
+  assert(stepAt(F, t, 1).icon && stepAt(F, t, 1).iconLevel == 255);
+  FaceOut o = stepAt(F, t + 1000, 1);
+  assert(o.icon && o.iconLevel >= 63 && o.iconLevel <= 65);
+  assert(stepAt(F, t + 2000, 1).iconLevel == 255);
+}
+
+static void test_task_done_flash() {
+  Rig r;
+  r.run(1500, normal());
+  Face& F = r.F;
+  stepAt(F, 5000, 1);
+  stepAt(F, 5500, 1);
+  const uint32_t T = 6000;
+  assert(stepAt(F, T, 2).iconLevel == 0);
+  assert(stepAt(F, T + 199, 2).iconLevel == 0);
+  assert(stepAt(F, T + 200, 2).iconLevel == 255);
+  assert(stepAt(F, T + 5000, 2).iconLevel == 255);
+  // 0에서 곧바로 2로
+  stepAt(F, 20000, 0);
+  assert(stepAt(F, 20100, 2).iconLevel == 0);
+  assert(stepAt(F, 20299, 2).iconLevel == 0);
+  assert(stepAt(F, 20300, 2).iconLevel == 255);
+  // 2가 이어지는 동안 다시 번쩍이지 않는다
+  assert(stepAt(F, 21000, 2).iconLevel == 255);
+  assert(stepAt(F, 21100, 2).iconLevel == 255);
+}
+
+static void test_task_none() {
+  Rig r;
+  r.run(1500, normal());
+  for (uint32_t t = 5000; t < 7000; t += 100) assert(stepAt(r.F, t, 0).iconLevel == 255);
+}
+
 int main() {
   test_touch_scene_from_last_tap();
   test_dial_scene_from_level();
@@ -656,6 +710,7 @@ int main() {
   test_error_failed(); test_battery_corner_not_eyes(); test_link_loss_then_reconnecting(); test_boot_and_waking();
   test_eyes_one_row_down(); test_on_surface_blue_searching_green(); test_linked_pulse_only_first();
   test_unlink_is_not_reconnecting(); test_dial_arrow_follows_level_not_motion();
+  test_breath_level(); test_task_breathes_icon(); test_task_done_flash(); test_task_none();
   std::puts("face OK");
   return 0;
 }

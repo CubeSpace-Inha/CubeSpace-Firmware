@@ -125,6 +125,8 @@ void displayFace(const FaceOut& f, uint32_t now) {
         color[i] = c;
       }
     }
+    if (f.iconLevel != 255)
+      for (uint8_t i = 0; i < 64; i++) level[i] = (uint16_t)level[i] * f.iconLevel / 255;
   } else if (!sceneFrame(scenes, f, level, color)) {
     faceFrame(f, level, color);
   }

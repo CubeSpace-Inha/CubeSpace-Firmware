@@ -102,6 +102,7 @@ CubeOut out;                 // 마지막 출력
 bool ackPending = false;     // CMD_ACK를 받음(다음 틱의 사건)
 bool assignPending = false;  // CMD_ASSIGN을 받음(다음 틱의 사건)
 bool unlinked = false;       // CMD_UNLINK 뒤 다시 CMD_ACK가 올 때까지
+uint8_t aiTask = 0;          // CMD_TASK 값(0 없음, 1 AI 작업 실행 중, 2 완료)
 // DOCK_N을 믿지 않기로 한 판정(CubeOut.dockPinBad). 깊은 잠을 지나도 남게 RTC 메모리에 둔다(전원이 꺼지면 다시 믿는다)
 RTC_DATA_ATTR bool rtcDockPinBad = false;
 uint16_t vbatMv = 0;         // 배터리 핀 mV(0 = 아직 못 읽음). pollBattery가 100 ms마다 정한다
@@ -613,7 +614,11 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
     case CMD_UNLINK:
       Serial.println("UNLINK");
       unlinked = true;
+      aiTask = 0;
       ackPending = false;  // 같은 묶음에서 ACK 뒤에 온 UNLINK가 이긴다(안 지우면 그 틱에 다시 인식돼 적외선을 켠 채 잠들지 않는다)
+      break;
+    case CMD_TASK:
+      if (n >= 2 && d[1] <= 2) aiTask = d[1];
       break;
     case CMD_ERROR:
       if (n < 2) return;
@@ -651,6 +656,7 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
 void handleDrop(uint8_t upTo) {
   dropDoneLink = upTo;
   mySlot = 0;
+  aiTask = 0;
   bigError = false;  // 에러 표시는 PC가 다시 붙을 때 다시 보낸다. 남겨 두면 PC가 꺼져도 에러 눈이 끊김 표시를 가린다
   Serial.println("BLE 끊김");
 }
@@ -734,6 +740,7 @@ void drawNow(uint32_t now) {
   f.touches = touchSequence.count(now);
   f.touchAt = touchAtMs;
   f.batt = battMarkNow;
+  f.task = aiTask;
   const FaceOut o = face.step(f);  // 끊김 · 인식된 순간을 놓치지 않게 매 틱 부른다
   if (now - lastDraw < 33) return;
   lastDraw = now;

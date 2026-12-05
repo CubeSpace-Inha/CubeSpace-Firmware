@@ -25,6 +25,7 @@ struct FaceIn {
   uint8_t touches = 0;                   // 두드림 횟수 표시(TouchSequence)
   uint32_t touchAt = 0;                  // 마지막으로 센 두드림 시각: 두드림 칸 장면은 여기서부터 돈다(같은 횟수가 이어져도)
   uint8_t batt = 0;                      // battMark 값
+  uint8_t task = 0;                      // CMD_TASK: 0 없음, 1 AI 작업 실행 중, 2 완료(확인 전)
 };
 
 struct FaceOut {
@@ -36,7 +37,16 @@ struct FaceOut {
   uint8_t gauge = 0;                     // 다이얼 그림에서 채운 칸 수(eyes.h GAUGE)
   bool gaugeEdge = false;                // 방금 채운 앞끝을 밝게
   uint32_t landColor = 0;                // 놓기 그림(Landing)의 '#' 칸 색: 놓인 뒤 상태의 눈 색
+  uint8_t iconLevel = 255;               // 앱 도안 밝기(작업 중 숨 쉬기 · 완료 번쩍). 눈 · 장면 그림에는 걸지 않는다
 };
+
+// AI 작업 중 아이콘 숨 쉬기: BREATH_MS 주기로 255 ↔ BREATH_MIN(실행이 시작된 때 가장 밝게 시작). 완료는 TASK_FLASH_MS 동안 꺼졌다 돌아온다
+constexpr uint32_t BREATH_MS = 2000, TASK_FLASH_MS = 200;
+constexpr uint8_t BREATH_MIN = 64;
+inline uint8_t breathLevel(uint32_t ms) {
+  const float ph = 6.2831853f * (float)(ms % BREATH_MS) / (float)BREATH_MS;
+  return (uint8_t)(BREATH_MIN + (255 - BREATH_MIN) * (1.0f + cosf(ph)) / 2.0f + 0.5f);
+}
 
 // IMU 오류(센서 끊김 화면): 값을 아직 못 믿거나(가속도가 1 g에서 벗어난 채 시작) 0.35 s 넘게 안 옴.
 // 켜거나 깬 뒤 IMU_GRACE_MS 동안은 보지 않는다: 들어 올려 깨우면 첫 값이 흔들려 빨간 테두리가 잠깐 떴다
@@ -148,6 +158,15 @@ class Face {
     if (now - linkAt_ >= LINKED_MS) pulse_ = false;
     if (find_ && now - findAt_ >= FIND_MS) find_ = false;
 
+    if (in.task != task_) {
+      if (in.task == 1) taskAt_ = now;
+      else if (in.task == 2) flashAt_ = now, flash_ = true;
+      task_ = in.task;
+    }
+    if (flash_ && now - flashAt_ >= TASK_FLASH_MS) flash_ = false;
+    if (flash_) o.iconLevel = 0;
+    else if (in.task == 1) o.iconLevel = breathLevel(now - taskAt_);
+
     if (in.sleepReq) {
       o.state = State::Asleep;
       return o;
@@ -214,6 +233,9 @@ class Face {
   }
 
   bool hadLink_ = false, hadRadio_ = false, lost_ = false, pulse_ = false, pulsedOnce_ = false, wasAnim_ = false, find_ = false, shaking_ = false, putting_ = false;
+  uint8_t task_ = 0;  // 직전 task
+  bool flash_ = false;
+  uint32_t taskAt_ = 0, flashAt_ = 0;  // task가 1이 된 때 · 2가 된 때
   uint8_t airLevel_ = 0;  // 보이는 공중 두드림 단계(0 없음)
   int8_t gaugeDir_ = 0, dialLv_ = 0;
   uint8_t gaugeStep_ = 0;
