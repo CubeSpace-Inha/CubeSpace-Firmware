@@ -1,5 +1,6 @@
 // 패드(ESP32-S3-Zero) 펌웨어: 센서 77개 → F 줄, PC가 보낸 그림(W 줄)을 LED에, 큐브 최대 6개 BLE 중앙
 // loop(코어 1): 50 ms마다 센서 읽기 → F 줄과 LED 다시 그림, 큐브 사건 → E·C·D·B·A 줄, PC 줄 해석. 시리얼은 loop만 쓴다
+// PC의 task 줄은 큐브 숨 쉬기로, ring 줄은 패드 둘레 불빛으로 간다(ring은 앱의 큐브 칸 1~6, 큐브 연결과 상관없다)
 // 앱의 ping 줄이 5 s 끊기면 그림을 지우고 큐브 인식을 푼다(pad_out.h PcWatch)
 // 무선(코어 0)은 cubes.cpp. 패드는 문턱값 판정·짝짓기를 하지 않는다(PC가 한다)
 #include <Arduino.h>
@@ -36,6 +37,7 @@ struct Announced {
 } ann[7];
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
+Ring rings[7];         // 앱 큐브 칸(1~6)마다 둘레 불빛. 무선 칸(ann)과 번호가 다를 수 있다. loop만 읽고 쓴다
 PadButton button;
 PressBlink pressBlink;  // 옆 버튼을 누르면 테두리가 두 번 깜빡인다
 PcWatch pc;  // 앱이 살아 있는지(pad_out.h)
@@ -111,6 +113,7 @@ void pumpEvents() {
 // hello는 PC가 새로 읽기 시작했다는 뜻이라 쌓여 있던 줄은 버리고 H부터 보낸다
 void sendHello() {
   outCount = 0;
+  memset(rings, 0, sizeof rings);  // 새로 읽는 앱에게 옛 둘레 불빛을 남기지 않는다
   uint16_t z[PO_ZEROS];
   scanZeros(z);
   uint8_t m[6];
@@ -140,12 +143,14 @@ void unlinkCubes() {
     const uint8_t unlink[1] = {CMD_UNLINK};
     cubesSend(s, g, unlink, 1);
     cubesSetError(s, g, false);
+    cubesSetTask(s, g, 0);  // 대기 중인 task 1이 인식 풀기 뒤에 가면 큐브가 계속 숨 쉰다
   }
 }
 
 // 앱이 없어졌다(ping이 5 s 없음): 그림을 지우고 큐브 인식을 푼다(패드만 켜진 채 큐브가 밤새 방전하지 않게)
 void pcLost() {
   memset(cells, '.', sizeof cells);
+  memset(rings, 0, sizeof rings);
   unlinkCubes();
   say("# app quiet %lu ms: frame cleared, cubes unlinked\n", (unsigned long)PO_PC_QUIET_MS);
 }
@@ -203,6 +208,10 @@ void handle(const PadCmd& c) {
   }
   if (c.kind >= PC_PIC) return handlePic(c);
   const uint8_t s = c.slot;
+  if (c.kind == PC_RING) {  // 앱 칸 번호라 ann 검사 앞에서 받는다
+    rings[s] = {(RingMode)c.ring, c.row, c.col};
+    return;
+  }
   if (!ann[s].up) return;  // PC가 붙었다고 알지 못하는 칸의 명령은 버린다
   const uint16_t g = ann[s].gen;
   uint8_t p[3];
@@ -220,6 +229,7 @@ void handle(const PadCmd& c) {
       break;
     case PC_LED: cubesSetLed(s, g, c.led); break;
     case PC_ERROR: cubesSetError(s, g, c.on); break;
+    case PC_TASK: cubesSetTask(s, g, c.task); break;
     default: break;
   }
 }
@@ -265,7 +275,10 @@ void frameTick(uint32_t t0) {
   else dropF++;
   int a = ledsPoll(t0);
   if (a) say(a > 0 ? "# adapter on: LED_EN HIGH\n" : "# adapter off: LED_EN LOW\n");
-  ledsDraw(cells, irSeen.led, pressBlink.level(millis()), millis());
+  static char painted[PL_CELLS];  // 스택이 작아 정적으로 둔다. 둘레를 얹은 복사본만 그린다
+  memcpy(painted, cells, sizeof painted);
+  pr_paint(rings, millis(), ROTATED_180, painted);
+  ledsDraw(painted, irSeen.led, pressBlink.level(millis()), millis());
 }
 
 void restartPad() {

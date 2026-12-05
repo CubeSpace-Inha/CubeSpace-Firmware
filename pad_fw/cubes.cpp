@@ -50,8 +50,9 @@ struct Slot {
   char mac[18] = "";
   QueueHandle_t hiQ = nullptr;     // 바로 쓸 명령(ASSIGN·ACK·UNLINK·IDENT)
   SemaphoreHandle_t wake = nullptr;  // 쓰기 태스크 깨우기(태스크 알림은 BLE 쓰기 기다림을 풀어 버린다)
-  // LED·에러는 칸마다 마지막 값만 남긴다(pendMux로 지킨다)
-  bool hasLed = false, hasErr = false, errOn = false;
+  // LED·에러·task는 칸마다 마지막 값만 남긴다(pendMux로 지킨다)
+  bool hasLed = false, hasErr = false, errOn = false, hasTask = false;
+  uint8_t task = 0;
   CpLed led;
   uint16_t pendGen = 0;
   // 그림 차례(pendMux로 지킨다): 지금 전송 하나와 받은 차례대로의 지우기. 패킷은 이 칸의 쓰기 태스크만 꺼내 순서가 지켜진다
@@ -279,14 +280,19 @@ bool takePending(uint8_t i, Cmd* c) {
   c->txId = 0;
   c->clr = false;
   portENTER_CRITICAL(&pendMux);
-  const bool ledErr = s.hasErr || s.hasLed;
+  const bool ledErr = s.hasErr || s.hasTask || s.hasLed;
   const bool pic = s.tx.busy() || s.clrCount;
   c->slot = i + 1;
   if (pic && !(ledErr && s.lastPic) && nextPic(s, c)) {
     s.lastPic = true;
   } else if (s.hasErr) {
     c->n = cp_error(c->d, s.errOn);
-    s.hasErr = false;
+    s.hasErr = false;  // task는 같이 대기해도 그대로 둔다(다음 차례에 나간다)
+    s.lastPic = false;
+    c->gen = s.pendGen;
+  } else if (s.hasTask) {
+    c->n = cp_task(c->d, s.task);
+    s.hasTask = false;
     s.lastPic = false;
     c->gen = s.pendGen;
   } else if (s.hasLed) {
@@ -409,7 +415,7 @@ void cubesSetLed(uint8_t slot, uint16_t gen, const CpLed& led) {
   if (!slotOk(slot)) return;
   Slot& s = slots[slot - 1];
   portENTER_CRITICAL(&pendMux);
-  if (s.pendGen != gen) s.hasLed = s.hasErr = false, s.pendGen = gen;  // 다른 큐브에 남은 값은 버린다
+  if (s.pendGen != gen) s.hasLed = s.hasErr = s.hasTask = false, s.pendGen = gen;  // 다른 큐브에 남은 값은 버린다
   s.led = led;
   s.hasLed = true;
   portEXIT_CRITICAL(&pendMux);
@@ -420,9 +426,20 @@ void cubesSetError(uint8_t slot, uint16_t gen, bool on) {
   if (!slotOk(slot)) return;
   Slot& s = slots[slot - 1];
   portENTER_CRITICAL(&pendMux);
-  if (s.pendGen != gen) s.hasLed = s.hasErr = false, s.pendGen = gen;
+  if (s.pendGen != gen) s.hasLed = s.hasErr = s.hasTask = false, s.pendGen = gen;
   s.errOn = on;
   s.hasErr = true;
+  portEXIT_CRITICAL(&pendMux);
+  xSemaphoreGive(s.wake);
+}
+
+void cubesSetTask(uint8_t slot, uint16_t gen, uint8_t state) {
+  if (!slotOk(slot)) return;
+  Slot& s = slots[slot - 1];
+  portENTER_CRITICAL(&pendMux);
+  if (s.pendGen != gen) s.hasLed = s.hasErr = s.hasTask = false, s.pendGen = gen;
+  s.task = state;
+  s.hasTask = true;
   portEXIT_CRITICAL(&pendMux);
   xSemaphoreGive(s.wake);
 }
