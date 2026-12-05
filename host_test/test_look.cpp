@@ -56,7 +56,7 @@ static bool checkState(const char* what, State st, const LookFrame (&frames)[N],
       o.elapsed = t;
       uint8_t lv[64];
       uint32_t col[64];
-      faceFrame(o, 0, 0, lv, col);
+      faceFrame(o, lv, col);
       ok = same(lv, col, f, what) && ok;
       if (!exact) break;
     }
@@ -82,7 +82,7 @@ static bool checkDial(const char* what, int8_t level, const LookFrame (&frames)[
     assert(!o.icon);
     uint8_t lv[64];
     uint32_t col[64];
-    faceFrame(o, 0, 0, lv, col);
+    faceFrame(o, lv, col);
     ok = same(lv, col, f, what) && ok;
   }
   return ok;

@@ -176,19 +176,19 @@ static int rowsLit(const uint8_t (&f)[64], int& top, int& bottom) {
 static void test_eyes_one_row_down() {
   uint8_t f[64]; uint32_t c[64]; int top, bottom;
   FaceOut o; o.state = State::Ready; o.elapsed = 0;  // 둥근 눈
-  faceFrame(o, 0, 0, f, c);
+  faceFrame(o, f, c);
   assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);  // 받은 그림은 2~4줄
-  o.state = State::Failed;  // 큰 에러는 스스로 흔들리고 기울임은 따르지 않는다
-  faceFrame(o, 0, 2, f, c);
+  o.state = State::Failed;  // 큰 에러는 스스로 흔들린다
+  faceFrame(o, f, c);
   assert(rowsLit(f, top, bottom) == 12 && top == 3 && bottom == 5);
   o.state = State::Lifted;  // 들린 눈은 2x2로 한 줄 낮게(시안 09)
-  faceFrame(o, 0, 0, f, c);
+  faceFrame(o, f, c);
   assert(rowsLit(f, top, bottom) == 8 && top == 4 && bottom == 5);
   o.state = State::TouchTwo;  // 4x4 사각형은 2~5줄 그대로
-  faceFrame(o, 0, 2, f, c);
+  faceFrame(o, f, c);
   assert(rowsLit(f, top, bottom) == 16 && top == 2 && bottom == 5);
   o.state = State::TiltLeftFar; o.gauge = 10;  // 다이얼 그림은 위쪽 반원(0~3줄) 그대로
-  faceFrame(o, 0, 2, f, c);
+  faceFrame(o, f, c);
   assert(rowsLit(f, top, bottom) == 26 && top == 0 && bottom == 3);  // 4 + 6 + 8 + 8칸
 }
 
@@ -198,7 +198,7 @@ static void test_on_surface_blue_searching_green() {
   FaceOut x, y; x.state = State::OnSurface; y.state = State::Searching;
   for (uint32_t ms : {0u, 3900u, 4000u}) {  // 둥근 눈 · 반쯤 감김 · 깜빡임
     x.elapsed = y.elapsed = ms;
-    faceFrame(x, 0, 0, a, ca); faceFrame(y, 0, 0, b, cb);
+    faceFrame(x, a, ca); faceFrame(y, b, cb);
     for (int i = 0; i < 64; i++) assert(!a[i] == !b[i]);
   }
   assert(cube_eyes::rgb(State::OnSurface) == cube_eyes::rgb(State::Offline));
@@ -467,7 +467,7 @@ static void test_dizzy_frames() {
     q.F.shake(q.now);
     q.run(at[k] + 1, normal());
     uint8_t lv[64]; uint32_t co[64];
-    faceFrame(q.last, 0, 0, lv, co);
+    faceFrame(q.last, lv, co);
     for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
       const char ch = SHAKE_FRAMES[idx[k]][row][col];
       if (ch == '.') assert(lv[row * 8 + col] == 0);
@@ -488,7 +488,7 @@ static void test_landing_frames() {
     q.run(at[k] + 1, in);
     assert(q.last.state == State::Landing);
     uint8_t lv[64]; uint32_t co[64];
-    faceFrame(q.last, 0, 0, lv, co);
+    faceFrame(q.last, lv, co);
     for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
       const char ch = PUT_FRAMES[k][row][col];
       if (ch == '.') assert(lv[row * 8 + col] == 0);
@@ -583,7 +583,7 @@ static void check_air(int lv, const char* const (*fr)[8], const uint32_t* pal, c
     q.F.airTap(q.now, lv);
     q.run(at[k] + 1, normal());
     uint8_t lv8[64]; uint32_t co[64];
-    faceFrame(q.last, 0, 0, lv8, co);
+    faceFrame(q.last, lv8, co);
     for (int row = 0; row < 8; row++) for (int col = 0; col < 8; col++) {
       const char ch = fr[idx[k]][row][col];
       if (ch == '.') assert(lv8[row * 8 + col] == 0);

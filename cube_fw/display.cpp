@@ -112,7 +112,7 @@ void displayBatt(uint8_t pct, uint32_t elapsed) {
 
 void displayRaw(const uint8_t (&level)[64], const uint32_t (&color)[64]) { capAndPush(level, color, false); }
 
-void displayFace(const FaceOut& f, int8_t eyeX, int8_t eyeY, uint32_t now) {
+void displayFace(const FaceOut& f, uint32_t now) {
   using namespace cube_eyes;
   uint8_t level[64];
   uint32_t color[64];
@@ -126,7 +126,7 @@ void displayFace(const FaceOut& f, int8_t eyeX, int8_t eyeY, uint32_t now) {
       }
     }
   } else if (!sceneFrame(scenes, f, level, color)) {
-    faceFrame(f, eyeX, eyeY, level, color);
+    faceFrame(f, level, color);
   }
   // 배터리 부족: 오른쪽 위 두 칸을 도안 · 눈 위에 겹친다
   if (f.batt) {

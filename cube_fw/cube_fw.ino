@@ -253,7 +253,13 @@ void pollTurn() {
 
   // 센 흔들림은 중력 방향을 못 믿는 구간이라 아래 turn.step이 건너뛰기 전에 본다
   const uint32_t shakeNow = millis();
-  if (shakeDetect.step(sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]), shakeNow, !s1Down)) {
+  const float mag = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  const bool shook = shakeDetect.step(mag, shakeNow, !s1Down);
+  if (shakeDetect.counted()) {
+    if (shook) Serial.printf("SHAKE 봉우리 %.1fg 6/6 → 흔들기\n", mag);
+    else Serial.printf("SHAKE 봉우리 %.1fg %u/6\n", mag, (unsigned)shakeDetect.count());
+  }
+  if (shook) {
     face.shake(shakeNow);
     taps.clear();
     shakeUntil = shakeNow + Face::SHAKE_MS;
@@ -731,7 +737,7 @@ void drawNow(uint32_t now) {
   const FaceOut o = face.step(f);  // 끊김 · 인식된 순간을 놓치지 않게 매 틱 부른다
   if (now - lastDraw < 33) return;
   lastDraw = now;
-  displayFace(o, eyeMotion.x, eyeMotion.y, now);
+  displayFace(o, now);
 }
 
 // 배터리 그림을 보이기 시작한다(도크 위 3 s, 평소 2 s). docked: 도크 위에서 띄움
@@ -892,7 +898,7 @@ void setup() {
     FaceOut o;
     o.state = cube_eyes::State::SensorError;
     for (uint32_t t = 0;; t += 50) {
-      displayFace(o, 0, 0, t), delay(50);
+      displayFace(o, t), delay(50);
       if (t == IMU_MISSING_OFF_MS) powerOff("IMU 없음");  // USB로 전원이 남으면 오류 눈을 계속 보인다
     }
   }
@@ -968,7 +974,7 @@ void loop() {
   const uint32_t now = millis();
   FaceIn f;
   f.now = now;
-  displayFace(face.step(f), eyeMotion.x, eyeMotion.y, now);
+  displayFace(face.step(f), now);
   if ((int32_t)(now - tryAt) < 0) return;
   const bool pinDock = dockPinLow();
   const bool dock = pinDock || vbatMv > CubeLogic::DOCK_MV;
