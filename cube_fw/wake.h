@@ -6,11 +6,7 @@ enum : uint8_t { SLEEP_IDLE = 1, SLEEP_DOCK = 2 };  // CubeOut.sleepReq 값과 �
 
 // 깊은 잠 동안 이만큼마다 타이머로 깨 배터리만 본다: IMU 알림이 안 와도 셀이 보호 차단(2.5 V 아래면 폐기)까지 닳지 않게
 // 잠든 전류(8x8 대기 전류 포함)를 재기 전이라 15분. 재고 나서 늘린다
-#ifdef CS_SLEEP_TEST
-constexpr uint32_t TIMER_WAKE_S = 20;  // 잠-깸 시험에서 타이머 길을 실물로 보려고 짧게
-#else
 constexpr uint32_t TIMER_WAKE_S = 900;
-#endif
 // 켜기 하한(V_BOOT_MIN, LED 끈 가벼운 부하). 잠든 큐브도 가벼운 부하라 타이머 점검도 이 값을 쓴다
 constexpr uint16_t V_BOOT_MIN_MV = 3700;
 // 도크 위인데 하한 아래로 읽힌 타이머 점검이 이만큼 잇달면(900 s면 2시간) 충전이 안 되는 것으로 보고 끈다(접점 불량 · 충전기 고장)

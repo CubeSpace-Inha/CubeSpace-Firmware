@@ -59,24 +59,6 @@ arduino-cli compile --fqbn esp32:esp32:waveshare_esp32_s3_zero:USBMode=hwcdc,CDC
 > - 패드가 큐브 6개를 한 번에 붙들려면 라이브러리를 다시 빌드해 넣어야 한다([`libbuild/README.md`](libbuild/README.md)). 설치본 그대로면 **큐브 칸 수가 3으로 줄고** 컴파일 때 `#warning`이 나온다.
 > - `pad_fw.ino`의 `ROTATED_180`은 **`true`가 기본**이다(패드를 180° 돌려 놓고 씀). 판 그대로 쓰려면 `false`로 바꿔 다시 올린다.
 
-### 큐브 개발용 플래그
-
-`--build-property "compiler.cpp.extra_flags=<플래그>"`로 넘긴다. `build.extra_flags`는 USB 설정을 덮어쓰므로 쓰지 않는다.
-
-| 플래그               | 쓰임                                                                                                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-DCS_NO_DOCK_SLEEP` | USB로 켠 개발용. USB 전원이 배터리 핀에 4.4 V 넘게 보여 도크로 판단돼 곧 잠드는 것을 막는다. DOCK_N 핀으로 보는 도크는 그대로 동작한다. **조립해 내보내는 큐브에는 쓰지 않는다** |
-| `-DCS_PIN_VIEW`      | 진단용 핀 보기. 잠들지 않고 무선도 켜지 않은 채, 큐브가 읽는 입력(도크 핀 · 바닥 버튼 · 배터리 핀)을 윗면에 보인다                                                               |
-| `-DCS_SLEEP_TEST`    | 잠-깸 시험. 부팅 3 s 뒤 `sleepNow`를 부르고, 깨면 깬 원인과 횟수를 시리얼에 찍는다. 무선은 켜지 않는다                                                                           |
-
-예:
-
-```sh
-arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc \
-  --libraries libraries --build-path build/cube_fw_dev \
-  --build-property "compiler.cpp.extra_flags=-DCS_NO_DOCK_SLEEP" cube_fw
-```
-
 ## 🧪 호스트 시험
 
 보드 없이 PC에서 돈다. `test_*.cpp`마다 `g++ -std=c++17`로 빌드해 실행한다.

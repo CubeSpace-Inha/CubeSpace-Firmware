@@ -15,5 +15,3 @@ void displayFace(const FaceOut& f, uint32_t now);
 void displayOff();
 // 도크 위 배터리 그림(face.h battIcon). pct 255 = 모름. 배터리 장면을 올렸으면 그것(elapsed = 보이기 시작한 뒤 ms)
 void displayBatt(uint8_t pct, uint32_t elapsed);
-// 칸 밝기 · 색을 그대로 그린다(밝기 한도는 같다). 핀 보기(CS_PIN_VIEW)가 쓴다
-void displayRaw(const uint8_t (&level)[64], const uint32_t (&color)[64]);

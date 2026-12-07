@@ -489,10 +489,10 @@ static void test_dock_pin_bad_restored() {
   assert(r.n(EV_DOCK) == 0 && r.last.dockPinBad && r.last.sleepReq == 0);
 }
 
-// USB 개발용(CS_NO_DOCK_SLEEP)은 배터리 핀을 이 값으로 자른다: 도크에 한 번 올렸다 내리면 풀려야 한다
-static void test_no_dock_clamp_releases() {
+// 배터리 핀이 도크 머물기 값(DOCK_OFF_MV) 바로 아래면 전압으로는 도크가 아니다: 핀 도크는 핀이 풀리면 풀리고, 핀이 없으면 도크가 아니다
+static void test_pin_dock_releases_below_off_mv() {
   Rig r;
-  CubeIn dk = base(); dk.vbatMv = CubeLogic::NO_DOCK_CLAMP_MV; dk.dockPin = true;
+  CubeIn dk = base(); dk.vbatMv = (uint16_t)(CubeLogic::DOCK_OFF_MV - 1); dk.dockPin = true;
   r.run(1000, dk);
   assert(r.last.docked);
   dk.dockPin = false;
@@ -502,7 +502,7 @@ static void test_no_dock_clamp_releases() {
   r.run(1000, dk);
   assert(r.last.onPad && r.last.ir);
   Rig q;  // 도크가 아니면 USB 전압도 도크가 아니다
-  CubeIn usb = pressed(); usb.vbatMv = CubeLogic::NO_DOCK_CLAMP_MV;
+  CubeIn usb = pressed(); usb.vbatMv = (uint16_t)(CubeLogic::DOCK_OFF_MV - 1);
   q.run(3000, usb);
   assert(!q.last.docked && q.last.ir && q.n(EV_DOCK) == 0);
 }
@@ -808,7 +808,7 @@ int main() {
   test_link_lost_after_ack_sleeps(); test_brief_link_loss_keeps_awake();
   test_dial_repeats_while_turned(); test_single_tap(); test_assign_restarts_desk(); test_unlink_clears_recognition();
   test_dock_lift_then_place_quickly();
-  test_place_reaction_tick_after_dock(); test_dock_pin_stuck_low_on_pad(); test_no_dock_clamp_releases();
+  test_place_reaction_tick_after_dock(); test_dock_pin_stuck_low_on_pad(); test_pin_dock_releases_below_off_mv();
   test_no_tap_at_or_after_release(); test_tap_clear_only_on_confirmed_release();
   test_desk_moving_relights_ir(); test_desk_beacon(); test_dock_pin_stuck_low_in_hand(); test_dock_pin_bad_restored();
   puts("cube_logic OK");

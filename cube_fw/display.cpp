@@ -114,7 +114,6 @@ void displayBatt(uint8_t pct, uint32_t elapsed) {
   capAndPush(level, color, false);
 }
 
-void displayRaw(const uint8_t (&level)[64], const uint32_t (&color)[64]) { capAndPush(level, color, false); }
 
 void displayFace(const FaceOut& f, uint32_t now) {
   using namespace cube_eyes;

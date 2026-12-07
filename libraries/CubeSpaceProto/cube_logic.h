@@ -47,8 +47,6 @@ class CubeLogic {
   static constexpr uint32_t DOCK_PIN_BAD_MS = 10000;
   static constexpr uint16_t DOCK_MV = 4400;           // 초과면 USB 5 V가 배터리 핀에 보임(도크에서는 셀 전압이라 핀으로 본다)
   static constexpr uint16_t DOCK_OFF_MV = 4300;       // 도크 확정 뒤에는 이 아래로 내려가야 떨어진 것(떨림 방지)
-  // USB 개발용(CS_NO_DOCK_SLEEP)이 배터리 핀을 자르는 값. 도크 머물기(≥ 4300)보다 낮아야 핀 도크가 풀린다
-  static constexpr uint16_t NO_DOCK_CLAMP_MV = DOCK_OFF_MV - 1;
   static constexpr uint32_t DIAL_REPEAT_MS = 1000;    // 돌려 둔 동안 같은 단계를 다시 보내는 간격(알림을 잃어도 끝없이 넘기지 않게)
   static constexpr uint32_t DIAL_ZERO_AGAIN_MS = 300; // 0으로 돌아온 뒤 0을 한 번 더 보내는 때
   static constexpr uint32_t PAD_HOLD_MS = 2000;       // 뗀 뒤에도 패드 위로 치는 시간(적외선도 이만큼 더 켠다, 3 s에서 줄임)

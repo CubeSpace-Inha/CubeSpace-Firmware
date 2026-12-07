@@ -4,7 +4,6 @@
 // 두드림은 가속도의 위아래 충격으로, 돌림은 자이로를 중력 축(위아래) 방향으로 적분해서 본다
 // 탭 엔진은 두 번째 두드림 뒤에도 조용한 구간을 확인하고서야 알려 줘 느려서, 두드림은 직접 판정한다
 // 돌림은 모두 셔틀 다이얼이다: 놓은 방향을 0으로 두고, 돌려 둔 정도(제자리 · 조금 · 많이)가 바뀔 때마다 패드로 알린다
-// 빌드 선택: -DCS_SLEEP_TEST 잠-깸 시험(관문 1), -DCS_NO_DOCK_SLEEP USB로 켠 개발용(USB 전압만 도크로 안 봄, firmware/README.md)
 #include <BLE2902.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -199,7 +198,7 @@ void calibrate() {
 // ■ [센서] 깊은 잠에서 움직임으로 깨우기(QMI8658 Wake on Motion)
 // ============================================================
 // 출처: QMI8658A Datasheet Rev A(QST Doc# 13-52-25) 12.5절 그림 25 WoM 절차, 표 22 CTRL1 · CTRL2 · CTRL8, 표 28 명령 0x08,
-// 표 39 CAL1_L/H, 5.10.4절 CTRL9 주고받기, 표 24 STATUS1 bit2. 시험 빌드(CS_SLEEP_TEST)가 단계마다 결과를 찍는다
+// 표 39 CAL1_L/H, 5.10.4절 CTRL9 주고받기, 표 24 STATUS1 bit2
 // 측정 속도 · 문턱 · 켠 직후 무시할 샘플 수는 잠든 종류마다 다르다(wake.h womFor: 도크는 건드림, 유휴는 집어 듦)
 
 // CTRL9 명령: 끝남(STATUSINT 0x2D bit7)을 기다렸다가 CTRL_CMD_ACK(0x00)로 닫는다
@@ -225,9 +224,6 @@ bool imuArmMotionWake(uint8_t kind) {
   const bool done = ok && imuCommand(0x08);               // CTRL_CMD_WRITE_WOM_SETTING
   ok = done && imuWrite(0x08, 0x01);                      // CTRL7: 가속도만 켬
   imuRead(imuAddr, 0x2F, &st, 1);                         // STATUS1을 읽어 지난 알림 래치를 지운다
-#ifdef CS_SLEEP_TEST
-  Serial.printf("WoM 설정: 쓰기 %s, CTRL9 끝남 %s, STATUS1 0x%02X\n", ok ? "ok" : "실패", done ? "ok" : "없음", st);
-#endif
   return ok;
 }
 
@@ -801,10 +797,6 @@ void tick(uint32_t now) {
   in.moving = !imuStillFor(Turn::STILL_HOLD_MS);
   in.vbatMv = vbatMv;
   in.dockPin = dockPinRaw();
-#ifdef CS_NO_DOCK_SLEEP
-  // USB 개발용: USB 전압만 도크로 보지 않는다(DOCK_N 핀은 그대로). 도크 머물기 값보다 낮게 잘라야 핀 도크가 풀린다
-  if (in.vbatMv > CubeLogic::NO_DOCK_CLAMP_MV) in.vbatMv = CubeLogic::NO_DOCK_CLAMP_MV;
-#endif
   in.assignSeen = assignPending;
   in.tap1Raw = tap1Pending;
   in.tap2Raw = tap2Pending;
@@ -873,22 +865,13 @@ void setup() {
   Serial.begin(115200);
   // USB가 PC에 꽂혀 있는데 시리얼을 읽는 프로그램이 없으면 출력이 버퍼가 빌 때까지 loop를 붙잡아
   // S1 · 두드림 반응이 늦어진다. 기다리지 않고 버리게 한다
-#ifdef CS_SLEEP_TEST
-  Serial.setTxTimeoutMs(100);  // 시험 기록이 잠들기 전 flush에서 버려지지 않게(0이면 flush가 버퍼를 비워 버린다)
-#else
   Serial.setTxTimeoutMs(0);
-#endif
   displayBegin();
   sceneStoreBegin();
   sceneStoreLoad(putScene);
-#ifndef CS_SLEEP_TEST
   // 도크 잠에서 깼는데 아직 도크 위(DOCK_N LOW, S1 안 눌림)면 EV_DOCK · 잠드는 화면 · 무선 없이 다시 잔다. 건드려 깼으면(타이머가 아닌 깸:
   // IMU 움직임 · 도크 핀 흔들림) 그 전에 배터리 그림을 3 s 보인다. 도크를 떠났으면 CubeLogic이 500 ms 뒤 취소하고 평소처럼 켠다
-#ifdef CS_NO_DOCK_SLEEP
-  const bool voltDock = false;  // USB 개발용은 USB 전압을 도크로 보지 않는다
-#else
   const bool voltDock = readVbat() * 1000 > CubeLogic::DOCK_MV;
-#endif
   const bool stillDocked = (dockPinLow() && digitalRead(S1_PIN) == HIGH) || voltDock;
   const DockWake dw = dockWake(wokeFrom(), wokeByTimer(), stillDocked);
   logic.dockPinBad(rtcDockPinBad);
@@ -898,7 +881,6 @@ void setup() {
     displayBatt(battShowPct, 0);  // IMU 켜기 · 영점(약 1 s) 동안에도 보이게 바로 그린다
   }
   if (dw != DockWake::Boot) Serial.printf("아직 도크 위: %s 다시 잠듦\n", dw == DockWake::ShowBatt ? "배터리 그림 3 s 뒤" : "곧바로");
-#endif
   if (!startImu()) {
     // IMU 없이는 잠들지도 깨지도 못한다: 오류 눈을 10 s 보이고 전원을 끈다(GPIO6 hold로는 리셋해도 IMU 전원이 안 끊긴다)
     Serial.println("QMI8658을 찾지 못함(I2C 0x6A · 0x6B): 10 s 뒤 전원 끔");
@@ -914,9 +896,7 @@ void setup() {
   Serial.printf("RESET %s, WAKE %s, 깬 횟수 %lu, 타이머 점검 %lu, 잠든 종류 %u, GPIO5 %s, 배터리 핀 %.0f mV\n", resetReasonName(),
                 wakeCauseName(), (unsigned long)wakeCount(), (unsigned long)timerChecks(), wokeFrom(),
                 dockPinLow() ? "LOW(도크)" : "HIGH", readVbat() * 1000);
-#ifndef CS_SLEEP_TEST
   Serial.println(HELP);
-#endif
   bootMs = millis();
   // loop가 5 s 멈추면(sdkconfig CONFIG_ESP_TASK_WDT_TIMEOUT_S 5, 패닉 리셋) 다시 시작한다. loop의 가장 긴 막힘은 cal 영점 약 0.7 s
   enableLoopWDT();
@@ -938,25 +918,6 @@ bool pollPowerButton() {
   return off;
 }
 
-#ifdef CS_PIN_VIEW
-// 핀 보기(진단용, -DCS_PIN_VIEW): 잠들지 않고 무선도 켜지 않는다. 큐브가 읽는 입력을 윗면에 그대로 보인다(실물에서 도크를 못 알아볼 때)
-//   모서리 네모(2x2) = 도크 핀 GPIO5: 빨강 LOW(도크로 봄) · 초록 HIGH
-//   맨 끝 줄(8칸)    = 바닥 버튼 S1:  빨강 눌림 · 초록 안 눌림
-//   가운데 네모(2x2) = 배터리 핀:     파랑 4.4 V 초과(USB로 봄) · 흰색 그 아래
-void loop() {
-  static uint32_t last = 0;
-  if (millis() - last < 100) return;
-  last = millis();
-  const bool dockLow = digitalRead(DOCK_PIN) == LOW, s1 = digitalRead(S1_PIN) == LOW, usb = readVbat() > USB_V;
-  uint8_t level[64] = {};
-  uint32_t color[64] = {};
-  auto px = [&](int x, int y, uint32_t c) { level[y * 8 + x] = 255, color[y * 8 + x] = c; };
-  for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++) px(x, y, dockLow ? 0xFF0000 : 0x00FF00);
-  for (int x = 0; x < 8; x++) px(x, 7, s1 ? 0xFF0000 : 0x00FF00);
-  for (int y = 3; y < 5; y++) for (int x = 3; x < 5; x++) px(x, y, usb ? 0x0000FF : 0xFFFFFF);
-  displayRaw(level, color);
-}
-#elif !defined(CS_SLEEP_TEST)
 void loop() {
   if (pollPowerButton()) return;
   pollTurn();
@@ -968,27 +929,3 @@ void loop() {
   const uint32_t now = millis();
   if (now != lastTick) lastTick = now, tick(now);
 }
-#else
-// 잠-깸 시험(관문 1): 본 빌드와 같은 sleepNow를 부팅 3 s 뒤 부른다. 도크 위(배터리 핀 > 4.4 V)면 도크 경로로 2 s 가만히 기다린다
-// 무선 · CubeLogic은 켜지 않는다. 깨어 있는 동안은 무선 없음(Offline · OnSurface) 눈이 보인다
-constexpr uint32_t TEST_AWAKE_MS = 3000;
-
-void loop() {
-  static uint32_t tryAt = TEST_AWAKE_MS;
-  if (pollPowerButton()) return;
-  pollTurn();
-  pollBattery();
-  const uint32_t now = millis();
-  FaceIn f;
-  f.now = now;
-  displayFace(face.step(f), now);
-  if ((int32_t)(now - tryAt) < 0) return;
-  const bool pinDock = dockPinLow();
-  const bool dock = pinDock || vbatMv > CubeLogic::DOCK_MV;
-  if (dock && !imuStillFor(DOCK_STILL_MS)) return;
-  Serial.printf("잠 시도: %s 경로, GPIO5 %s, 배터리 핀 %u mV, 지난 깸 %s, 깬 횟수 %lu\n", dock ? "도크" : "유휴",
-                pinDock ? "LOW" : "HIGH", vbatMv, wakeCauseName(),
-                (unsigned long)wakeCount());
-  if (!sleepNow(dock ? SLEEP_DOCK : SLEEP_IDLE)) tryAt = now + SLEEP_RETRY_MS, startImu();
-}
-#endif
