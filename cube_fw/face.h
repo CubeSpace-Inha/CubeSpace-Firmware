@@ -21,7 +21,6 @@ struct FaceIn {
   bool error = false;                    // CMD_ERROR
   bool iconRows = false;                 // 받은 CMD_LED 도안에 켜진 칸이 있음(8줄 모두 0이면 안 묶인 큐브)
   int8_t dial = 0;                       // 셔틀 다이얼 단계
-  int8_t tiltX = 0;                      // 눈 기울임(eyes.h Motion.x)
   uint8_t touches = 0;                   // 두드림 횟수 표시(TouchSequence)
   uint32_t touchAt = 0;                  // 마지막으로 센 두드림 시각: 두드림 칸 장면은 여기서부터 돈다(같은 횟수가 이어져도)
   uint8_t batt = 0;                      // battMark 값
@@ -109,6 +108,13 @@ inline bool tapShowsBatt(bool recognised, bool onPad, bool iconRows, bool sleepi
 // 눈은 받은 그림(2~4줄)보다 한 칸 아래에 그린다. eyes.h는 고치지 않고 y만 더한다
 // 고정 모양(두드림 사각형 · 다이얼 그림 · 블루투스 기호 · 센서 끊김)은 renderState가 x · y를 쓰지 않아 그대로다. 아래 끝을 넘으면 render가 잘리지 않게 멈춘다
 constexpr int EYE_DOWN = 1;
+
+// 표정과 그 표정을 대체하는 저장 장면은 마지막 패드 보정 방향을 쓴다.
+inline bool isExpression(const FaceOut& f) {
+  using namespace cube_eyes;
+  return !f.icon && (!fixedShape(f.state) || f.state == State::Landing || f.state == State::Dizzy ||
+                     (f.state >= State::AirTouch1 && f.state <= State::AirTouch3));
+}
 
 // 눈 · 기호 한 장(칸 밝기 0~255와 색). 눈은 기울임을 따라 움직이지 않는다
 inline void faceFrame(const FaceOut& f, uint8_t (&level)[64], uint32_t (&color)[64]) {
@@ -211,7 +217,7 @@ class Face {
     // 인식된 평소(Ready)에만 도안을 그리고, 다이얼을 돌려 둔 동안은 다이얼 그림. 찾기 동안은 어느 상태든 도안
     o.icon = find_ || (st == State::Ready && in.dial == 0);
     if (dizzy || landing || air) o.icon = false;
-    // 다이얼 그림은 다이얼 단계(PC가 넘기는 방향)만 따른다. 기울임(tiltX)으로는 그리지 않는다:
+    // 다이얼 그림은 다이얼 단계만 따른다.
     // 시안에 기울임 그림이 없고, 손에 든 큐브를 기울이거나 돌려도 회전으로 보이지 않게
     // 패드가 인식하지 않은 큐브(책상 위)의 다이얼은 앱이 버리므로 그리지 않는다
     if (!o.icon && in.recognised && !dizzy && !landing && !air) st = withTilt(st, in.dial);

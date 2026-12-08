@@ -29,11 +29,15 @@ uint32_t lowSince = 0;
 uint8_t highCount = 0;
 
 // LED 줄 k(0 ~ 15, 0 = 패드 먼 쪽), 열 i(0 ~ 23). 체인 0·3은 묶음 끝 줄로 들어가 위로 간다
-void setLed(int k, int i, uint32_t color) {
-  if (k < 0 || k >= ROWS || i < 0 || i >= ROW_LEDS) return;
+bool setLed(int k, int i, uint32_t color) {
+  if (k < 0 || k >= ROWS || i < 0 || i >= ROW_LEDS) return false;
   const bool UP[CHAINS] = {true, false, false, true};
   uint8_t j = UP[k / 4] ? 3 - k % 4 : k % 4;  // 데이터가 지나가는 순서로 몇 번째 줄인가
-  leds[k / 4].setPixelColor(j * ROW_LEDS + (j % 2 == 0 ? i : ROW_LEDS - 1 - i), color);
+  const uint8_t pixel = j * ROW_LEDS + (j % 2 == 0 ? i : ROW_LEDS - 1 - i);
+  auto& chain = leds[k / 4];
+  if (chain.getPixelColor(pixel) == color) return false;
+  chain.setPixelColor(pixel, color);
+  return true;
 }
 
 bool onEdge(int k, int i) { return k == 0 || k == ROWS - 1 || i == 0 || i == ROW_LEDS - 1; }
@@ -84,22 +88,24 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], int blink, ui
   if (!ready) return;
   const uint8_t level = blink > 0 ? FLASH_LEVEL : blink < 0 ? 0 : BORDER_LEVEL;
   const uint32_t edge = Adafruit_NeoPixel::Color(level, level, level);
+  bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++) {
       if (ir[k * ROW_LEDS + i]) {
-        setLed(k, i, Adafruit_NeoPixel::Color(0, 0, IR_LEVEL));
+        changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(0, 0, IR_LEVEL));
         continue;
       }
       char ch = cells[k * ROW_LEDS + i];
       if (ch == '.') {
-        setLed(k, i, onEdge(k, i) ? edge : 0);
+        changed[k / 4] |= setLed(k, i, onEdge(k, i) ? edge : 0);
         continue;
       }
       uint8_t rgb[3];
       pl_cell_color(ch, now, WIN_LEVEL, rgb);
-      setLed(k, i, Adafruit_NeoPixel::Color(rgb[0], rgb[1], rgb[2]));
+      changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(rgb[0], rgb[1], rgb[2]));
     }
-  showAll();
+  for (uint8_t c = 0; c < CHAINS; c++)
+    if (changed[c]) leds[c].show();
 }
 
 void ledsFlashBorder() {

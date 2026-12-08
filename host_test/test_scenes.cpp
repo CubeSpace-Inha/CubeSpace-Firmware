@@ -28,7 +28,9 @@ static void test_set_rejects() {
   assert(!sc.set(7, b, n) && !sc.has(7));
   assert(!sc.set(6, b, n - 1) && !sc.has(6));
   assert(sc.set(6, b, n) && sc.has(6));
-  sc.clear(6);
+  assert(sc.clear(6) && !sc.clear(6));
+  assert(sc.set(SCENE_LIVE, b, n));
+  assert(sc.clear(SCENE_LIVE) && !sc.clear(SCENE_LIVE));
 }
 
 static void test_scene_for() {

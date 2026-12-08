@@ -256,6 +256,25 @@ int main() {
     assert(S(b, po_pic_result(b, sizeof b, 3, 6, 9)) == "G,3,6,9\n");
   }
 
+  {  // USB가 밀린 사이 떠난 큐브의 이동·조작으로 창이 다시 움직이지 않아야 한다
+    char b[96];
+    uint8_t p[7] = {};
+    const uint8_t actions[] = {EV_ACCEL, EV_PLACED, EV_TAP1, EV_TAP2, EV_TAP3, EV_DIAL};
+    for (auto kind : actions) {
+      p[0] = kind;
+      p[3] = 1;
+      assert(po_notify(b, sizeof b, 2, p, sizeof p, 50, false) == 0);
+      assert(po_notify(b, sizeof b, 2, p, sizeof p, 50, true) > 0);
+    }
+    p[0] = EV_DIAL; p[3] = 0;
+    assert(po_notify(b, sizeof b, 2, p, sizeof p, 50, false) > 0);
+    const uint8_t finalEvents[] = {EV_REMOVED, EV_SLEEP, EV_DOCK, EV_PIC, EV_LOWBATT};
+    for (auto kind : finalEvents) {
+      p[0] = kind;
+      assert(po_notify(b, sizeof b, 2, p, sizeof p, 50, false) > 0);
+    }
+  }
+
   printf("test_pad_out ok\n");
   return 0;
 }

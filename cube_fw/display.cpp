@@ -3,6 +3,7 @@
 #include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
 
+#include "orientation.h"
 #include "pins.h"
 #include "scenes.h"
 
@@ -33,10 +34,30 @@ static bool shownValid = false;
 // displayBegin 전에는 LED에 아무것도 보내지 않는다(타이머 점검 · 켜기 하한은 화면을 켜지 않고 끈다)
 static bool started = false;
 
-static void push(const uint8_t (&mapped)[64][3]) {
-  if (!started || (shownValid && memcmp(mapped, shown, sizeof(shown)) == 0)) return;
-  for (uint8_t i = 0; i < 64; i++) pixels.setPixelColor(i, mapped[i][0], mapped[i][1], mapped[i][2]);
+static uint8_t rotation = 2, faceRotation = 2;
+static bool showingFace = false;
+
+static uint8_t shownRotation() { return showingFace ? faceRotation : rotation; }
+
+static void showFrame(const uint8_t (&mapped)[64][3]) {
+  for (uint8_t i = 0; i < 64; i++)
+    pixels.setPixelColor(orientedPixel(i, shownRotation()), mapped[i][0], mapped[i][1], mapped[i][2]);
   pixels.show();
+}
+
+void displayRotation(uint8_t quarter, uint8_t faceQuarter) {
+  const uint8_t previous = shownRotation();
+  rotation = quarter;
+  faceRotation = faceQuarter;
+  if (started && shownValid && previous != shownRotation()) showFrame(shown);
+}
+
+static void push(const uint8_t (&mapped)[64][3], bool face = false) {
+  if (!started) return;
+  const uint8_t previous = shownRotation();
+  showingFace = face;
+  if (shownValid && previous == shownRotation() && memcmp(mapped, shown, sizeof(shown)) == 0) return;
+  showFrame(mapped);
   memcpy(shown, mapped, sizeof(shown));
   shownValid = true;
 }
@@ -58,14 +79,18 @@ bool displaySetScene(uint8_t scene, const uint8_t* d, uint16_t n, uint32_t now) 
   return true;
 }
 
-void displayClearScene(uint8_t scene) {
-  scenes.clear(scene);
+bool displayClearScene(uint8_t scene) {
+  const bool changed = scenes.clear(scene);
   if (scene == SCENE_LIVE || scene == SCENE_ALL) rtcPicLen = 0;
+  return changed;
 }
 
-void displaySetLed(const CpLed& led) {
+bool displaySetLed(const CpLed& led) {
+  const bool changed = !rtcHasLed || scenes.has(SCENE_LIVE) || led.r != rtcLed.r || led.g != rtcLed.g ||
+                       led.b != rtcLed.b || led.blink != rtcLed.blink || memcmp(led.rows, rtcLed.rows, sizeof(led.rows)) != 0;
   rtcLed = led;
   rtcHasLed = true;
+  return changed;
 }
 
 bool displayIconRows() {
@@ -82,7 +107,7 @@ void displayOff() {
 }
 
 // 색 · 밝기 한도(원래 draw()와 같은 계산): 켜진 칸이 많아도 합이 한도를 넘지 않게 고르게 줄인다
-static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim, uint8_t iconLevel = 255) {
+static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim, uint8_t iconLevel = 255, bool face = false) {
   using namespace cube_eyes;
   const uint8_t peak = dim ? EYE_SLEEP_PEAK : EYE_PEAK;
   const uint16_t limit = dim ? DIM_LED_DUTY : NORMAL_LED_DUTY;
@@ -101,7 +126,7 @@ static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], 
   if (iconLevel != 255)
     for (auto& px : mapped)
       for (auto& c : px) c = iconLevel ? scaleLit(c, iconLevel) : 0;  // 0은 완료 번쩍의 꺼짐: 바닥 1을 주지 않는다
-  push(mapped);
+  push(mapped, face);
 }
 
 void displayBatt(uint8_t pct, uint32_t elapsed) {
@@ -135,5 +160,5 @@ void displayFace(const FaceOut& f, uint32_t now) {
   if (f.batt) {
     for (uint8_t i : {6, 7}) level[i] = 255, color[i] = f.batt == 2 ? BATT_RED : BATT_ORANGE;
   }
-  capAndPush(level, color, f.dim, f.icon ? f.iconLevel : 255);
+  capAndPush(level, color, f.dim, f.icon ? f.iconLevel : 255, isExpression(f));
 }

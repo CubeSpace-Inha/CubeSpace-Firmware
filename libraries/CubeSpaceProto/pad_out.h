@@ -33,10 +33,16 @@ constexpr uint16_t PO_IR_ON_MV = 200, PO_IR_OFF_MV = 120, PO_IR_NOISE_MV = 30;
 constexpr int PO_SENSOR_ROWS = 7, PO_SENSOR_COLS = 11, PO_LED_ROWS = 16, PO_LED_COLS = 24;
 constexpr int PO_CUBE_LEDS = 4;  // 큐브 한 변 35 mm ≈ LED 4칸(피치 8.333 mm)
 
+// 센서 간격의 1/16 단위, 판 좌표의 오른쪽과 아래가 양수다.
+struct IrPoint { int16_t x, y; };
+
 struct IrSeen {
+  IrPoint points[7] = {};   // 일곱 번째 점은 추적 가능한 6칸을 넘었다는 표시
+  uint8_t count = 0;
   bool peak[PO_SENSORS] = {};                // 지난 프레임에 봉우리였던 센서(꺼짐 문턱을 쓴다)
   bool led[PO_LED_ROWS * PO_LED_COLS] = {};  // 켤 LED 칸(줄 × 24 + 열): 봉우리마다 4 × 4
   void update(const uint16_t mv[PO_SENSORS]) {
+    count = 0;
     uint16_t floor = mv[0];
     for (size_t i = 1; i < PO_SENSORS; i++)
       if (mv[i] < floor) floor = mv[i];
@@ -64,6 +70,9 @@ struct IrSeen {
             const int w = at(r + dr, c + dc);
             if (w >= PO_IR_NOISE_MV) sw += w, sr += dr * w, sc += dc * w;
           }
+        if (count < 7) {
+          points[count++] = {(int16_t)lroundf(16*(c + sc/sw)), (int16_t)lroundf(16*(r + sr/sw))};
+        }
         const int k0 = clamp(2 * r + (int)lroundf(2 * sr / sw), PO_LED_ROWS);
         const int i0 = clamp(2 * c + (int)lroundf(2 * sc / sw), PO_LED_COLS);
         for (int k = k0; k < k0 + PO_CUBE_LEDS; k++)
@@ -81,8 +90,12 @@ static inline int po_pic_result(char* out, size_t cap, uint8_t slot, uint8_t sce
 
 // 큐브 알림 하나 → E·D·B·A 줄. slot은 패드가 아는 칸(배정 전 큐브는 패킷 slot이 0이라 쓰지 않는다)
 // ms는 패드가 받은 시각으로 A 줄에만 쓴다(F 줄과 같은 시계)
-static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* d, size_t n, uint32_t ms) {
+static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* d, size_t n, uint32_t ms,
+                           bool linked = true) {
   if (n < 3) return 0;
+  // USB 대기 중에 끊긴 큐브의 옛 조작은 재생하지 않는다. 뗌·다이얼 정지·잠·그림 결과는 끝까지 전한다.
+  if (!linked && (d[0] == EV_PLACED || d[0] == EV_ACCEL || d[0] == EV_TAP1 || d[0] == EV_TAP2 ||
+                  d[0] == EV_TAP3 || (d[0] == EV_DIAL && n >= 4 && d[3] != 0))) return 0;
   unsigned seq = d[1];
   const char* ev = nullptr;
   switch (d[0]) {

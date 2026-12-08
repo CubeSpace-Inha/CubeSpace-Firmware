@@ -18,13 +18,19 @@ class Scenes {
     return true;
   }
   // SCENE_ALL은 장면 0까지 모두 지운다
-  void clear(uint8_t scene) {
+  bool clear(uint8_t scene) {
     if (scene == SCENE_ALL) {
-      for (uint8_t i = 0; i < PIC_SCENES; i++) len_[i] = 0;
-      return;
+      bool changed = false;
+      for (auto& len : len_) {
+        if (len) changed = true;
+        len = 0;
+      }
+      return changed;
     }
     const int i = pic_scene_index(scene);
-    if (i >= 0) len_[i] = 0;
+    if (i < 0 || !len_[i]) return false;
+    len_[i] = 0;
+    return true;
   }
   bool has(uint8_t scene) const {
     const int i = pic_scene_index(scene);

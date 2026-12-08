@@ -10,6 +10,7 @@ struct CubeIn {
   bool linkUp = false;       // BLE 연결
   bool ackSeen = false;      // 이 틱에 CMD_ACK를 받음(상태가 아니라 사건)
   bool unlinked = false;     // CMD_UNLINK 상태
+  bool workActive = false;    // 앱 작업 · 그림 전송 중이거나 이번 틱에 표시 명령으로 내용이 바뀜
   bool moving = false;       // IMU가 정지 아님
   uint16_t vbatMv = 0;       // 배터리 핀 mV(100 ms 평균, 0 = 아직 못 읽음). > 4400 mV는 USB 5 V(도크로 같이 본다)
   bool dockPin = false;      // DOCK_N(GPIO5) LOW = 도크 위. 도크에서는 배터리 핀이 셀 전압이라 이것이 도크 신호다
@@ -24,6 +25,7 @@ struct CubeOut {
   bool ir = false;
   bool s1 = false;           // 확정된 S1 눌림(CMD_ASSIGN에 놓임을 다시 알릴 때)
   bool onPad = false;
+  bool dockFacing = false;    // 유효한 도크 접점이 잡힌 첫 틱부터 화면을 고정한다
   bool docked = false;       // 도크 확정(잠드는 화면을 도크 눈으로 그릴 때)
   bool dockPinBad = false;   // DOCK_N을 믿지 않는 중(도크 밖에서도 LOW로 읽혔다). 스케치가 깊은 잠 너머로 기억한다
   bool showLinked = false;
@@ -55,7 +57,7 @@ class CubeLogic {
   // 움직임으로 못 잡아도 패드가 빛을 보고 식별할 수 있게(평균 41 mA x 2/10, 잠들 때까지만)
   static constexpr uint32_t BEACON_EVERY_MS = 10000;
   static constexpr uint32_t BEACON_ON_MS = 2000;
-  static constexpr uint32_t IDLE_LINK_MS = 120000;
+  static constexpr uint32_t IDLE_SLEEP_MS = 120000;
   static constexpr uint32_t TAP_IGNORE_MS = 300;      // 내려놓는 충격은 두드림이 아님
   static constexpr uint32_t SLEEP_ANIM_MS = 1500;     // 화면 설계 전 임시값
   static constexpr uint32_t LINK_LOST_MS = 2000;
@@ -74,7 +76,7 @@ class CubeLogic {
   CubeOut step(const CubeIn& in) {
     CubeOut o;
     const uint32_t now = in.now;
-    if (!init_) { init_ = true; lastSample_ = now - BATT_SAMPLE_MS; lastNow_ = now; }
+    if (!init_) { init_ = true; lastSample_ = now - BATT_SAMPLE_MS; lastNow_ = idleSince_ = now; }
     const uint32_t dt = now - lastNow_;
     lastNow_ = now;
 
@@ -131,6 +133,7 @@ class CubeLogic {
     o.onPad = onPad;
     o.s1 = s1_;
     o.docked = dock_;
+    o.dockFacing = dockish;
     // 눌림 원값이 닫힌 때부터 확정 300 ms 뒤까지는 충격을 두드림으로 세지 않는다
     if (in.s1Raw) lastRawHigh_ = now;
     if (in.s1Raw && !s1_) muteOn_ = true;  // 떨림으로 raw가 잠깐 떨어져도 유지
@@ -195,18 +198,18 @@ class CubeLogic {
       }
     }
 
-    // 유휴 잠: 패드 인식 없음이 움직임 없이 120 s
-    // 잠은 인식(ACK) 기준이고, 연결이 120 s 끊겨 있으면 인식했어도 풀린 것으로 본다(그때부터 유휴 120 s)
-    if (in.linkUp) linkDownMs_ = 0; else linkDownMs_ += dt;
-    const bool unrecognized = !onPad || !ackSince_ || linkDownMs_ >= IDLE_LINK_MS;
-    // 잠드는 화면 중에 움직이거나 놓이거나 인식되면 유휴 잠은 취소(패드 위에서 잠들면 안 됨). EV_SLEEP을 보낸 뒤에는 취소하지 않는다
-    if (sleepKind_ == 1 && !idleSent_ && (in.moving || pressedNow || !unrecognized)) { sleepKind_ = 0; idleOn_ = false; }
-    if (unrecognized && !dock_ && sleepKind_ == 0) {
-      if (!idleOn_ || in.moving) { idleOn_ = true; idleSince_ = now; }
-      if (now - idleSince_ >= IDLE_LINK_MS) {
-        sleepKind_ = 1; animStart_ = now; idleSent_ = false;
-      }
-    } else if (!unrecognized) idleOn_ = false;
+    // S1은 책상에서도 눌린다. 이번 놓임을 패드가 인식했을 때만 패드 위로 보고 유휴 시간을 세지 않는다.
+    // 무선 연결 상태와는 별개다. 뗌 유예가 지나거나 패드가 인식을 풀면 그때부터 2분을 센다.
+    const bool onRecognisedPad = onPad && ackSince_;
+    const bool active = in.moving || pressedNow || releasedNow || in.tap1Raw || in.tap2Raw || in.tap3Raw || in.workActive;
+    if (onRecognisedPad || dockish || active) {
+      idleSince_ = now;
+      if (sleepKind_ == 1 && !idleSent_) sleepKind_ = 0;
+    } else if (sleepKind_ == 0 && now - idleSince_ >= IDLE_SLEEP_MS) {
+      sleepKind_ = 1;
+      animStart_ = now;
+      idleSent_ = false;
+    }
 
     if (lowSent_) o.sleepReq = 3;
     else if (sleepKind_) {
@@ -216,7 +219,7 @@ class CubeLogic {
         o.sleepReq = sleepKind_;
       } else o.sleepAnim = true;
     }
-    if (beacon && (o.sleepReq || o.sleepAnim)) o.ir = false;  // 잠드는 중에는 표지 빛을 내지 않는다
+    if (o.sleepReq || (beacon && o.sleepAnim)) o.ir = false;  // 잠을 확정하면 적외선을 끄고, 잠드는 화면 중에는 표지 빛도 끈다
     return o;
   }
 
@@ -239,7 +242,7 @@ class CubeLogic {
   bool s1_ = false, s1Pend_ = false, dock_ = false, dockPend_ = false;
   bool pinBad_ = false; uint32_t pinLowPressedMs_ = 0;
   uint32_t s1Since_ = 0, dockSince_ = 0;
-  uint32_t pressAt_ = 0, relAt_ = 0, deskMs_ = 0, lastNow_ = 0, lastRawHigh_ = 0, linkDownMs_ = 0;
+  uint32_t pressAt_ = 0, relAt_ = 0, deskMs_ = 0, lastNow_ = 0, lastRawHigh_ = 0;
   bool muteOn_ = false;
   bool hasRel_ = false, ackSince_ = false, placed_ = false, unlinkedPrev_ = false;
   bool identOn_ = false, identSeen_ = false; uint32_t identUntil_ = 0;
@@ -247,6 +250,6 @@ class CubeLogic {
   int8_t dialSent_ = 0; bool dialMute_ = false, zeroAgain_ = false; uint32_t dialAt_ = 0;
   uint16_t samples_[BATT_N] = {}; uint32_t sum_ = 0; int si_ = 0, nSamples_ = 0;
   uint32_t lastSample_ = 0; bool lowSent_ = false;
-  bool idleOn_ = false; uint32_t idleSince_ = 0;
+  uint32_t idleSince_ = 0;
   uint8_t sleepKind_ = 0; uint32_t animStart_ = 0; bool skipAnim_ = false, idleSent_ = false;
 };

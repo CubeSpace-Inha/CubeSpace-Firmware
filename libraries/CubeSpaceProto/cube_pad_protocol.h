@@ -24,6 +24,7 @@ enum : uint8_t {
   CMD_PIC_BEGIN = 0x0A,  // [0A][장면][길이 u16][CRC u16]  그림 올리기 시작. 새 BEGIN은 앞 전송을 끊는다
   CMD_PIC_DATA = 0x0B,   // [0B][위치 u16][데이터 17바이트 이하]
   CMD_PIC_END = 0x0C,    // [0C][장면]  다 보냄. 큐브가 길이 · CRC · 모양을 보고 EV_PIC으로 답한다
+  CMD_PAD_MOTION = 0x0E, // [0E][가속도 seq][수신 뒤 프레임까지 ms][dx i8][dy i8][첫 이동부터 ms], 사용자 기준 오른쪽·아래 +
   CMD_PIC_CLEAR = 0x0D,  // [0D][장면]  저장한 그림 지우기(255 = 모두)
 };
 
@@ -58,6 +59,28 @@ constexpr uint8_t PIC_CHUNK = 17;     // 그림 조각 하나의 데이터 크�
 
 // 패킷을 바이트로 만들고 읽는 순수 함수(Arduino 헤더 없음, 호스트 시험용). 반환값은 바이트 수다
 struct CpLed { uint8_t r, g, b; bool blink; uint8_t rows[8]; };
+
+struct CpMotion {
+  uint8_t seq, afterMs;
+  int8_t dx, dy;  // 센서 간격의 1/16
+  uint8_t travelMs = 0;
+};
+
+static inline uint8_t cp_motion(uint8_t* p, const CpMotion& m) {
+  p[0] = CMD_PAD_MOTION;
+  p[1] = m.seq;
+  p[2] = m.afterMs;
+  p[3] = (uint8_t)m.dx;
+  p[4] = (uint8_t)m.dy;
+  p[5] = m.travelMs;
+  return 6;
+}
+
+static inline bool cp_parse_motion(const uint8_t* p, uint8_t n, CpMotion& m) {
+  if (n != 6 || p[0] != CMD_PAD_MOTION || (!p[3] && !p[4])) return false;
+  m = {p[1], p[2], (int8_t)p[3], (int8_t)p[4], p[5]};
+  return true;
+}
 
 static inline uint8_t cp_led(uint8_t* out, uint8_t r, uint8_t g, uint8_t b, bool blink, const uint8_t rows[8]) {
   out[0] = CMD_LED; out[1] = r; out[2] = g; out[3] = b; out[4] = blink ? 1 : 0;

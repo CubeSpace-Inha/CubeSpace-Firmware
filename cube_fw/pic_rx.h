@@ -12,6 +12,8 @@ class PicRx {
  public:
   static constexpr uint32_t IDLE_MS = 2000;
 
+  bool receiving() const { return active_; }
+
   // 패킷 하나를 먹고 끝난 전송 수(0~2)를 돌려준다. link는 패킷을 받은 BLE 연결 번호
   uint8_t feed(const uint8_t* p, uint8_t n, uint32_t now, uint8_t link, PicDone (&done)[2]) {
     if (n < 1) return 0;

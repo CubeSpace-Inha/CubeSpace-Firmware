@@ -12,6 +12,7 @@
 #include "leds.h"
 #include "pad_lines.h"
 #include "pad_out.h"
+#include "pad_motion.h"
 #include "pic_tx.h"
 #include "scan.h"
 
@@ -42,6 +43,8 @@ PadButton button;
 PressBlink pressBlink;  // 옆 버튼을 누르면 테두리가 두 번 깜빡인다
 PcWatch pc;  // 앱이 살아 있는지(pad_out.h)
 IrSeen irSeen;  // 큐브 적외선이 보이는 자리: 큐브마다 그 아래 LED 4 × 4칸을 켠다(앱이 없어도 패드가 스스로)
+PadMotion padMotion;
+uint32_t lastPcIdent = 0, pcIdentWait = 0;
 uint8_t keyCount = 0;  // K 줄 번호: PC가 빠진 누름을 알 수 있게
 uint32_t lastFrame = 0;
 
@@ -76,22 +79,31 @@ void flushOut() {
 }
 
 // 칸 표와 PC에 알린 상태를 맞춘다: 끊겼거나 다른 큐브로 바뀌었으면 C,down, 새로 붙었으면 C,up
+bool announceLink(uint8_t s, bool up, uint16_t g, const char* mac) {
+  char b[OUT_LEN];
+  Announced& a = ann[s];
+  if (a.up && (!up || g != a.gen)) {
+    if (!queueLine(b, po_link(b, sizeof b, s, nullptr))) return false;
+    a.up = false;
+  }
+  if (up && !a.up) {
+    if (!queueLine(b, po_link(b, sizeof b, s, mac))) return false;
+    a.up = true;
+    a.gen = g;
+    memcpy(a.mac, mac, sizeof a.mac);
+  }
+  return true;
+}
+
 void reconcile() {
-  char b[OUT_LEN], mac[18];
+  char mac[18];
+  CubeEv pending;
   for (uint8_t s = 1; s <= cubesSlots(); s++) {
     uint16_t g = 0;
     const bool up = cubesLink(s, &g, mac);
-    Announced& a = ann[s];
-    if (a.up && (!up || g != a.gen)) {
-      if (!queueLine(b, po_link(b, sizeof b, s, nullptr))) return;  // 줄 대기열이 차면 다음에
-      a.up = false;
-    }
-    if (up && !a.up) {
-      if (!queueLine(b, po_link(b, sizeof b, s, mac))) return;
-      a.up = true;
-      a.gen = g;
-      memcpy(a.mac, mac, sizeof mac);
-    }
+    // 마지막 lowbatt·sleep 등이 아직 사건 큐에 있으면 PC가 그 칸을 먼저 지우지 않게 한다.
+    if (ann[s].up && (!up || g != ann[s].gen) && cubesPeek(&pending)) continue;
+    if (!announceLink(s, up, g, mac)) return;
   }
 }
 
@@ -102,10 +114,12 @@ void pumpEvents() {
     const Announced& a = ann[e.slot];
     uint16_t g = 0;
     const bool linked = cubesLink(e.slot, &g, mac) && g == e.gen;  // 보낸 큐브가 지금도 붙어 있다
-    if (linked && !(a.up && a.gen == e.gen)) break;                // 그 큐브의 C,up을 먼저 낸다
+    if (linked && !(a.up && a.gen == e.gen)) {
+      if (!announceLink(e.slot, true, g, mac) || outCount == OUT_LINES) break;
+    }
     cubesPoll(&e);
     if (!linked && e.gen != a.gen) continue;  // 알리기 전에 떠난 큐브. 끊긴 큐브의 마지막 사건(sleep 등)은 낸다
-    queueLine(b, po_notify(b, sizeof b, e.slot, e.d, e.n, e.ms));
+    queueLine(b, po_notify(b, sizeof b, e.slot, e.d, e.n, e.ms, linked));
   }
 }
 
@@ -201,6 +215,7 @@ void handle(const PadCmd& c) {
     return;
   }
   if (!pc.alive) return;  // 앱이 없는 동안 pad-usb만 남아 보내는 ack · 그림은 받지 않는다
+  if (c.kind == PC_SCAN) return cubesRequestScan();
   if (c.kind == PC_FRAME) {
     memcpy(cells, c.cells, PL_CELLS);
     if (ROTATED_180) po_rotate180(cells, PL_CELLS);
@@ -217,14 +232,18 @@ void handle(const PadCmd& c) {
   uint8_t p[3];
   switch (c.kind) {
     case PC_ACK:
+      padMotion.ack(s, g);
       p[0] = CMD_ACK, p[1] = s, p[2] = 0;
       cubesSend(s, g, p, 3);
       break;
     case PC_UNLINK:
+      padMotion.unlink(s);
       p[0] = CMD_UNLINK;
       cubesSend(s, g, p, 1);
       break;
     case PC_IDENT:
+      lastPcIdent = millis();
+      pcIdentWait = c.ms + 500U;  // 앱의 식별과 자체 식별 점멸을 겹치지 않는다
       cubesSend(s, g, p, cp_ident(p, c.ms));
       break;
     case PC_LED: cubesSetLed(s, g, c.led); break;
@@ -253,11 +272,52 @@ void readPc() {
   }
 }
 
+// 무게중심을 F와 같은 사용자 좌표로 바꾼다. 시리얼 역압과 독립된 BLE 수신 시각을 쓴다.
+void updateMotion() {
+  static uint16_t generations[7] = {};
+  bool up[7] = {};
+  for (uint8_t s = 1; s <= cubesSlots(); ++s) {
+    MotionInput input;
+    uint16_t gen = 0;
+    up[s] = cubesMotionInput(s, gen, input);
+    if (!up[s] || gen != generations[s]) padMotion.reset(s);
+    generations[s] = gen;
+    if (!up[s]) continue;
+    if (input.released) padMotion.reset(s);
+    if (input.contact == EV_PLACED) padMotion.placed(s, gen, input.contactMs);
+    if (input.identDuration) padMotion.identify(s, gen, input.identMs, input.identDuration);
+    if (input.accel) padMotion.accel(s, gen, input.seq, input.accelMs);
+  }
+  IrPoint points[7];
+  for (uint8_t i = 0; i < irSeen.count; ++i) {
+    points[i] = irSeen.points[i];
+    if (ROTATED_180) {
+      points[i].x = 16*(PO_SENSOR_COLS-1) - points[i].x;
+      points[i].y = 16*(PO_SENSOR_ROWS-1) - points[i].y;
+    }
+  }
+  const uint32_t now = millis();
+  padMotion.frame(points, irSeen.count, now);
+  if (now - lastPcIdent >= pcIdentWait) {
+    const uint8_t slot = padMotion.probe(now, pc.armed && pc.alive);
+    if (slot && up[slot]) {
+      uint8_t p[2];
+      cubesSend(slot, generations[slot], p, cp_ident(p, 150));
+    }
+  }
+  for (uint8_t s = 1; s <= cubesSlots(); ++s) {
+    CpMotion m;
+    bool ready = up[s] && padMotion.take(s, generations[s], m);
+    cubesSetMotion(s, generations[s], ready ? &m : nullptr, now);
+  }
+}
+
 void frameTick(uint32_t t0) {
   static uint16_t mv[PO_SENSORS];
   static char f[PO_LINE_MAX];
   scanFrame(mv);
   irSeen.update(mv);  // 돌리기 전 값으로: 센서 바로 위 LED를 켠다
+  updateMotion();
   if (ROTATED_180) po_rotate180(mv, PO_SENSORS);
   int n = po_frame(f, sizeof f, t0, mv);
   const CubeStats st = cubesStats();

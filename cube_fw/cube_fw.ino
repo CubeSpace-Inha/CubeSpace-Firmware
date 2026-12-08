@@ -13,6 +13,7 @@
 #include "cube_logic.h"
 #include "cube_pad_protocol.h"
 #include "dial.h"
+#include "orientation.h"
 #include "display.h"
 #include "eyes.h"
 #include "face.h"
@@ -78,8 +79,9 @@ uint32_t shakeUntil = 0;
 AirTaps airTaps;
 // 두드림 판정이 세운 사건. 다음 1 ms 틱에 CubeIn으로 넘기고 지운다
 bool tap1Pending = false, tap2Pending = false, tap3Pending = false;
-// 윗면 눈(원래 eyes.h): 기울임을 따라가는 눈 · 두드림 횟수 표시
-cube_eyes::Motion eyeMotion;
+// 센서 끊김 표시에는 마지막 샘플 시각과 정상 중력을 한 번 읽었는지만 필요하다.
+uint32_t imuSampleMs = 0;
+bool imuValid = false;
 cube_eyes::TouchSequence touchSequence;
 Face face;
 uint32_t touchAtMs = 0;  // 두드림 칸에 센 마지막 두드림 시각(두드림 칸 장면의 시작)
@@ -97,7 +99,9 @@ bool battShowDocked = false;             // 도크 위에서 띄운 그림: 그 
 // ■ [판단 로직 입출력] CubeLogic
 // ============================================================
 CubeLogic logic;
+CubeOrientation orientation;
 CubeOut out;                 // 마지막 출력
+bool appActivityPending = false;  // 표시가 바뀐 사건을 다음 1 ms 틱까지 보관한다
 bool ackPending = false;     // CMD_ACK를 받음(다음 틱의 사건)
 bool assignPending = false;  // CMD_ASSIGN을 받음(다음 틱의 사건)
 bool unlinked = false;       // CMD_UNLINK 뒤 다시 CMD_ACK가 올 때까지
@@ -246,11 +250,12 @@ void pollTurn() {
   lastUs = nowUs;
   float a[3], g[3];
   if (!readImu(a, g)) return;
-  eyeMotion.update(a, g, gyroBias, dt, millis());
 
   // 센 흔들림은 중력 방향을 못 믿는 구간이라 아래 turn.step이 건너뛰기 전에 본다
   const uint32_t shakeNow = millis();
   const float mag = sqrtf(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  imuSampleMs = shakeNow;
+  if (mag > 0.86f && mag < 1.14f) imuValid = true;
   const bool shook = shakeDetect.step(mag, shakeNow, !s1Down);
   if (shakeDetect.counted()) {
     if (shook) Serial.printf("SHAKE 봉우리 %.1fg 6/6 → 흔들기\n", mag);
@@ -266,6 +271,9 @@ void pollTurn() {
   const uint32_t now = millis();
   if (!turn.step(a, g, dt, now, s1Down)) return;
   const float len = turn.len, rate = turn.rate;
+  orientation.turn(rate, dt);
+  // eyes.h의 보드 기준과 동일하다. USB 쪽이 원래 그림의 위, 오른쪽 +X · 아래 -Y.
+  orientation.imu(now, (a[0]-gravity[0])*1000, (gravity[1]-a[1])*1000, rate);
   const bool held = turn.held;
   checkTap(a, len, now);
   if (dial.level() != dialLevel) sendDial(dial.level());
@@ -366,6 +374,7 @@ void pollSerial() {
 // ============================================================
 // 콜백은 BLE 작업에서 불리므로 받은 패킷은 큐에 넣어 두고 loop에서 처리한다
 struct RxPkt {
+  uint32_t receivedMs;
   uint8_t n;
   uint8_t link;  // 받은 BLE 연결 번호(onConnect마다 하나 올린다)
   uint8_t d[24];
@@ -380,6 +389,7 @@ class RxCb : public BLECharacteristicCallbacks {
     size_t n = v.length();
     uint8_t next = (rxHead + 1) % 16;
     if (n == 0 || n > sizeof(rxQ[0].d) || next == rxTail) return;  // 빈 패킷 · 너무 큼 · 큐가 가득 참
+    rxQ[rxHead].receivedMs = millis();
     rxQ[rxHead].n = n;
     rxQ[rxHead].link = bleLink;
     memcpy(rxQ[rxHead].d, v.c_str(), n);
@@ -545,6 +555,7 @@ void finishPic(const PicDone& d) {
       else if (!displaySetScene(d.scene, d.data, d.len, millis())) code = PIC_BAD_FORMAT;
     }
   }
+  if (code == PIC_OK) appActivityPending = true;
   sendPicResult(d.scene, code, d.link);
 }
 
@@ -561,7 +572,7 @@ void startClear(uint8_t scene, uint8_t link) {
     clearAllFailed = false;
     clearAllLink = link;
   } else if (scene == SCENE_LIVE) {  // 지금 그림은 RAM · RTC에만 있다: 플래시와 상관없이 지운다
-    displayClearScene(SCENE_LIVE);
+    if (displayClearScene(SCENE_LIVE)) appActivityPending = true;
     sendPicResult(scene, PIC_OK, link);
   } else if (pic_scene_index(scene) < 0) {
     sendPicResult(scene, PIC_BAD_FORMAT, link);
@@ -586,7 +597,7 @@ void stepClearAll() {
     return;
   }
   clearAllActive = false;
-  displayClearScene(SCENE_LIVE);
+  if (displayClearScene(SCENE_LIVE)) appActivityPending = true;
   sendPicResult(SCENE_ALL, clearAllFailed ? PIC_STORE_FAIL : PIC_OK, clearAllLink);
 }
 
@@ -611,13 +622,22 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       Serial.println("UNLINK");
       unlinked = true;
       aiTask = 0;
-      ackPending = false;  // 같은 묶음에서 ACK 뒤에 온 UNLINK가 이긴다(안 지우면 그 틱에 다시 인식돼 적외선을 켠 채 잠들지 않는다)
+      ackPending = false;  // 같은 묶음에서 ACK 뒤에 온 UNLINK가 이긴다(안 지우면 그 틱에 다시 인식돼 적외선을 계속 켠다)
       break;
+    case CMD_PAD_MOTION: {
+      CpMotion m;
+      if (bleConnected && link == bleLink && cp_parse_motion(d, n, m)) orientation.correct(m, millis());
+      break;
+    }
     case CMD_TASK:
-      if (n >= 2 && d[1] <= 2) aiTask = d[1];
+      if (n >= 2 && d[1] <= 2 && aiTask != d[1]) {
+        aiTask = d[1];
+        appActivityPending = true;
+      }
       break;
     case CMD_ERROR:
       if (n < 2) return;
+      if (bigError != (d[1] == 1)) appActivityPending = true;
       bigError = d[1] == 1;
       Serial.println(bigError ? "ERROR 표시 켬" : "ERROR 표시 끔");
       break;
@@ -628,7 +648,7 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
     case CMD_LED: {
       CpLed led;
       if (cp_parse_led(d, n, &led)) {
-        displaySetLed(led);
+        if (displaySetLed(led) || led.blink) appActivityPending = true;
         displayClearScene(SCENE_LIVE);  // 올려 받은 지금 그림 대신 이 도안이 보인다
         face.led(millis(), led.blink);
       }
@@ -650,6 +670,7 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
 
 // 패드와 끊김: 슬롯을 지운다. 표시는 CubeLogic이 2 s 뒤 다시 붙는 중 눈으로 바꾼다. upTo: 이 연결 번호까지 끊김을 처리했다
 void handleDrop(uint8_t upTo) {
+  orientation.forgetMotion();
   dropDoneLink = upTo;
   mySlot = 0;
   aiTask = 0;
@@ -666,7 +687,7 @@ void pollBle() {
     // 연결 번호로 가려 끊김이 두 번 겹쳐도 앞 연결의 명령(CMD_ERROR 등)이 끊김 처리 뒤에 남지 않는다
     if ((int8_t)(uint8_t)(p.link - 1 - dropDoneLink) > 0) handleDrop(p.link - 1);
     rxTail = (rxTail + 1) % 16;
-    handlePacket(p.d, p.n, p.link);
+    if (p.d[0] != CMD_PAD_MOTION || millis() - p.receivedMs <= 180) handlePacket(p.d, p.n, p.link);
   }
   if (!flashJobDone) stepClearAll();
   // 끊긴 번호를 큐보다 먼저 읽는다: 그 연결의 패킷은 끊김 콜백보다 먼저 큐에 들어간다
@@ -684,7 +705,8 @@ bool imuStillFor(uint32_t ms) { return millis() - turn.stillSince >= ms; }
 // 바닥 버튼(S1)이 눌린 동안만 보낸다: 떼진 뒤 2 s(onPad 유지)에 공중에서 돌리거나 흔든 것으로 PC가 방향을 바꾸지 않게
 void pollAccel(uint32_t now) {
   static uint32_t lastMs = 0;
-  if (!out.s1 || imuStillFor(Turn::STILL_HOLD_MS) || now - lastMs < ACCEL_MS || !txChar || !bleConnected) return;
+  if (!out.s1 || now - lastMs < ACCEL_MS || !txChar || !bleConnected) return;
+  if (!orientation.sendAccel(imuStillFor(Turn::STILL_HOLD_MS), now)) return;
   lastMs = now;
   float a[3], g[3];
   if (!readImu(a, g)) return;
@@ -693,7 +715,9 @@ void pollAccel(uint32_t now) {
   int16_t h[2];
   for (int k = 0, j = 0; k < 3; k++) if (k != up) h[j++] = (int16_t)lroundf((a[k] - gravity[k]) * 1000);
   uint8_t pkt[7];
-  bleSend(pkt, cp_accel(pkt, ++evSeq, mySlot, h[0], h[1]));
+  const uint8_t seq = ++evSeq;
+  orientation.sent(seq, now);
+  bleSend(pkt, cp_accel(pkt, seq, mySlot, h[0], h[1]));
 }
 
 // ============================================================
@@ -722,7 +746,7 @@ void drawNow(uint32_t now) {
   const bool woke = wokeFrom() != 0;
   f.booting = !woke && now - bootMs < Face::BOOT_MS;
   f.waking = woke && now - bootMs < Face::WAKE_MS;
-  f.fault = !f.booting && imuFault(now - bootMs, eyeMotion.valid, now - eyeMotion.sampleMs);
+  f.fault = !f.booting && imuFault(now - bootMs, imuValid, now - imuSampleMs);
   f.radio = bleConnected;
   f.recognised = out.showLinked;
   f.onPad = out.onPad;
@@ -732,7 +756,6 @@ void drawNow(uint32_t now) {
   f.error = bigError;
   f.iconRows = displayIconRows();
   f.dial = dialLevel;
-  f.tiltX = eyeMotion.x;
   f.touches = touchSequence.count(now);
   f.touchAt = touchAtMs;
   f.batt = battMarkNow;
@@ -776,7 +799,7 @@ void handleSleep(uint32_t now) {
     if (!offDone && now - lowAt >= EVENT_SEND_MS) powerOff("저전압"), offDone = true;
     return;
   }
-  if ((int32_t)(now - retryAt) < 0 || now - reqAt < EVENT_SEND_MS) return;
+  if ((tries.fails && (int32_t)(now - retryAt) < 0) || now - reqAt < EVENT_SEND_MS) return;
   // 도크: 올려놓는 충격이 가라앉은 뒤에 잔다. 그 사이 들어 올리면 CubeLogic이 500 ms 안에 취소한다(EV_DOCK 뒤 300 ms도 여기서 지나간다)
   if (out.sleepReq == SLEEP_DOCK && !imuStillFor(DOCK_STILL_MS)) return;
   // 못 잤으면 IMU를 곧바로 평소 설정으로 되돌린다(움직임 알림 모드에서는 두드림 · 다이얼 · 움직임을 못 본다). 다시 시도 때 또 켠다
@@ -795,6 +818,11 @@ void tick(uint32_t now) {
   in.ackSeen = ackPending;
   in.unlinked = unlinked;
   in.moving = !imuStillFor(Turn::STILL_HOLD_MS);
+  // 느린 회전이나 부드러운 밀기는 도크용 정지 판정에 들 수도 있다.
+  const bool imuActive = now - imuSampleMs <= IMU_SILENT_MS &&
+                         (fabsf(turn.rate) >= Dial::REST_DPS || orientation.sliding(now));
+  in.workActive = appActivityPending || imuActive || aiTask == 1 || picRx.receiving() || clearAllActive || flashJobDone;
+  appActivityPending = false;
   in.vbatMv = vbatMv;
   in.dockPin = dockPinRaw();
   in.assignSeen = assignPending;
@@ -806,6 +834,8 @@ void tick(uint32_t now) {
 
   const bool wasS1 = out.s1;
   out = logic.step(in);
+  orientation.contact(out.s1 && out.onPad, out.dockFacing);
+  displayRotation(orientation.rotation(), orientation.faceRotation());
   rtcDockPinBad = out.dockPinBad;
   // 놓는 쿵 동안 · S1 확정 뗌에 세던 두드림을 버린다(CubeOut.tapClear). 원값은 보지 않는다: 세게 두드릴 때 1~5 ms 떨려 두 번이 사라지지 않게
   if (out.tapClear) taps.clear();
