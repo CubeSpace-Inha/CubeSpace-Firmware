@@ -150,13 +150,59 @@ static void test_desk_beacon() {
   for (int i = 0; i < 300; i++) { q.run(100, nl); assert(!q.last.ir); }
 }
 
-static void test_recognized_cube_never_sleeps() {
+static void test_idle_on_recognized_pad() {
   Rig r;
   r.run(100, pressed());
   CubeIn ack = pressed(); ack.ackSeen = true;
   r.run(1, ack);
-  r.run(300000, pressed());
-  assert(r.last.sleepReq == 0 && !r.last.sleepAnim && r.last.ir);
+  r.run(3 * CubeLogic::IDLE_SLEEP_MS, pressed());
+  assert(!r.last.sleepAnim && !r.last.sleepReq && r.last.ir && !r.n(EV_SLEEP));
+
+  // 들었다가 바로 다시 놓으면 앞선 시간은 유휴 시간에 포함되지 않는다.
+  r.run(100, base());
+  r.run(2 * CubeLogic::IDLE_SLEEP_MS, pressed());
+  assert(!r.last.sleepAnim && !r.n(EV_SLEEP));
+
+  r.run(CubeLogic::S1_DEBOUNCE_MS + CubeLogic::PAD_HOLD_MS, base());
+  assert(r.last.onPad);
+  r.run(CubeLogic::IDLE_SLEEP_MS - 1, base());
+  assert(!r.last.onPad && !r.last.sleepAnim && !r.last.sleepReq);
+  r.run(2, base());
+  assert(r.last.sleepAnim && !r.n(EV_SLEEP));
+  r.run(CubeLogic::SLEEP_ANIM_MS, base());
+  assert(r.last.sleepReq == 1 && r.n(EV_SLEEP) == 1);
+}
+
+// 작업·조작이 잠드는 화면을 취소한다. 작업을 마치고 손을 놓은 뒤부터 다시 2분을 센다.
+static void test_work_and_gestures_delay_idle_sleep() {
+  Rig r;
+  r.now = UINT32_MAX - 100000;  // millis가 한 바퀴 도는 동안에도 같은 기준
+  CubeIn desk = pressed();  // S1은 책상 위에서도 눌린다. 패드 인식은 없다.
+  r.run(100, desk);
+  r.run(CubeLogic::IDLE_SLEEP_MS, desk);
+  assert(r.last.sleepAnim);
+  CubeIn work = desk; work.workActive = true;
+  r.run(2 * CubeLogic::IDLE_SLEEP_MS, work);
+  assert(!r.last.sleepAnim && !r.last.sleepReq && !r.n(EV_SLEEP));
+  r.run(CubeLogic::IDLE_SLEEP_MS - 1, desk);
+  assert(!r.last.sleepAnim);
+  CubeIn tap = desk; tap.tap1Raw = true;
+  r.run(1, tap);
+  r.run(CubeLogic::IDLE_SLEEP_MS - 1, desk);
+  assert(!r.last.sleepAnim && r.n(EV_TAP1) == 1);
+  r.run(CubeLogic::SLEEP_ANIM_MS + 1, desk);
+  assert(r.last.sleepReq == 1 && r.n(EV_SLEEP) == 1 && !r.last.ir);
+}
+
+static void test_busy_cube_dock_and_low_battery() {
+  Rig dock, low;
+  CubeIn busy = base(); busy.workActive = true; busy.dockPin = true;
+  dock.run(2500, busy);
+  assert(dock.last.sleepReq == 2 && dock.n(EV_DOCK) == 1);
+  busy.dockPin = false;
+  busy.vbatMv = 3500;
+  low.run(11000, busy);
+  assert(low.last.sleepReq == 3 && low.n(EV_LOWBATT) == 1);
 }
 
 static void test_dock_by_voltage() {
@@ -572,8 +618,10 @@ static void test_idle_sleep_cancelled_by_place_and_ack() {
   CubeIn ack = pressed(); ack.ackSeen = true;
   q.run(1, ack);
   assert(q.last.sleepReq == 0 && !q.last.sleepAnim);
-  q.run(300000, pressed());
-  assert(q.last.sleepReq == 0 && q.last.ir && q.n(EV_SLEEP) == 0);  // 인식된 큐브는 패드 위에서 잠들지 않는다
+  q.run(119999, pressed());
+  assert(!q.last.sleepReq && !q.last.sleepAnim && q.last.ir);
+  q.run(2 * CubeLogic::IDLE_SLEEP_MS, pressed());
+  assert(!q.last.sleepReq && !q.last.sleepAnim && !q.n(EV_SLEEP));
 }
 
 // EV_SLEEP는 잠드는 화면이 끝나 잠 요청 1이 서는 틱에 한 번 나가고, 그 뒤로는 취소되지 않는다
@@ -705,27 +753,17 @@ static void test_woke_docked_voltage_unread() {
   assert(r.last.sleepReq == 2);
 }
 
-static void test_link_lost_after_ack_sleeps() {
+// 무선만 끊겨도 바닥 접촉이 이어지는 동안에는 마지막 패드 인식을 유지한다.
+static void test_link_loss_while_still_on_pad() {
   Rig r;
   r.run(100, pressed());
-  CubeIn a = pressed(); a.ackSeen = true;
-  r.run(1, a);
+  CubeIn ack = pressed(); ack.ackSeen = true;
+  r.run(1, ack);
   CubeIn down = pressed(); down.linkUp = false;
-  r.run(230000, down);  // 연결이 120 s 끊긴 뒤부터 유휴 120 s를 센다(합 240 s)
-  assert(r.last.sleepReq == 0 && !r.last.sleepAnim && r.n(EV_SLEEP) == 0);
-  r.run(12000, down);
-  assert(r.n(EV_SLEEP) == 1 && r.last.sleepReq == 1);
-}
-
-static void test_brief_link_loss_keeps_awake() {
-  Rig r;
-  r.run(100, pressed());
-  CubeIn a = pressed(); a.ackSeen = true;
-  r.run(1, a);
-  CubeIn down = pressed(); down.linkUp = false;
-  r.run(60000, down);
-  r.run(300000, pressed());
-  assert(r.last.sleepReq == 0 && !r.last.sleepAnim && r.last.ir && r.n(EV_SLEEP) == 0);
+  r.run(2 * CubeLogic::IDLE_SLEEP_MS, down);
+  assert(!r.last.sleepReq && !r.last.sleepAnim && !r.n(EV_SLEEP));
+  r.run(CubeLogic::IDLE_SLEEP_MS, pressed());
+  assert(!r.last.sleepReq && !r.last.sleepAnim && !r.n(EV_SLEEP));
 }
 
 // 도크 핀(DOCK_N = GPIO5 LOW): 도크에서는 배터리 핀이 셀 전압(4.2 V 이하)이라 전압으로는 알 수 없다
@@ -794,7 +832,8 @@ int main() {
   test_air_dial_not_sent();
   test_tilted_on_dock_then_seated();
   test_place(); test_lift_briefly(); test_repress_keeps_ir();
-  test_desk_then_sleep(); test_desk_moving_delays_sleep(); test_recognized_cube_never_sleeps();
+  test_desk_then_sleep(); test_desk_moving_delays_sleep(); test_idle_on_recognized_pad();
+  test_work_and_gestures_delay_idle_sleep(); test_busy_cube_dock_and_low_battery();
   test_dock_by_voltage(); test_dock_threshold(); test_sleep_anim_precedes_sleepreq();
   test_wake_on_dock_resleeps(); test_lowbatt(); test_landing_shock();
   test_off_pad_ignored(); test_dial_on_change_only(); test_dial_zero_on_release();
@@ -805,7 +844,7 @@ int main() {
   test_repress_without_ack_restarts_desk(); test_desk_waits_for_link(); test_late_ack_reenables_ir();
   test_woke_docked_then_lifted(); test_lifted_during_sleep_screen(); test_dock_hysteresis(); test_tap_mute_window();
   test_unlinked_desk_sleeps(); test_tap_mute_bounce(); test_woke_docked_voltage_unread();
-  test_link_lost_after_ack_sleeps(); test_brief_link_loss_keeps_awake();
+  test_link_loss_while_still_on_pad();
   test_dial_repeats_while_turned(); test_single_tap(); test_assign_restarts_desk(); test_unlink_clears_recognition();
   test_dock_lift_then_place_quickly();
   test_place_reaction_tick_after_dock(); test_dock_pin_stuck_low_on_pad(); test_pin_dock_releases_below_off_mv();

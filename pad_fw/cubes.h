@@ -16,8 +16,19 @@ struct CubeStats {
   uint32_t events, cmds, params;
 };
 
+// 방향 보정은 시리얼 출력이 밀려도 놓임과 마지막 가속도 시각을 읽는다.
+struct MotionInput {
+  uint8_t contact = 0, seq = 0;  // contact는 EV_PLACED · EV_REMOVED · EV_DOCK
+  bool accel = false, released = false;  // 한 프레임 사이 뗐다 다시 놓아도 이전 대응을 끊는다
+  uint32_t contactMs = 0, accelMs = 0, identMs = 0;
+  uint16_t identDuration = 0;
+};
+bool cubesMotionInput(uint8_t slot, uint16_t& gen, MotionInput& input);
+void cubesSetMotion(uint8_t slot, uint16_t gen, const CpMotion* motion, uint32_t now);
+
 uint8_t cubesSlots();  // 쓸 수 있는 칸 수(라이브러리 연결 수가 6보다 작으면 그 값, 태스크를 못 만들었으면 더 적게)
 bool cubesBegin();     // 태스크를 모두 만들었으면 true
+void cubesRequestScan();  // 연결 태스크가 빈 칸에 한 번 우선 탐색한다.
 // 칸의 지금 연결 상태(이것이 기준이다). 붙어 있으면 true와 세대·큐브 MAC. 막히지 않는다
 bool cubesLink(uint8_t slot, uint16_t* gen, char mac[18]);
 bool cubesPeek(CubeEv* e);  // 다음 알림을 보기만 한다(없으면 false)

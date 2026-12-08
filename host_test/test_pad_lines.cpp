@@ -20,6 +20,8 @@ int main() {
 
   // 앱 pad-usb lines.ts의 out.* 가 만드는 줄 그대로(끝 개행 포함)
   assert(P("hello\n", &c) && c.kind == PC_HELLO);
+  assert(P("scan\r\n", &c) && c.kind == PC_SCAN);
+  assert(!P("scan,1", &c) && !P("scan,", &c) && !P("scanner", &c));
   assert(P("ping\n", &c) && c.kind == PC_PING);  // 앱이 살아 있다는 신호(1 s마다)
   assert(!P("ping,1\n", &c));
   assert(P("ack,6\n", &c) && c.kind == PC_ACK && c.slot == 6);

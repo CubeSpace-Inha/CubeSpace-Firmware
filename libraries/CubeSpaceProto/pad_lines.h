@@ -7,7 +7,7 @@
 #include "pic.h"
 #include "pad_ring.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -32,6 +32,10 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
   while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
   if (n == 0) return false;
   out->kind = PC_NONE;
+  if (n == 4 && memcmp(line, "scan", 4) == 0) {
+    out->kind = PC_SCAN;
+    return true;
+  }
   if (line[0] == 'W') {
     if (n != 1 + PL_CELLS) return false;
     for (size_t i = 0; i < PL_CELLS; i++) {

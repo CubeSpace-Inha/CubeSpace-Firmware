@@ -11,6 +11,7 @@
 
 #include <atomic>
 
+#include "link_setup.h"
 #include "pic_tx.h"
 
 #ifndef CONFIG_BT_NIMBLE_ENABLED
@@ -25,6 +26,7 @@ constexpr uint8_t SLOTS = 6;
 
 namespace {
 constexpr uint32_t CONNECT_MS = 2000;                         // 기본 30 s를 쓰지 않는다(그동안 다른 큐브가 못 붙는다)
+constexpr uint32_t SETUP_MS = 4000;                           // 서비스 탐색부터 첫 슬롯 배정까지
 constexpr uint16_t ITVL = 24, LATENCY = 0, SUPERVISION = 200;  // 30 ms, latency 0, 감시 2 s
 constexpr uint8_t CMD_MAX = 20;                                // 그림 패킷(BEGIN·DATA)이 가장 길다
 constexpr UBaseType_t ACCEL_RESERVE = 16;                      // 사건 큐 빈자리가 이보다 적으면 가속도부터 버린다
@@ -54,6 +56,11 @@ struct Slot {
   bool hasLed = false, hasErr = false, errOn = false, hasTask = false;
   uint8_t task = 0;
   CpLed led;
+  MotionInput motionInput;  // linkMux. 콜백이 쓰고 센서 프레임마다 loop가 가져간다
+  CpMotion motion;          // pendMux. 더 최근 관측으로 덮어쓸 수 있는 하위 우선순위 명령
+  bool hasMotion = false;
+  uint16_t motionGen = 0;
+  uint32_t motionMs = 0;
   uint16_t pendGen = 0;
   // 그림 차례(pendMux로 지킨다): 지금 전송 하나와 받은 차례대로의 지우기. 패킷은 이 칸의 쓰기 태스크만 꺼내 순서가 지켜진다
   PicTx tx;
@@ -75,6 +82,7 @@ struct Cmd {
   uint32_t txId;  // 그림 전송의 PicTx::id, 아니면 0
   bool clr;       // 그림 지우기: 못 쓰면 그 장면에 9를 낸다
   uint8_t clrScene;
+  uint32_t observedMs = 0;
 };
 
 QueueHandle_t evQ;
@@ -83,6 +91,13 @@ uint8_t activeSlots = 0;  // 쓰기 태스크를 만든 칸 수(cubesBegin 뒤�
 portMUX_TYPE pendMux = portMUX_INITIALIZER_UNLOCKED, linkMux = portMUX_INITIALIZER_UNLOCKED;
 std::atomic<uint32_t> evDropped{0}, cmdDropped{0}, paramFails{0};
 esp_timer_handle_t cancelTimer;
+SemaphoreHandle_t deadlineMx;
+int64_t deadlineUs = 0;
+ble_addr_t deadlinePeer = {};
+// 연결 태스크가 한 번에 한 칸만 준비한다. 첫 ASSIGN의 응답보다 먼저 온 placed도 보관한다.
+LinkSetup setup;
+ScanBackoff scanBackoff;
+std::atomic<bool> rescanRequested{false};
 
 volatile bool found = false;  // 스캔 콜백(호스트 태스크)이 쓰고 연결 태스크가 스캔이 끝난 뒤 읽는다
 BLEAddress foundAddr;
@@ -91,6 +106,7 @@ uint8_t foundType = 0;
 void setDown(uint8_t i) {
   portENTER_CRITICAL(&linkMux);
   slots[i].up = false;
+  setup.cancel(i + 1);
   portEXIT_CRITICAL(&linkMux);
 }
 
@@ -106,18 +122,51 @@ class SlotCb : public BLEClientCallbacks {
 class ScanCb : public BLEAdvertisedDeviceCallbacks {
   void onResult(BLEAdvertisedDevice d) override {
     if (found || !d.isAdvertisingService(SVC_UUID)) return;
-    String a = d.getAddress().toString();
+    BLEAddress address = d.getAddress();
+    if (scanBackoff.waiting(address.getNative(), d.getAddressType(), millis())) return;
+    String a = address.toString();
     for (auto& s : slots)
       if (s.up && a == s.mac) return;  // 이미 붙은 큐브
-    foundAddr = d.getAddress();
+    foundAddr = address;
     foundType = d.getAddressType();
     found = true;
     BLEDevice::getScan()->stop();
   }
 };
 
-// 받은 코어의 NimBLE connect()는 시간 인자를 무시하고 30 s를 쓰므로, 2 s 뒤 직접 취소한다
-void cancelConnect(void*) { ble_gap_conn_cancel(); }
+// 이미 GAP 링크가 생겼으면 connect 취소만으로는 MTU·GATT 대기가 풀리지 않는다.
+// 주소와 만료 시각을 함께 지켜 늦게 실행된 타이머가 다음 큐브를 끊지 않게 한다.
+void cancelConnect(void*) {
+  xSemaphoreTake(deadlineMx, portMAX_DELAY);
+  if (deadlineUs && esp_timer_get_time() >= deadlineUs) {
+    ble_gap_conn_cancel();
+    ble_gap_conn_desc desc;
+    if (ble_gap_conn_find_by_addr(&deadlinePeer, &desc) == 0)
+      ble_gap_terminate(desc.conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+    deadlineUs = 0;
+  }
+  xSemaphoreGive(deadlineMx);
+}
+
+bool startDeadline(uint32_t ms) {
+  xSemaphoreTake(deadlineMx, portMAX_DELAY);
+  deadlinePeer.type = foundType;
+  memcpy(deadlinePeer.val, foundAddr.getNative(), sizeof deadlinePeer.val);
+  deadlineUs = esp_timer_get_time() + ms * 1000LL;
+  const bool armed = esp_timer_start_once(cancelTimer, ms * 1000ULL) == ESP_OK;
+  if (!armed) deadlineUs = 0;
+  xSemaphoreGive(deadlineMx);
+  return armed;
+}
+
+bool finishDeadline() {
+  xSemaphoreTake(deadlineMx, portMAX_DELAY);
+  esp_timer_stop(cancelTimer);
+  const bool inTime = deadlineUs != 0 && esp_timer_get_time() < deadlineUs;
+  deadlineUs = 0;
+  xSemaphoreGive(deadlineMx);
+  return inTime;
+}
 
 void newClient(uint8_t i) {
   slots[i].client = BLEDevice::createClient();  // 칸마다 하나를 만들어 다시 쓴다
@@ -147,23 +196,40 @@ void dropLink(uint8_t i) {
   }
 }
 
-void connectSlot(uint8_t i) {
+void enqueueEvent(const CubeEv& e) {
+  if (e.d[0] == EV_ACCEL && uxQueueSpacesAvailable(evQ) < ACCEL_RESERVE) {
+    evDropped++;
+    return;
+  }
+  if (xQueueSend(evQ, &e, 0) != pdTRUE) evDropped++;
+}
+
+bool connectSlot(uint8_t i) {
   Slot& s = slots[i];
   xSemaphoreTake(s.mx, portMAX_DELAY);
   s.rx = nullptr;  // 진행 중인 쓰기가 끝난 뒤에 지운다
   xSemaphoreGive(s.mx);
-  esp_timer_start_once(cancelTimer, CONNECT_MS * 1000ULL);
+  if (!startDeadline(CONNECT_MS)) return false;
   bool ok = s.client->connect(foundAddr, foundType, CONNECT_MS);
-  esp_timer_stop(cancelTimer);
-  if (!ok) return;
+  const bool inTime = finishDeadline();
+  if (!ok) return false;
+  if (!inTime) {
+    dropLink(i);
+    return false;
+  }
+  if (!startDeadline(SETUP_MS)) {
+    dropLink(i);
+    return false;
+  }
   if (!s.client->updateConnParams(ITVL, ITVL, LATENCY, SUPERVISION)) paramFails++;
   s.client->getServices();  // 지난 연결의 서비스 캐시를 버리고 다시 찾는다
   BLERemoteService* svc = s.client->getService(SVC_UUID);
   BLERemoteCharacteristic* rx = svc ? svc->getCharacteristic(RX_UUID) : nullptr;
   BLERemoteCharacteristic* tx = svc ? svc->getCharacteristic(TX_UUID) : nullptr;
   if (!rx || !tx) {
+    finishDeadline();
     dropLink(i);
-    return;
+    return false;
   }
   xSemaphoreTake(s.mx, portMAX_DELAY);
   s.rx = rx;
@@ -173,42 +239,83 @@ void connectSlot(uint8_t i) {
   const uint16_t gen = s.gen + 1;
   portENTER_CRITICAL(&linkMux);  // 구독(알림) 전에 새 세대로 올려 둔다
   s.gen = gen;
+  s.motionInput = {};
   memcpy(s.mac, mac, sizeof mac);
-  s.up = true;
+  setup.begin(i + 1, gen);
   portEXIT_CRITICAL(&linkMux);
   if (!linkAlive(s)) {  // 위 사이에 끊겼으면 콜백이 up을 내리기 전이었을 수 있다
+    finishDeadline();
     dropLink(i);
-    return;
+    return false;
   }
-  bool sub = tx->subscribe(true, [i](BLERemoteCharacteristic*, uint8_t* d, size_t n, bool) {
+  bool sub = tx->subscribe(true, [i, gen](BLERemoteCharacteristic*, uint8_t* d, size_t n, bool) {
     Slot& s = slots[i];
-    if (!s.up || n < 3 || n > sizeof(CubeEv::d)) return;
-    if (d[0] == EV_ACCEL && uxQueueSpacesAvailable(evQ) < ACCEL_RESERVE) {  // 자리는 E·D·B에 남긴다
-      evDropped++;
-      return;
-    }
+    if (n < 3 || n > sizeof(CubeEv::d)) return;
+    const uint32_t received = millis();
     CubeEv e = {};
     e.slot = i + 1;
     e.n = n;
     memcpy(e.d, d, n);
-    e.gen = s.gen;
-    e.ms = millis();
-    if (xQueueSend(evQ, &e, 0) != pdTRUE) evDropped++;
+    e.gen = gen;
+    e.ms = received;
+    portENTER_CRITICAL(&linkMux);
+    const bool preparing = setup.preparing(i + 1, gen);
+    if ((!s.up && !preparing) || s.gen != gen) {
+      portEXIT_CRITICAL(&linkMux);
+      return;
+    }
+    if (d[0] == EV_ACCEL && n == 7) {
+      s.motionInput.accel = true;
+      s.motionInput.seq = d[1];
+      s.motionInput.accelMs = received;
+    } else if (d[0] == EV_PLACED || d[0] == EV_REMOVED || d[0] == EV_DOCK) {
+      if (d[0] != EV_PLACED) s.motionInput.released = true;
+      s.motionInput.contact = d[0];
+      s.motionInput.contactMs = received;
+      s.motionInput.accel = false;
+    }
+    if (preparing) {
+      if (!setup.hold(e)) evDropped++;
+      portEXIT_CRITICAL(&linkMux);
+      return;
+    }
+    portEXIT_CRITICAL(&linkMux);
+    enqueueEvent(e);
   });
-  if (!sub) {
-    dropLink(i);
-    return;
+  uint8_t assign[2] = {CMD_ASSIGN, (uint8_t)(i + 1)};
+  bool assigned = false;
+  for (uint8_t t = 0; sub && !assigned && t < WRITE_TRIES; t++) {
+    if (t) vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
+    if (!linkAlive(s)) break;
+    assigned = rx->writeValue(assign, sizeof assign, true);  // 연결 태스크에 남겨 둔 GATT 절차 하나
   }
-  const uint8_t assign[2] = {CMD_ASSIGN, (uint8_t)(i + 1)};  // 이미 놓여 있으면 큐브가 placed를 다시 보낸다
-  cubesSend(i + 1, gen, assign, 2);
+  if (!finishDeadline() || !assigned) {
+    dropLink(i);
+    return false;
+  }
+  portENTER_CRITICAL(&linkMux);
+  const bool ready = setup.publish(i + 1, gen, enqueueEvent);
+  s.up = ready;
+  portEXIT_CRITICAL(&linkMux);
+  return ready;
 }
 
 int freeSlot() {
+  int available = -1;
   for (uint8_t i = 0; i < activeSlots; i++) {
-    if (!slots[i].client) newClient(i);  // 만들기가 실패했던 칸은 다시 해 본다
-    if (!slots[i].up && slots[i].client && !slots[i].client->isConnected()) return i;
+    Slot& s = slots[i];
+    if (!s.client) newClient(i);  // 만들기가 실패했던 칸은 다시 해 본다
+    if (!s.client || s.up) continue;
+    const uint16_t handle = s.client->getConnId();
+    if (handle != BLE_HS_CONN_HANDLE_NONE) {
+      // MTU 교환 실패나 종료 요청 실패로 남은 링크도 정리한다.
+      // 끊김 콜백이 핸들을 지운 뒤에만 이 칸을 다시 쓴다.
+      ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
+    } else if (!s.client->isConnected() && available < 0) {
+      available = i;
+    }
   }
-  return -1;
+  return available;
 }
 
 void connectTask(void*) {
@@ -221,14 +328,15 @@ void connectTask(void*) {
   BLEScan* scan = BLEDevice::getScan();
   scan->setAdvertisedDeviceCallbacks(new ScanCb());
   scan->setActiveScan(false);  // 서비스 UUID는 광고에 있다
-  scan->setInterval(61);       // ms. 스캔 간격 약 60.625 ms
-  scan->setWindow(15);
+  scan->setInterval(ScanBackoff::INTERVAL_MS);
   for (;;) {
+    const bool requested = rescanRequested.exchange(false);
     int i = freeSlot();
     if (i >= 0) {
+      scan->setWindow(scanBackoff.beginScan(requested));
       found = false;
       scan->start(1, false);  // 1 s씩 끊어 찾는다(결과 목록이 쌓이지 않게). 새 큐브를 보면 콜백이 멈춘다
-      if (found) connectSlot(i);
+      if (found && !connectSlot(i)) scanBackoff.failed(foundAddr.getNative(), foundType, millis());
     }
     vTaskDelay(pdMS_TO_TICKS(i >= 0 ? 10 : 200));
   }
@@ -300,6 +408,11 @@ bool takePending(uint8_t i, Cmd* c) {
     s.hasLed = false;
     s.lastPic = false;
     c->gen = s.pendGen;
+  } else if (s.hasMotion) {
+    c->n = cp_motion(c->d, s.motion);
+    c->gen = s.motionGen;
+    c->observedMs = s.motionMs;
+    s.hasMotion = false;
   } else {
     got = false;
   }
@@ -328,6 +441,16 @@ void clearFailed(uint8_t i, uint8_t scene) {
 // 옛 세대 명령은 버린다. 실패(GATT 절차 부족 등)는 같은 큐브가 붙어 있는 동안만 다시 하고, 끝내 못 쓰면 센다
 void writeCmd(const Cmd& c) {
   Slot& s = slots[c.slot - 1];
+  // 짧은 수명의 보정은 다른 칸이나 제어 쓰기를 기다리지 않는다.
+  if (c.d[0] == CMD_PAD_MOTION) {
+    if (xSemaphoreTake(s.mx, 0) != pdTRUE) return;
+    if (s.up && s.gen == c.gen && s.rx && millis() - c.observedMs <= 100 && xSemaphoreTake(writePermits, 0) == pdTRUE) {
+      s.rx->writeValue((uint8_t*)c.d, c.n, false);
+      xSemaphoreGive(writePermits);
+    }
+    xSemaphoreGive(s.mx);
+    return;
+  }
   bool tried = false;
   for (uint8_t t = 0; t < WRITE_TRIES; t++) {
     if (t) vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
@@ -336,7 +459,16 @@ void writeCmd(const Cmd& c) {
     bool ok = false;
     if (current) {
       xSemaphoreTake(writePermits, portMAX_DELAY);  // 떠난 큐브에 막힌 쓰기는 감시 시간까지 하나만 잡는다
+      const uint32_t sent = millis();
       ok = s.rx->writeValue((uint8_t*)c.d, c.n, true);
+      if (ok && c.d[0] == CMD_IDENT) {
+        portENTER_CRITICAL(&linkMux);
+        if (s.up && s.gen == c.gen) {
+          s.motionInput.identMs = sent;
+          s.motionInput.identDuration = 10U*c.d[1];
+        }
+        portEXIT_CRITICAL(&linkMux);
+      }
       xSemaphoreGive(writePermits);
     }
     xSemaphoreGive(s.mx);
@@ -367,6 +499,8 @@ bool slotOk(uint8_t slot) { return slot >= 1 && slot <= activeSlots; }
 
 uint8_t cubesSlots() { return activeSlots; }
 
+void cubesRequestScan() { rescanRequested.store(true); }
+
 bool cubesBegin() {
   for (auto& s : slots) {
     s.mx = xSemaphoreCreateMutex();
@@ -377,7 +511,8 @@ bool cubesBegin() {
   esp_timer_create_args_t t = {};
   t.callback = cancelConnect;
   t.name = "cube_conn";
-  esp_timer_create(&t, &cancelTimer);
+  deadlineMx = xSemaphoreCreateMutex();
+  if (!deadlineMx || esp_timer_create(&t, &cancelTimer) != ESP_OK) return false;
   writePermits = xSemaphoreCreateCounting(WRITE_PERMITS, WRITE_PERMITS);
   uint8_t n = 0;  // 만들지 못한 쓰기 태스크가 있으면 그 앞 칸까지만 쓴다
   while (n < SLOTS && xTaskCreatePinnedToCore(writeTask, "cube_wr", 4096, (void*)(uintptr_t)n, 2, nullptr, 0) == pdPASS) n++;
@@ -409,6 +544,34 @@ void cubesSend(uint8_t slot, uint16_t gen, const uint8_t* d, uint8_t n) {
   Slot& s = slots[slot - 1];
   if (xQueueSend(s.hiQ, &c, 0) == pdTRUE) xSemaphoreGive(s.wake);
   else cmdDropped++;
+}
+
+bool cubesMotionInput(uint8_t slot, uint16_t& gen, MotionInput& input) {
+  if (!slotOk(slot)) return false;
+  Slot& s = slots[slot-1];
+  portENTER_CRITICAL(&linkMux);
+  const bool up = s.up;
+  if (up) {  // ASSIGN 응답을 기다리는 동안 받은 놓임은 첫 연결 프레임에 넘긴다.
+    input = s.motionInput;
+    gen = s.gen;
+    s.motionInput = {};
+  }
+  portEXIT_CRITICAL(&linkMux);
+  return up;
+}
+
+void cubesSetMotion(uint8_t slot, uint16_t gen, const CpMotion* motion, uint32_t now) {
+  if (!slotOk(slot)) return;
+  Slot& s = slots[slot-1];
+  portENTER_CRITICAL(&pendMux);
+  s.hasMotion = motion != nullptr;
+  if (motion) {
+    s.motion = *motion;
+    s.motionGen = gen;
+    s.motionMs = now;
+  }
+  portEXIT_CRITICAL(&pendMux);
+  if (motion) xSemaphoreGive(s.wake);
 }
 
 void cubesSetLed(uint8_t slot, uint16_t gen, const CpLed& led) {

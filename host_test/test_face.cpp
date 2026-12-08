@@ -90,8 +90,7 @@ static void test_dial_left_far() {
   FaceIn in = normal(); in.dial = -2;
   r.run(1, in);
   assert(!r.last.icon && r.last.state == State::TiltLeftFar);
-  FaceIn tilt = normal(); tilt.tiltX = 1;  // 패드 위에서 조금 기울어도 다이얼이 0이면 아이콘
-  r.run(1, tilt);
+  r.run(1, normal());  // 다이얼을 놓으면 아이콘 복귀
   assert(r.last.icon);
 }
 
@@ -99,14 +98,14 @@ static void test_dial_left_far() {
 static void test_dial_arrow_follows_level_not_motion() {
   Rig r;
   r.run(1000, normal());
-  FaceIn in = normal(); in.dial = 2; in.tiltX = -1;  // 오른쪽 많이 돌려 둔 채 왼쪽으로 되돌리는 중
+  FaceIn in = normal(); in.dial = 2;  // 오른쪽 많이 돌려 둔 채 왼쪽으로 되돌리는 중
   r.run(10, in);
   assert(!r.last.icon && r.last.state == State::TiltRightFar);
   in.dial = 1;
   r.run(10, in);
   assert(r.last.state == State::TiltRight);
   // 기울임만으로는 다이얼 그림을 그리지 않는다(시안에 기울임 그림이 없다)
-  FaceIn un = normal(); un.iconRows = false; un.tiltX = -2;
+  FaceIn un = normal(); un.iconRows = false;
   r.run(10, un);
   assert(r.last.state == State::Unassigned);
 }
@@ -312,21 +311,26 @@ static void test_tap_shows_batt() {
   assert(!tapShowsBatt(false, false, false, true));  // 잠드는 화면 · 잠 요청 중(도크는 건드림으로 따로 보인다)
 }
 
-// 기울이거나 손에서 돌려도 다이얼 그림을 그리지 않는다. 다이얼은 바닥에서만 세므로(dial.h) 공중에서는 단계도 0이다
-static void test_tilt_never_draws_dial() {
+// 인식된 다이얼 입력이 없으면 공중과 패드에서 각각의 표정을 고른다.
+static void test_expression_without_dial() {
   Rig r;
-  FaceIn air; air.radio = true; air.tiltX = 2;  // 손에 든 큐브를 크게 기울임
+  FaceIn air; air.radio = true; air.dial = 2;  // 공중에서 돌림
   r.run(1000, air);
   assert(r.last.state == State::Lifted);
-  air.tiltX = -1;
+  air.dial = -1;
   r.run(10, air);
   assert(r.last.state == State::Lifted);
-  FaceIn lifted = normal(); lifted.onPad = false; lifted.tiltX = 2;  // 인식된 큐브를 들어 올림
+  FaceIn lifted = normal(); lifted.onPad = false;  // 인식된 큐브를 들어 올림
   r.run(1100, lifted);  // 첫 인식의 블루투스 기호(1 s)가 지난 뒤
   assert(r.last.state == State::Lifted);
-  FaceIn down = normal(); down.iconRows = false; down.tiltX = 2;  // 다시 바닥에: 기울여도 두리번 눈 그대로
+  FaceIn down = normal(); down.iconRows = false;  // 다시 바닥에: 기울여도 두리번 눈 그대로
   r.run(10, down);
-  assert(r.last.state == State::Unassigned);
+  assert(r.last.state == State::Unassigned && isExpression(r.last));
+  down.dial = 1;
+  r.run(10, down);
+  assert(r.last.state == State::TiltRight && !isExpression(r.last));
+  r.run(10, normal());
+  assert(r.last.icon && !isExpression(r.last));
 }
 
 // 다이얼 그림은 70 ms마다 한 칸씩 채우고(한 단계 5칸, 두 단계 10칸), 단계가 줄면 바로 그 칸 수, 0이면 비운다
@@ -724,7 +728,7 @@ int main() {
   test_air_dial_gauge_shows();
   test_gauge_only_when_recognised();
   test_imu_fault_grace_after_wake();
-  test_tilt_never_draws_dial();
+  test_expression_without_dial();
   test_dial_gauge_steps();
   test_tap_shows_batt();
   test_batt_smooth();
