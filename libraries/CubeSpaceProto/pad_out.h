@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cube_pad_protocol.h"
+#include "pad_light.h"
 
 constexpr size_t PO_SENSORS = 77;     // 센서 7 × 11
 constexpr size_t PO_ZEROS = 7;        // 먹스 7개의 영점(ch15)
@@ -149,6 +150,25 @@ static inline int po_link(char* out, size_t cap, uint8_t slot, const char* mac) 
   return po_fit(mac ? snprintf(out, cap, "C,%u,up,%s\n", slot, mac) : snprintf(out, cap, "C,%u,down\n", slot), cap);
 }
 
+// L,<칸 1>,...: 수동 탐색 때의 연결 목록. 빈 칸은 -, MAC은 콜론을 뺀 12자리.
+static inline int po_links(char* out, size_t cap, const char* const macs[], uint8_t count) {
+  if (count > 6 || cap < 3) return 0;
+  size_t n = 0;
+  out[n++] = 'L';
+  for (uint8_t i = 0; i < count; ++i) {
+    if (n + 3 >= cap) return 0;
+    out[n++] = ',';
+    for (const char* p = macs[i] ? macs[i] : "-"; *p; ++p) {
+      if (*p == ':') continue;
+      if (n + 2 >= cap) return 0;
+      out[n++] = *p;
+    }
+  }
+  out[n++] = '\n';
+  out[n] = 0;
+  return (int)n;
+}
+
 // K,<n>: 옆 버튼 짧게 누름(모니터 바꾸기). n은 누른 횟수(uint8, 넘으면 0부터)
 static inline int po_key(char* out, size_t cap, uint8_t n) { return po_fit(snprintf(out, cap, "K,%u\n", n), cap); }
 
@@ -218,24 +238,23 @@ struct PadButton {
   }
 };
 
-// 옆 버튼을 누르면 테두리가 두 번 깜빡인다: 누른 때부터 150 ms 밝게 · 150 ms 끔을 두 번.
-// 손을 떼도 두 번을 마치고, 누르고 있는 동안 되풀이하지 않는다. step은 loop마다(down = PadButton.down),
-// level은 그릴 때 부른다: 1 밝게, -1 끔, 0 평소
+// 옆 버튼을 누르면 테두리가 평소 밝기에서 두 번 부드럽게 밝아졌다 돌아온다.
+// 손을 떼도 두 번을 마치고, 계속 누르고 있는 동안 되풀이하지 않는다.
 struct PressBlink {
-  static constexpr uint32_t HALF_MS = 150, BLINKS = 2;
+  static constexpr uint16_t PERIOD_MS = 800, BLINKS = 2;
   bool was = false, on = false;
   uint32_t at = 0;
   void step(uint32_t now, bool down) {
     if (down && !was) at = now, on = true;
     was = down;
   }
-  int level(uint32_t now) {
-    if (!on) return 0;
+  uint8_t level(uint32_t now) {
+    if (!on) return PAD_BORDER_LEVEL;
     const uint32_t since = now - at;
-    if (since >= 2 * HALF_MS * BLINKS) {
+    if (since >= PERIOD_MS * BLINKS) {
       on = false;
-      return 0;
+      return PAD_BORDER_LEVEL;
     }
-    return since / HALF_MS % 2 == 0 ? 1 : -1;
+    return pad_pulse(since, PERIOD_MS, PAD_BORDER_LEVEL, PAD_BORDER_PEAK);
   }
 };

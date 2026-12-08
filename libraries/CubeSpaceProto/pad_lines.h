@@ -6,6 +6,7 @@
 #include "cube_pad_protocol.h"
 #include "pic.h"
 #include "pad_ring.h"
+#include "pad_light.h"
 
 enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN };
 
@@ -199,19 +200,19 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
 }
 
 // 패드 그림 한 칸의 색. ms는 깜빡임 기준 시각, level은 밝기(255 = 전체)
-// 글자 1~6 = 앱의 큐브 슬롯 1~6 색(pad-sim COLORS), a~f 느린(1000 ms)·A~F 빠른(250 ms) 깜빡, r 빨강 500 ms, w 흰색 느린 깜빡
+// 1~6은 고정색, a~f·w는 느린 숨쉬기, A~F는 빠른 숨쉬기, r은 빨강 알림이다.
 static inline void pl_cell_color(char code, uint32_t ms, uint8_t level, uint8_t rgb[3]) {
   static const uint8_t PAL[6][3] = {{0x7c, 0x5c, 0xff}, {0x12, 0xb5, 0xd6}, {0xf0, 0x45, 0x7a},
                                     {0xff, 0x8a, 0x1f}, {0x22, 0xc5, 0x5e}, {0xea, 0xb3, 0x08}};
   rgb[0] = rgb[1] = rgb[2] = 0;
   uint8_t base[3];
-  uint32_t period = 0;  // 0이면 계속 켜 둔다
+  uint16_t period = 0;  // 0이면 계속 켜 둔다
   if (code >= '1' && code <= '6') memcpy(base, PAL[code - '1'], 3);
-  else if (code >= 'a' && code <= 'f') { memcpy(base, PAL[code - 'a'], 3); period = 1000; }
-  else if (code >= 'A' && code <= 'F') { memcpy(base, PAL[code - 'A'], 3); period = 250; }
-  else if (code == 'r') { base[0] = 255; base[1] = base[2] = 0; period = 500; }
-  else if (code == 'w') { base[0] = base[1] = base[2] = 255; period = 1000; }
+  else if (code >= 'a' && code <= 'f') { memcpy(base, PAL[code - 'a'], 3); period = 1600; }
+  else if (code >= 'A' && code <= 'F') { memcpy(base, PAL[code - 'A'], 3); period = 800; }
+  else if (code == 'r') { base[0] = 255; base[1] = base[2] = 0; period = 1000; }
+  else if (code == 'w') { base[0] = base[1] = base[2] = 255; period = 1600; }
   else return;
-  if (period && (ms % period) >= period / 2) return;  // 주기의 앞 절반만 켬
+  if (period) level = pad_pulse(ms, period, (level + 2) / 4, (3 * level + 2) / 4);
   for (int i = 0; i < 3; i++) rgb[i] = (uint8_t)((base[i] * (uint32_t)level) / 255);
 }

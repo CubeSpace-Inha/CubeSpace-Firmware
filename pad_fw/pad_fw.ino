@@ -36,6 +36,7 @@ struct Announced {
   uint16_t gen;
   char mac[18];
 } ann[7];
+bool linksRequested = false;
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
 Ring rings[7];         // 앱 큐브 칸(1~6)마다 둘레 불빛. 무선 칸(ann)과 번호가 다를 수 있다. loop만 읽고 쓴다
@@ -98,12 +99,23 @@ bool announceLink(uint8_t s, bool up, uint16_t g, const char* mac) {
 void reconcile() {
   char mac[18];
   CubeEv pending;
-  for (uint8_t s = 1; s <= cubesSlots(); s++) {
+  bool deferred = false;
+  const uint8_t count = cubesSlots();
+  for (uint8_t s = 1; s <= count; s++) {
     uint16_t g = 0;
     const bool up = cubesLink(s, &g, mac);
     // 마지막 lowbatt·sleep 등이 아직 사건 큐에 있으면 PC가 그 칸을 먼저 지우지 않게 한다.
-    if (ann[s].up && (!up || g != ann[s].gen) && cubesPeek(&pending)) continue;
+    if (ann[s].up && (!up || g != ann[s].gen) && cubesPeek(&pending)) {
+      deferred = true;
+      continue;
+    }
     if (!announceLink(s, up, g, mac)) return;
+  }
+  if (linksRequested && !deferred && outCount < OUT_LINES) {
+    const char* macs[6] = {};
+    for (uint8_t s = 1; s <= count; ++s) macs[s - 1] = ann[s].up ? ann[s].mac : nullptr;
+    char b[OUT_LEN];
+    if (queueLine(b, po_links(b, sizeof b, macs, count))) linksRequested = false;
   }
 }
 
@@ -215,7 +227,10 @@ void handle(const PadCmd& c) {
     return;
   }
   if (!pc.alive) return;  // 앱이 없는 동안 pad-usb만 남아 보내는 ack · 그림은 받지 않는다
-  if (c.kind == PC_SCAN) return cubesRequestScan();
+  if (c.kind == PC_SCAN) {
+    linksRequested = true;
+    return cubesRequestScan();
+  }
   if (c.kind == PC_FRAME) {
     memcpy(cells, c.cells, PL_CELLS);
     if (ROTATED_180) po_rotate180(cells, PL_CELLS);
