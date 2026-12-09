@@ -51,6 +51,19 @@ static void test_lifted_after_tail() {
   assert(r.last.icon);
   FaceIn up = normal(); up.onPad = false;
   r.run(100, up);
+  assert(r.last.icon && r.last.state == State::Lifted);  // 배정된 도안은 떼도 지킨다
+  FaceIn gone = up; gone.recognised = false;  // 패드가 인식을 풀어도(CMD_UNLINK) 무선이 붙어 있으면 그대로
+  r.run(5000, gone);
+  assert(r.last.icon && r.last.state == State::Lifted);
+}
+
+// 도안이 없는(배정 안 된) 큐브는 떼면 들린 눈(시안 09)
+static void test_lifted_unassigned_shows_eyes() {
+  Rig r;
+  FaceIn in = normal(); in.iconRows = false;
+  r.run(1100, in);
+  in.onPad = false;
+  r.run(100, in);
   assert(!r.last.icon && r.last.state == State::Lifted);
 }
 
@@ -734,7 +747,7 @@ int main() {
   test_batt_smooth();
   test_batt_icon();
   test_find_blink_any_state();
-  test_recognised_shows_icon_after_linked_pulse(); test_zero_rows_unassigned(); test_lifted_after_tail();
+  test_recognised_shows_icon_after_linked_pulse(); test_zero_rows_unassigned(); test_lifted_after_tail(); test_lifted_unassigned_shows_eyes();
   test_sleep_screen(); test_docking(); test_sleep_request_is_dark(); test_two_taps(); test_dial_left_far();
   test_error_failed(); test_battery_corner_not_eyes(); test_link_loss_then_reconnecting(); test_boot_and_waking();
   test_eyes_one_row_down(); test_on_surface_blue_searching_green(); test_linked_pulse_only_first();

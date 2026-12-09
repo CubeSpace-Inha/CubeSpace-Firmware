@@ -214,8 +214,9 @@ class Face {
     if (dizzy) st = State::Dizzy;
     else if (landing) st = State::Landing;
     else if (air) st = static_cast<State>(static_cast<int>(State::AirTouch1) + airLevel_ - 2);
-    // 인식된 평소(Ready)에만 도안을 그리고, 다이얼을 돌려 둔 동안은 다이얼 그림. 찾기 동안은 어느 상태든 도안
-    o.icon = find_ || (st == State::Ready && in.dial == 0);
+    // 인식된 평소(Ready)에 도안을 그리고, 다이얼을 돌려 둔 동안은 다이얼 그림. 찾기 동안은 어느 상태든 도안.
+    // 도안을 받은 큐브(창 · 프리셋이 배정됨)는 패드에서 떼도 들린 눈 대신 도안을 지킨다(빈 도안이면 들린 눈, 시안 09). 돌리는 동안은 어느 쪽이든 다이얼 그림
+    o.icon = find_ || ((st == State::Ready || (st == State::Lifted && in.iconRows)) && in.dial == 0);
     if (dizzy || landing || air) o.icon = false;
     // 다이얼 그림은 다이얼 단계만 따른다.
     // 시안에 기울임 그림이 없고, 손에 든 큐브를 기울이거나 돌려도 회전으로 보이지 않게
