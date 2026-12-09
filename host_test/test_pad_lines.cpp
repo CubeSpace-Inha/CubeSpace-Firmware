@@ -24,6 +24,9 @@ int main() {
   assert(!P("scan,1", &c) && !P("scan,", &c) && !P("scanner", &c));
   assert(P("ping\n", &c) && c.kind == PC_PING);  // 앱이 살아 있다는 신호(1 s마다)
   assert(!P("ping,1\n", &c));
+  // 지연 측정 번호: 0~65535
+  assert(P("echo,7\n", &c) && c.kind == PC_ECHO && c.ms == 7 && P("echo,65535", &c) && c.ms == 65535);
+  assert(!P("echo", &c) && !P("echo,65536", &c) && !P("echo,1,2", &c));
   // 패드 LED 밝기(%): 앱 설정 값. 0~100만 받는다
   assert(P("bright,60\n", &c) && c.kind == PC_BRIGHT && c.pct == 60);
   assert(P("bright,0", &c) && c.pct == 0 && P("bright,100", &c) && c.pct == 100);

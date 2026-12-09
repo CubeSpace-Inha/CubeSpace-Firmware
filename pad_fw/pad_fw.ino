@@ -226,6 +226,10 @@ void handle(const PadCmd& c) {
     if (pc.ping(millis())) sendHello();
     return;
   }
+  if (c.kind == PC_ECHO) {  // 지연 측정(USB 왕복): 다음 틱의 줄 내보내기와 함께 나가 실제 사건 줄과 같은 길을 잰다
+    say("P,%u\n", (unsigned)c.ms);
+    return;
+  }
   if (c.kind == PC_BRIGHT) return ledsSetLevel(c.pct);  // 앱이 살아나기 전(H 직후)에 와도 받는다
   if (!pc.alive) return;  // 앱이 없는 동안 pad-usb만 남아 보내는 ack · 그림은 받지 않는다
   if (c.kind == PC_SCAN) {
