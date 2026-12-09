@@ -12,7 +12,7 @@ const uint8_t ADAPTER_N = 38;               // LOW = 어댑터 있음
 constexpr uint8_t CHAINS = 4, ROW_LEDS = 24, ROWS = 16;
 constexpr uint16_t CHAIN_LEDS = 96;
 // 전류: W 줄이 384칸을 모두 흰색으로 채워도 384 × 2.5 mA + 384 × 3 × 20 mA × 12/255 ≈ 2.0 A(실측 전) [계산]
-constexpr uint8_t WIN_LEVEL = 12, BORDER_LEVEL = 16, FLASH_LEVEL = 40;
+constexpr uint8_t WIN_LEVEL = 12;
 // 적외선 감지 표시: 파랑만 켠다. 센서 PT204-6B는 검정 몸체라 760 nm 아래 빛에 거의 반응하지 않는데(Everlight 데이터시트),
 // 그 가운데서도 파랑이 가장 멀다: 센서 바로 옆 LED 빛이 센서 값에 섞이는 것을 줄인다. 섞이는 양은 실물로 본다 [실측 필요]
 // 384칸이 모두 켜져도 한 색 36/255라 LED 상한 4.0 A 안이다(384칸 흰색, 곧 세 색 12/255가 약 2.0 A)
@@ -84,10 +84,9 @@ int ledsPoll(uint32_t now) {
   return 0;
 }
 
-void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], int blink, uint32_t now) {
+void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borderLevel, uint32_t now) {
   if (!ready) return;
-  const uint8_t level = blink > 0 ? FLASH_LEVEL : blink < 0 ? 0 : BORDER_LEVEL;
-  const uint32_t edge = Adafruit_NeoPixel::Color(level, level, level);
+  const uint32_t edge = Adafruit_NeoPixel::Color(borderLevel, borderLevel, borderLevel);
   bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++) {
@@ -110,7 +109,7 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], int blink, ui
 
 void ledsFlashBorder() {
   if (!ready) return;
-  const uint32_t w = Adafruit_NeoPixel::Color(FLASH_LEVEL, FLASH_LEVEL, FLASH_LEVEL);
+  const uint32_t w = Adafruit_NeoPixel::Color(PAD_BORDER_PEAK, PAD_BORDER_PEAK, PAD_BORDER_PEAK);
   for (auto& l : leds) l.clear();
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++)

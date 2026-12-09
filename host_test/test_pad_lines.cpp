@@ -45,7 +45,7 @@ int main() {
 
   uint8_t rgb[3];
   pl_cell_color('a', 0, 12, rgb); assert(sum(rgb) > 0);
-  pl_cell_color('a', 600, 12, rgb); assert(sum(rgb) == 0);   // 느린 깜빡 꺼진 반
+  pl_cell_color('a', 600, 12, rgb); assert(sum(rgb) > 0);
   pl_cell_color('.', 0, 12, rgb); assert(sum(rgb) == 0);
   pl_cell_color('?', 0, 12, rgb); assert(sum(rgb) == 0);
 
@@ -57,27 +57,28 @@ int main() {
   uint8_t half[3]; pl_cell_color('4', 0, 128, half);
   assert(half[0] == (0xff * 128) / 255 && half[1] == (0x8a * 128) / 255 && half[2] == (0x1f * 128) / 255);
 
-  // 느린 깜빡: 주기 1000 ms, 앞 절반 켬
-  uint8_t on[3];
-  pl_cell_color('c', 0, 255, on); assert(on[0] == 0xf0 && on[1] == 0x45 && on[2] == 0x7a);
-  pl_cell_color('c', 499, 255, rgb); assert(sum(rgb) > 0);
-  pl_cell_color('c', 500, 255, rgb); assert(sum(rgb) == 0);
-  pl_cell_color('c', 999, 255, rgb); assert(sum(rgb) == 0);
-  pl_cell_color('c', 1000, 255, rgb); assert(sum(rgb) > 0);
-  // 빠른 깜빡: 250 ms
-  pl_cell_color('C', 0, 255, rgb); assert(rgb[0] == on[0] && rgb[1] == on[1] && rgb[2] == on[2]);
-  pl_cell_color('C', 124, 255, rgb); assert(sum(rgb) > 0);
-  pl_cell_color('C', 125, 255, rgb); assert(sum(rgb) == 0);
-  pl_cell_color('C', 250, 255, rgb); assert(sum(rgb) > 0);
-  // 빨강 점멸 500 ms, 흰색 느린 깜빡
-  pl_cell_color('r', 0, 255, rgb); assert(rgb[0] == 255 && rgb[1] == 0 && rgb[2] == 0);
-  pl_cell_color('r', 250, 255, rgb); assert(sum(rgb) == 0);
-  pl_cell_color('r', 500, 255, rgb); assert(rgb[0] == 255);
-  pl_cell_color('w', 0, 255, rgb); assert(rgb[0] == 255 && rgb[1] == 255 && rgb[2] == 255);
-  pl_cell_color('w', 500, 255, rgb); assert(sum(rgb) == 0);
-  // 마지막 칸 글자 F: 슬롯 6
-  pl_cell_color('f', 0, 255, rgb); assert(rgb[0] == 0xea);
-  pl_cell_color('F', 0, 255, rgb); assert(rgb[0] == 0xea);
+  // 실제 50 ms 프레임에서 꺼지거나 한꺼번에 밝아지지 않고, 가운데 한 번만 가장 밝아진다.
+  const char pulsing[] = "abcdefABCDEFrw";
+  for (size_t k = 0; k < sizeof(pulsing) - 1; ++k) {
+    const char code = pulsing[k];
+    const unsigned period = code == 'r' ? 1000 : (code >= 'A' && code <= 'F' ? 800 : 1600);
+    pl_cell_color(code, 0, 12, rgb);
+    const int low = sum(rgb);
+    assert(low > 0);
+    int previous = low, peak = 0;
+    for (unsigned t = 50; t <= period; t += 50) {
+      pl_cell_color(code, t, 12, rgb);
+      const int current = sum(rgb);
+      assert(t <= period / 2 ? current >= previous : current <= previous);
+      assert(abs(current - previous) <= 4);
+      if (t == period / 2) peak = current;
+      previous = current;
+    }
+    assert(previous == low && peak > low + 2);
+    pl_cell_color(code, period / 2, 0, rgb); assert(sum(rgb) == 0);
+  }
+  pl_cell_color('r', 500, 12, rgb); assert(rgb[0] == 9 && rgb[1] == 0 && rgb[2] == 0);
+  pl_cell_color('w', 800, 12, rgb); assert(rgb[0] == 9 && rgb[1] == 9 && rgb[2] == 9);
 
   // 그림 올리기 줄
   assert(P("pic,2,6,149,1A2B\n", &c) && c.kind == PC_PIC && c.slot == 2 && c.scene == 6 && c.picLen == 149 && c.picCrc == 0x1A2B);

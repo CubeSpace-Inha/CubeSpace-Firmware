@@ -76,18 +76,23 @@ int main() {
     assert(count(w) == 0);
   }
 
-  {  // 옆 버튼을 누르면 테두리가 두 번 깜빡인다: 150 ms 밝게 · 150 ms 끔을 두 번, 손을 떼도 마친다
+  {  // 옆 버튼 테두리는 평소 밝기에서 시작해 두 번 부드럽게 밝아진 뒤 돌아온다.
     PressBlink k;
-    assert(k.level(100) == 0);  // 누른 적 없음(켜진 직후에도 깜빡이지 않는다)
-    k.step(1000, true);
-    assert(k.level(1000) == 1 && k.level(1149) == 1 && k.level(1150) == -1 && k.level(1299) == -1);
-    k.step(1200, false);  // 뗌
-    assert(k.level(1300) == 1 && k.level(1450) == -1);
-    assert(k.level(1600) == 0 && k.level(1601) == 0);  // 두 번 뒤 평소
-    k.step(5000, true), k.step(5100, true);  // 누르고 있는 동안 다시 시작하지 않는다
-    assert(k.level(5100) == 1 && k.level(5700) == 0);
-    k.step(5800, false), k.step(6000, true);  // 다시 누르면 다시
-    assert(k.level(6000) == 1);
+    const uint32_t start = UINT32_MAX - 300;
+    assert(k.level(start) == 16);
+    k.step(start, true);
+    int previous = k.level(start);
+    for (uint32_t t = 50; t <= 1600; t += 50) {
+      k.step(start + t, true);
+      int level = k.level(start + t);
+      assert(level >= 16 && level <= 22 && abs(level - previous) <= 2);
+      if (t % 800 == 400) assert(level == 22);
+      if (t % 800 == 0) assert(level == 16);
+      previous = level;
+    }
+    assert(k.level(start + 2000) == 16);  // 길게 눌러도 두 번만
+    k.step(3000, false); k.step(3100, true); k.step(3200, false);
+    assert(k.level(3500) == 22 && k.level(4700) == 16);  // 짧게 눌러도 끝까지
   }
 
   {  // 패드를 180° 돌려 쓸 때: 행 우선 격자는 순서를 거꾸로 하면 (행, 열) → (끝 행 − 행, 끝 열 − 열)
@@ -160,6 +165,14 @@ int main() {
   assert(S(b, n) == "C,2,up,11:22:33:44:55:66\n");
   n = po_link(b, sizeof b, 2, nullptr);
   assert(S(b, n) == "C,2,down\n");
+
+  // L은 빈 칸을 유지하고, 여섯 칸이 모두 연결돼도 개행을 포함해 80바이트다.
+  const char* macs[] = {"ab:cd:00:01:02:03", nullptr, "11:22:33:44:55:66", nullptr, nullptr, nullptr};
+  assert(S(b, po_links(b, sizeof b, macs, 3)) == "L,abcd00010203,-,112233445566\n");
+  assert(S(b, po_links(b, sizeof b, macs, 0)) == "L\n");
+  for (auto& mac : macs) mac = "11:22:33:44:55:66";
+  assert(po_links(b, 81, macs, 6) == 80 && b[79] == '\n' && b[80] == 0);
+  assert(po_links(b, 80, macs, 6) == 0);
 
   // 옆 버튼 K 줄
   n = po_key(b, sizeof b, 255);
