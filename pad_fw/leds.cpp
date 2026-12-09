@@ -25,6 +25,7 @@ Adafruit_NeoPixel leds[CHAINS] = {
     Adafruit_NeoPixel(CHAIN_LEDS, LED_PIN[3], NEO_GRB + NEO_KHZ800),
 };
 bool ready = false;  // LED_EN HIGH이고 검정 프레임을 보낸 뒤
+uint8_t levelPct = 100;  // 앱이 보낸 밝기(bright 줄). 다시 켜지면 100부터
 uint32_t lowSince = 0;
 uint8_t highCount = 0;
 
@@ -86,12 +87,13 @@ int ledsPoll(uint32_t now) {
 
 void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borderLevel, uint32_t now) {
   if (!ready) return;
-  const uint32_t edge = Adafruit_NeoPixel::Color(borderLevel, borderLevel, borderLevel);
+  const uint8_t b = pad_dim(borderLevel, levelPct), win = pad_dim(WIN_LEVEL, levelPct);
+  const uint32_t edge = Adafruit_NeoPixel::Color(b, b, b);
   bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++) {
       if (ir[k * ROW_LEDS + i]) {
-        changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(0, 0, IR_LEVEL));
+        changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(0, 0, pad_dim(IR_LEVEL, levelPct)));
         continue;
       }
       char ch = cells[k * ROW_LEDS + i];
@@ -100,12 +102,14 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borde
         continue;
       }
       uint8_t rgb[3];
-      pl_cell_color(ch, now, WIN_LEVEL, rgb);
+      pl_cell_color(ch, now, win, rgb);
       changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(rgb[0], rgb[1], rgb[2]));
     }
   for (uint8_t c = 0; c < CHAINS; c++)
     if (changed[c]) leds[c].show();
 }
+
+void ledsSetLevel(uint8_t pct) { levelPct = pct > 100 ? 100 : pct; }
 
 void ledsFlashBorder() {
   if (!ready) return;

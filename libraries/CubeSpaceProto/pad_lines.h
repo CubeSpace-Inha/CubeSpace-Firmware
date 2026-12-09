@@ -8,7 +8,7 @@
 #include "pad_ring.h"
 #include "pad_light.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -18,6 +18,7 @@ struct PadCmd {
   uint16_t ms;   // ident
   bool on;       // error
   uint8_t task;  // task: 0 없음, 1 실행 중, 2 완료
+  uint8_t pct;   // bright: 패드 LED 밝기 0~100(%)
   RingMode ring; // ring
   uint8_t row, col;  // ring: 큐브 아래 4 x 4 칸의 왼쪽 위(행 0~12, 열 0~20)
   CpLed led;
@@ -116,6 +117,12 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
   if (!strcmp(f[0], "ping")) {  // 앱이 살아 있다는 신호(pad_out.h PcWatch)
     if (nf != 1) return false;
     out->kind = PC_PING;
+    return true;
+  }
+  if (!strcmp(f[0], "bright")) {  // 패드 LED 밝기(%): 앱 설정 값. 100이면 원래 밝기
+    if (nf != 2 || !num(f[1], 100, &v)) return false;
+    out->kind = PC_BRIGHT;
+    out->pct = (uint8_t)v;
     return true;
   }
   if (nf < 2 || !num(f[1], 6, &s) || s < 1) return false;

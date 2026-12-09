@@ -24,6 +24,12 @@ int main() {
   assert(!P("scan,1", &c) && !P("scan,", &c) && !P("scanner", &c));
   assert(P("ping\n", &c) && c.kind == PC_PING);  // 앱이 살아 있다는 신호(1 s마다)
   assert(!P("ping,1\n", &c));
+  // 패드 LED 밝기(%): 앱 설정 값. 0~100만 받는다
+  assert(P("bright,60\n", &c) && c.kind == PC_BRIGHT && c.pct == 60);
+  assert(P("bright,0", &c) && c.pct == 0 && P("bright,100", &c) && c.pct == 100);
+  assert(!P("bright,101", &c) && !P("bright", &c) && !P("bright,", &c) && !P("bright,5,1", &c) && !P("bright,-1", &c));
+  assert(pad_dim(12, 100) == 12 && pad_dim(12, 50) == 6 && pad_dim(12, 5) == 1);  // 0이 아니면 최소 1
+  assert(pad_dim(0, 60) == 0 && pad_dim(36, 0) == 0 && pad_dim(255, 60) == 153);
   assert(P("ack,6\n", &c) && c.kind == PC_ACK && c.slot == 6);
   assert(P("unlink,4\n", &c) && c.kind == PC_UNLINK && c.slot == 4);
   assert(P("ident,1,200\r\n", &c) && c.kind == PC_IDENT && c.ms == 200);
