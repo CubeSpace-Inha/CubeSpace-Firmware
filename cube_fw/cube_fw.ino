@@ -104,6 +104,7 @@ CubeOut out;                 // 마지막 출력
 bool appActivityPending = false;  // 표시가 바뀐 사건을 다음 1 ms 틱까지 보관한다
 bool ackPending = false;     // CMD_ACK를 받음(다음 틱의 사건)
 bool assignPending = false;  // CMD_ASSIGN을 받음(다음 틱의 사건)
+bool battOnAssign = false;     // CMD_ASSIGN을 받음: 패드가 알림을 구독한 뒤라 배터리를 다시 보낸다(#32)
 bool unlinked = false;       // CMD_UNLINK 뒤 다시 CMD_ACK가 올 때까지
 uint8_t aiTask = 0;          // CMD_TASK 값(0 없음, 1 AI 작업 실행 중, 2 완료)
 // DOCK_N을 믿지 않기로 한 판정(CubeOut.dockPinBad). 깊은 잠을 지나도 남게 RTC 메모리에 둔다(전원이 꺼지면 다시 믿는다)
@@ -492,6 +493,12 @@ void pollBattery() {
   }
   bool now = false;
   if (bleConnected && !wasConn) now = true;  // 연결 직후
+  // 연결 직후의 보고는 패드가 서비스를 찾고 알림을 구독하기 전이라 사라질 수 있다(다음 보고는 60 s 뒤).
+  // 패드는 구독한 뒤에 슬롯을 배정하므로 배정을 받으면 한 번 더 보낸다(#32)
+  if (battOnAssign) {
+    battOnAssign = false;
+    now = true;
+  }
   if (dock != lastDock && lastDock != -1) now = true;  // 도크에 꽂거나 뺌
   wasConn = bleConnected;
   lastDock = dock;
@@ -610,6 +617,7 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       Serial.printf("SLOT %u\n", mySlot);
       if (out.s1 && out.onPad) bleEvent(EV_PLACED);  // 패드가 연결되기 전에 이미 놓여 있었다면 다시 알린다
       assignPending = true;  // 책상 5 s로 꺼 둔 적외선을 다시 켠다(PC가 늦게 켜짐)
+      battOnAssign = true;
       break;
     case CMD_ACK:
       if (n < 3) return;
