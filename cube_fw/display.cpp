@@ -26,7 +26,9 @@ RTC_DATA_ATTR static bool rtcHasLed = false;
 static Scenes scenes;
 RTC_DATA_ATTR static uint8_t rtcPic[PIC_MAX];
 RTC_DATA_ATTR static uint16_t rtcPicLen = 0;
-static uint32_t liveAt = 0;  // 장면 0을 받은(되살린) 시각. 장면 0 움직임은 여기서부터 센다
+static uint32_t liveAt = 0;
+// 앱이 정한 윗면 밝기 단계(CMD_BRIGHT, 1~8). 깊은 잠 뒤에도 기억한다. 처음 켜면 원래 밝기
+RTC_DATA_ATTR static uint8_t rtcBright = CP_BRIGHT_STEPS;  // 장면 0을 받은(되살린) 시각. 장면 0 움직임은 여기서부터 센다
 
 // 지난번에 보낸 색. 같으면 보내지 않는다(show 한 번에 약 2 ms)
 static uint8_t shown[64][3];
@@ -101,6 +103,13 @@ bool displayIconRows() {
   return false;
 }
 
+bool displaySetBright(uint8_t step) {
+  const uint8_t b = step < 1 ? 1 : step > CP_BRIGHT_STEPS ? CP_BRIGHT_STEPS : step;
+  const bool changed = b != rtcBright;
+  rtcBright = b;
+  return changed;
+}
+
 void displayOff() {
   const uint8_t dark[64][3] = {};
   push(dark);
@@ -109,8 +118,9 @@ void displayOff() {
 // 색 · 밝기 한도(원래 draw()와 같은 계산): 켜진 칸이 많아도 합이 한도를 넘지 않게 고르게 줄인다
 static void capAndPush(const uint8_t (&level)[64], const uint32_t (&color)[64], bool dim, uint8_t iconLevel = 255, bool face = false) {
   using namespace cube_eyes;
-  const uint8_t peak = dim ? EYE_SLEEP_PEAK : EYE_PEAK;
-  const uint16_t limit = dim ? DIM_LED_DUTY : NORMAL_LED_DUTY;
+  // 앱의 밝기 단계만큼 채널 최고값과 화면 합 한도를 같이 낮춘다(8단계 = 원래 밝기)
+  const uint8_t peak = (uint8_t)cp_bright_scale(dim ? EYE_SLEEP_PEAK : EYE_PEAK, rtcBright);
+  const uint16_t limit = cp_bright_scale(dim ? DIM_LED_DUTY : NORMAL_LED_DUTY, rtcBright);
   uint8_t mapped[64][3];
   uint16_t duty = 0;
   for (uint8_t i = 0; i < 64; i++) {

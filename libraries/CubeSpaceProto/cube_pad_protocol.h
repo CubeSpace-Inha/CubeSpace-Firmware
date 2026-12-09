@@ -26,6 +26,7 @@ enum : uint8_t {
   CMD_PIC_END = 0x0C,    // [0C][장면]  다 보냄. 큐브가 길이 · CRC · 모양을 보고 EV_PIC으로 답한다
   CMD_PAD_MOTION = 0x0E, // [0E][가속도 seq][수신 뒤 프레임까지 ms][dx i8][dy i8][첫 이동부터 ms], 사용자 기준 오른쪽·아래 +
   CMD_PIC_CLEAR = 0x0D,  // [0D][장면]  저장한 그림 지우기(255 = 모두)
+  CMD_BRIGHT = 0x0F,     // [0F][단계]  윗면 밝기 단계 1~8(앱 설정). 8이 원래 밝기. 모르는 큐브는 무시한다
 };
 
 // 큐브 -> 패드. [종류][seq][slot]. seq는 보낼 때마다 1씩 커진다
@@ -122,6 +123,23 @@ static inline uint8_t cp_task(uint8_t* out, uint8_t state) {
   out[0] = CMD_TASK;
   out[1] = state;
   return 2;
+}
+
+// 윗면 밝기 단계 수. ESP32-S3-Matrix는 밝으면 금방 뜨거워진다(Waveshare 경고)고 해서 최고 단계는
+// 원래 밝기(채널 최고 8, Waveshare 예제 setBrightness 40~60 · 색 30 ≈ 7과 비슷)에 두고, 아래로만 낮춘다
+constexpr uint8_t CP_BRIGHT_STEPS = 8;
+
+static inline uint8_t cp_bright(uint8_t* out, uint8_t step) {
+  out[0] = CMD_BRIGHT;
+  out[1] = step < 1 ? 1 : step > CP_BRIGHT_STEPS ? CP_BRIGHT_STEPS : step;
+  return 2;
+}
+
+// 한도(채널 최고값 · 화면 합)를 단계/8로 줄인다. 켜진 한도가 0이 되지는 않는다
+static inline uint16_t cp_bright_scale(uint16_t base, uint8_t step) {
+  if (step >= CP_BRIGHT_STEPS) return base;
+  const uint16_t v = (uint16_t)(((uint32_t)base * step + CP_BRIGHT_STEPS / 2) / CP_BRIGHT_STEPS);
+  return v ? v : 1;
 }
 
 static inline uint8_t cp_error(uint8_t* out, bool on) {

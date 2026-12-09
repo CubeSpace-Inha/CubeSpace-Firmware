@@ -268,6 +268,7 @@ void handle(const PadCmd& c) {
       break;
     case PC_LED: cubesSetLed(s, g, c.led); break;
     case PC_ERROR: cubesSetError(s, g, c.on); break;
+    case PC_CBRIGHT: cubesSend(s, g, p, cp_bright(p, c.step)); break;  // 드물게 오므로 바로 보낸다
     case PC_TASK: cubesSetTask(s, g, c.task); break;
     default: break;
   }

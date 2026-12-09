@@ -641,6 +641,10 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       bigError = d[1] == 1;
       Serial.println(bigError ? "ERROR 표시 켬" : "ERROR 표시 끔");
       break;
+    case CMD_BRIGHT:
+      if (n < 2) return;
+      if (displaySetBright(d[1])) Serial.printf("밝기 단계 %u\n", d[1]);
+      break;
     case CMD_IDENT:
       if (n < 2) return;
       logic.identFor(millis(), d[1] * 10);

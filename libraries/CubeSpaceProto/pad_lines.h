@@ -8,7 +8,7 @@
 #include "pad_ring.h"
 #include "pad_light.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO, PC_CBRIGHT };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -19,6 +19,7 @@ struct PadCmd {
   bool on;       // error
   uint8_t task;  // task: 0 없음, 1 실행 중, 2 완료
   uint8_t pct;   // bright: 패드 LED 밝기 0~100(%)
+  uint8_t step;  // cbright: 큐브 윗면 밝기 단계 1~8
   RingMode ring; // ring
   uint8_t row, col;  // ring: 큐브 아래 4 x 4 칸의 왼쪽 위(행 0~12, 열 0~20)
   CpLed led;
@@ -162,6 +163,12 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     if (nf != 3 || !num(f[2], 65535, &v)) return false;
     out->kind = PC_IDENT;
     out->ms = (uint16_t)v;
+    return true;
+  }
+  if (!strcmp(f[0], "cbright")) {  // cbright,<칸>,<단계 1~8>: 그 큐브의 윗면 밝기
+    if (nf != 3 || !num(f[2], 8, &v) || v < 1) return false;
+    out->kind = PC_CBRIGHT;
+    out->step = (uint8_t)v;
     return true;
   }
   if (!strcmp(f[0], "error")) {

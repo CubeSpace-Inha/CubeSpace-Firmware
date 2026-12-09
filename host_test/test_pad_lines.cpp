@@ -38,6 +38,9 @@ int main() {
   assert(P("ident,1,200\r\n", &c) && c.kind == PC_IDENT && c.ms == 200);
   assert(P("led,2,0A0B0C,0,0001020304050607\n", &c) && c.kind == PC_LED && c.slot == 2 && c.led.r == 0x0A && c.led.b == 0x0C && !c.led.blink && c.led.rows[7] == 0x07);
   assert(P("error,5,1\n", &c) && c.kind == PC_ERROR && c.slot == 5 && c.on);
+  assert(P("cbright,2,5\n", &c) && c.kind == PC_CBRIGHT && c.slot == 2 && c.step == 5);
+  assert(P("cbright,6,1", &c) && c.step == 1 && P("cbright,1,8", &c) && c.step == 8);
+  assert(!P("cbright,2,0", &c) && !P("cbright,2,9", &c) && !P("cbright,0,3", &c) && !P("cbright,2", &c));
   assert(P("error,5,0\n", &c) && c.kind == PC_ERROR && !c.on);
   std::string wl = w + "\n";
   assert(P(wl, &c) && c.kind == PC_FRAME);
