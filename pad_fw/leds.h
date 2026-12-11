@@ -13,5 +13,7 @@ int ledsPoll(uint32_t now);
 void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t fx[PL_CELLS][3], uint8_t borderLevel, uint32_t now);
 // 앱 설정의 패드 LED 밝기(%, 0~100). 창 그림 · 테두리 · 적외선 표시에 모두 건다. 켤 때는 100
 void ledsSetLevel(uint8_t pct);
+// 앱과 연결되지 않은 동안 true로 부르면 로고를 계속 보이고, false로 부르면 평소 그림으로 돌아간다(시작 로고 1초는 채운다). 바뀔 때만 일한다
+void ledsLogoHold(bool on);
 void ledsFlashBorder();  // 다시 시작 알림: 테두리 전체 흰색
 void ledsOff();          // 검정 프레임 → LED_EN LOW

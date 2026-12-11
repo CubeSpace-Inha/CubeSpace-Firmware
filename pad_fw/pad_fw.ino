@@ -377,6 +377,7 @@ void frameTick(uint32_t t0) {
   fx_expire(fx, now);
   if (fx_active(fx, now)) fx_paint(fx, now, ROTATED_180, fxBuf);
   else memset(fxBuf, 0, sizeof fxBuf);
+  ledsLogoHold(!pc.armed || !pc.alive);  // 앱 ping이 없거나 끊겨 있는 동안 로고(PC에 아무것도 안 붙은 패드 포함)
   ledsDraw(painted, irSeen.led, fxBuf, pressBlink.level(now), now);
 }
 

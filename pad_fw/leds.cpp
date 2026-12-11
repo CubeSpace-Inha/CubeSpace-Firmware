@@ -5,6 +5,8 @@
 #include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
 
+#include "pad_logo.h"
+
 namespace {
 // GPIO40은 인출선을 단 판에서 DATA3에 이어져 있으므로 출력으로 몰지 않는다
 const uint8_t LED_PIN[4] = {1, 2, 41, 44};  // 체인 c = 줄 4c ~ 4c+3
@@ -29,6 +31,12 @@ bool ready = false;  // LED_EN HIGH이고 검정 프레임을 보낸 뒤
 uint8_t levelPct = 100;  // 앱이 보낸 밝기(bright 줄). 다시 켜지면 100부터
 uint32_t lowSince = 0;
 uint8_t highCount = 0;
+bool logoShown = false;  // 시작 로고는 부팅 뒤 한 번만
+bool logoTimed = false;  // 시작 로고의 1초가 아직 안 지났다
+bool logoOn = false;     // 로고가 LED를 잡고 있다(그림은 건너뛴다)
+bool logoHold = false;   // 앱과 연결되지 않은 동안 로고를 계속 둔다
+uint32_t logoUntil = 0;
+uint32_t logoStart = 0;  // 로고 그림을 처음 돌리기 시작한 때(애니메이션의 0초)
 
 // LED 줄 k(0 ~ 15, 0 = 패드 먼 쪽), 열 i(0 ~ 23). 체인 0·3은 묶음 끝 줄로 들어가 위로 간다
 bool setLed(int k, int i, uint32_t color) {
@@ -52,6 +60,23 @@ void black() {
   for (auto& l : leds) l.clear();
   showAll();
 }
+
+// 켜질 때와 앱이 없는 동안의 로고: 깜빡이는 큐브 얼굴. logoStart부터 지난 시간에 맞는 프레임을 그린다(바뀐 체인만 보낸다).
+// 앱이 정한 밝기(levelPct)를 따른다. 판의 LED 줄 0이 패드 먼 쪽이라 쓰는 사람에게는 위아래가 거꾸로 보인다:
+// 그림을 180° 돌려(줄 · 열 모두 뒤집어) 그린다
+void drawLogo(uint32_t now) {
+  const uint8_t f = pad_logo_frame_at(now - logoStart);
+  bool changed[CHAINS] = {};
+  for (int k = 0; k < ROWS; k++)
+    for (int i = 0; i < ROW_LEDS; i++) {
+      const uint32_t c = pad_logo_rgb(f, ROWS - 1 - k, ROW_LEDS - 1 - i);
+      changed[k / 4] |= setLed(k, i,
+                               Adafruit_NeoPixel::Color(pad_dim((c >> 16) & 0xFF, levelPct), pad_dim((c >> 8) & 0xFF, levelPct),
+                                                        pad_dim(c & 0xFF, levelPct)));
+    }
+  for (uint8_t c = 0; c < CHAINS; c++)
+    if (changed[c]) leds[c].show();
+}
 }  // namespace
 
 // setup보다 먼저: GPIO17을 LOW로 잡아 LED에 데이터가 가지 않게
@@ -74,6 +99,16 @@ int ledsPoll(uint32_t now) {
       delay(20);
       black();
       ready = true;
+      if (!logoShown) {  // 시작 로고: 1초 동안 ledsDraw가 그림을 덮지 않는다. delay로 막지 않아 USB 줄 처리는 계속 돈다
+        logoShown = logoTimed = logoOn = true;
+        logoStart = now;
+        logoUntil = now + PAD_LOGO_MS;
+        drawLogo(now);
+      } else if (logoHold) {  // 앱 없이 다시 켜졌다: 앱이 붙을 때까지
+        logoOn = true;
+        logoStart = now;
+        drawLogo(now);
+      }
       return 1;
     }
     return 0;
@@ -88,6 +123,13 @@ int ledsPoll(uint32_t now) {
 
 void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t fx[PL_CELLS][3], uint8_t borderLevel, uint32_t now) {
   if (!ready) return;
+  if (logoOn) {
+    if (logoHold || (logoTimed && (int32_t)(now - logoUntil) < 0)) {  // 앱이 일찍 붙어도 시작 로고는 1초 본다
+      drawLogo(now);  // 얼굴이 깜빡이도록 프레임을 따라간다
+      return;
+    }
+    logoOn = logoTimed = false;  // 로고 칸은 아래 그림이 setLed로 덮는다
+  }
   const uint8_t b = pad_dim(borderLevel, levelPct), win = pad_dim(WIN_LEVEL, levelPct);
   bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
@@ -114,10 +156,22 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t
     if (changed[c]) leds[c].show();
 }
 
+void ledsLogoHold(bool on) {
+  if (on == logoHold) return;
+  logoHold = on;
+  if (on) {
+    if (!ready) return;  // 켜질 때 ledsPoll이 그린다
+    if (!logoOn) logoStart = millis();  // 시작 로고가 아직 돌고 있으면 그 애니메이션을 이어 간다
+    logoOn = true;
+    drawLogo(millis());
+  }  // 끄면 ledsDraw가 시작 로고의 1초가 지난 뒤 평소 그림으로 덮는다
+}
+
 void ledsSetLevel(uint8_t pct) { levelPct = pct > 100 ? 100 : pct; }
 
 void ledsFlashBorder() {
   if (!ready) return;
+  logoOn = logoTimed = false;
   const uint32_t w = Adafruit_NeoPixel::Color(PAD_BORDER_PEAK, PAD_BORDER_PEAK, PAD_BORDER_PEAK);
   for (auto& l : leds) l.clear();
   for (int k = 0; k < ROWS; k++)
@@ -127,6 +181,7 @@ void ledsFlashBorder() {
 }
 
 void ledsOff() {
+  logoOn = logoTimed = false;
   if (ready) black();
   digitalWrite(LED_EN, LOW);
   ready = false;
