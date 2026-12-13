@@ -27,6 +27,10 @@ enum : uint8_t {
   CMD_PAD_MOTION = 0x0E, // [0E][가속도 seq][수신 뒤 프레임까지 ms][dx i8][dy i8][첫 이동부터 ms], 사용자 기준 오른쪽·아래 +
   CMD_PIC_CLEAR = 0x0D,  // [0D][장면]  저장한 그림 지우기(255 = 모두)
   CMD_BRIGHT = 0x0F,     // [0F][단계]  윗면 밝기 단계 1~8(앱 설정). 8이 원래 밝기. 모르는 큐브는 무시한다
+  CMD_OTA_BEGIN = 0x10,  // [10][길이 u32][SHA-256 32]  37바이트. 큐브 펌웨어 올리기 시작. 리틀 엔디언
+  CMD_OTA_DATA = 0x11,   // [11][위치 u32][데이터 1~128바이트]
+  CMD_OTA_END = 0x12,    // [12]  다 보냄
+  CMD_OTA_ABORT = 0x13,  // [13]  올리기 중단
 };
 
 // 큐브 -> 패드. [종류][seq][slot]. seq는 보낼 때마다 1씩 커진다
@@ -49,7 +53,22 @@ enum : uint8_t {
                       // 중력(느린 저역 통과 값)을 뺀 값이라 기울기는 빠지고 움직임만 남는다(고역 통과에 가까움)
   EV_SLEEP = 0x8D,    // [8D][seq][slot]  유휴로 잠듦
   EV_PIC = 0x8E,      // [8E][seq][slot][장면][결과]  그림 올리기 결과(pic.h의 PIC_OK 등)
+  EV_OTA = 0x8F,      // [8F][seq][slot][단계][값 u32]  8바이트. 펌웨어 올리기 진행(값은 리틀 엔디언)
 };
+
+// 펌웨어 올리기
+constexpr uint8_t OTA_CHUNK = 128;                 // DATA 조각 하나의 데이터 크기(최대)
+constexpr uint32_t OTA_MAX_LEN = 1280 * 1024;      // 받을 수 있는 이미지 최대 길이
+// EV_OTA 단계(값의 뜻)
+constexpr uint8_t OTA_READY = 1;      // 값 0
+constexpr uint8_t OTA_PROGRESS = 2;   // 값 = 받은 길이
+constexpr uint8_t OTA_DONE = 3;       // 재시작 직전. 값 = 길이
+constexpr uint8_t OTA_CONFIRMED = 4;  // 값 = 새 이미지 SHA 앞 4바이트(리틀 엔디언 u32)
+constexpr uint8_t OTA_FAIL = 5;       // 값 = 이유(OTA_E_*)
+// 실패 이유
+constexpr uint8_t OTA_E_BATT = 1, OTA_E_SIZE = 2, OTA_E_ORDER = 3, OTA_E_TIMEOUT = 4, OTA_E_LINK = 5,
+                  OTA_E_LOWBATT = 6, OTA_E_HASH = 7, OTA_E_MARKER = 8, OTA_E_FLASH = 9,
+                  OTA_E_ABORT = 10, OTA_E_BUSY = 11;
 
 constexpr uint8_t BATT_STATE_BATT = 0, BATT_STATE_DOCK = 1, BATT_STATE_USB = 2;
 
@@ -182,4 +201,47 @@ static inline uint8_t cp_pic_clear(uint8_t* out, uint8_t scene) {
 static inline uint8_t cp_pic_result(uint8_t* out, uint8_t seq, uint8_t slot, uint8_t scene, uint8_t code) {
   out[0] = EV_PIC; out[1] = seq; out[2] = slot; out[3] = scene; out[4] = code;
   return 5;
+}
+
+// 리틀 엔디언 u32
+static inline void cp_put32(uint8_t* p, uint32_t v) {
+  p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+static inline uint32_t cp_get32(const uint8_t* p) {
+  return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static inline uint8_t cp_ota_begin(uint8_t* out, uint32_t len, const uint8_t sha[32]) {
+  out[0] = CMD_OTA_BEGIN; cp_put32(out + 1, len);
+  for (uint8_t i = 0; i < 32; i++) out[5 + i] = sha[i];
+  return 37;
+}
+
+static inline bool cp_parse_ota_begin(const uint8_t* p, uint8_t n, uint32_t* len, const uint8_t** sha) {
+  if (n != 37 || p[0] != CMD_OTA_BEGIN) return false;
+  *len = cp_get32(p + 1); *sha = p + 5;
+  return true;
+}
+
+static inline uint8_t cp_ota_data(uint8_t* out, uint32_t off, const uint8_t* d, uint8_t n) {
+  out[0] = CMD_OTA_DATA; cp_put32(out + 1, off);
+  for (uint8_t i = 0; i < n; i++) out[5 + i] = d[i];
+  return (uint8_t)(5 + n);
+}
+
+static inline bool cp_parse_ota_data(const uint8_t* p, uint8_t n, uint32_t* off, const uint8_t** d, uint8_t* dn) {
+  if (n < 6 || n > 5 + OTA_CHUNK || p[0] != CMD_OTA_DATA) return false;
+  *off = cp_get32(p + 1); *d = p + 5; *dn = (uint8_t)(n - 5);
+  return true;
+}
+
+static inline uint8_t cp_ota_ev(uint8_t* out, uint8_t seq, uint8_t slot, uint8_t stage, uint32_t val) {
+  out[0] = EV_OTA; out[1] = seq; out[2] = slot; out[3] = stage; cp_put32(out + 4, val);
+  return 8;
+}
+
+static inline bool cp_parse_ota_ev(const uint8_t* p, uint8_t n, uint8_t* stage, uint32_t* val) {
+  if (n != 8 || p[0] != EV_OTA) return false;
+  *stage = p[3]; *val = cp_get32(p + 4);
+  return true;
 }

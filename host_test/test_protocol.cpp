@@ -2,7 +2,44 @@
 #include <cstdio>
 #include "cube_pad_protocol.h"
 
+static_assert(EV_OTA == 0x8F && CMD_OTA_ABORT == 0x13, "OTA 번호");
+
+static void test_ota_begin_roundtrip() {
+  uint8_t sha[32], b[40];
+  for (uint8_t i = 0; i < 32; i++) sha[i] = i;
+  assert(cp_ota_begin(b, 706848, sha) == 37);
+  assert(b[0] == 0x10 && b[1] == 0x20 && b[2] == 0xC9 && b[3] == 0x0A && b[4] == 0x00);
+  uint32_t len = 0; const uint8_t* s = nullptr;
+  assert(cp_parse_ota_begin(b, 37, &len, &s) && len == 706848);
+  for (uint8_t i = 0; i < 32; i++) assert(s[i] == i);
+  assert(!cp_parse_ota_begin(b, 36, &len, &s));
+}
+
+static void test_ota_data_roundtrip() {
+  uint8_t d[129], b[140];
+  for (uint8_t i = 0; i < 129; i++) d[i] = (uint8_t)(i + 1);
+  assert(cp_ota_data(b, 0x12345678, d, 128) == 133);
+  assert(b[0] == 0x11 && b[1] == 0x78 && b[4] == 0x12);
+  uint32_t off = 0; const uint8_t* p = nullptr; uint8_t dn = 0;
+  assert(cp_parse_ota_data(b, 133, &off, &p, &dn) && off == 0x12345678 && dn == 128 && p[127] == 128);
+  assert(!cp_parse_ota_data(b, 5, &off, &p, &dn));    // 데이터 0바이트
+  assert(!cp_parse_ota_data(b, 134, &off, &p, &dn));  // 129바이트
+}
+
+static void test_ota_ev_roundtrip() {
+  uint8_t b[8];
+  assert(cp_ota_ev(b, 7, 3, OTA_PROGRESS, 4096) == 8);
+  const uint8_t want[8] = {0x8F, 0x07, 0x03, 0x02, 0x00, 0x10, 0x00, 0x00};
+  for (uint8_t i = 0; i < 8; i++) assert(b[i] == want[i]);
+  uint8_t st = 0; uint32_t v = 0;
+  assert(cp_parse_ota_ev(b, 8, &st, &v) && st == OTA_PROGRESS && v == 4096);
+  assert(!cp_parse_ota_ev(b, 7, &st, &v));
+}
+
 int main() {
+  test_ota_begin_roundtrip();
+  test_ota_data_roundtrip();
+  test_ota_ev_roundtrip();
   uint8_t b[20];
   const uint8_t rows[8] = {0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18};
   assert(cp_led(b, 255, 220, 0, true, rows) == 13 && b[0] == 0x09 && b[4] == 1 && b[5] == 0x18 && b[12] == 0x18);
