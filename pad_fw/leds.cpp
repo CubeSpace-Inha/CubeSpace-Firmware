@@ -85,10 +85,9 @@ int ledsPoll(uint32_t now) {
   return 0;
 }
 
-void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borderLevel, uint32_t now) {
+void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t fx[PL_CELLS][3], uint8_t borderLevel, uint32_t now) {
   if (!ready) return;
   const uint8_t b = pad_dim(borderLevel, levelPct), win = pad_dim(WIN_LEVEL, levelPct);
-  const uint32_t edge = Adafruit_NeoPixel::Color(b, b, b);
   bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++) {
@@ -98,7 +97,19 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borde
       }
       char ch = cells[k * ROW_LEDS + i];
       if (ch == '.') {
-        changed[k / 4] |= setLed(k, i, onEdge(k, i) ? edge : 0);
+        const uint8_t* f = fx[k * ROW_LEDS + i];
+        const uint8_t base = onEdge(k, i) ? b : 0;  // 흰 테두리면 세 채널 모두 b
+        uint8_t o[3];
+        for (int j = 0; j < 3; j++) {
+          unsigned v = base + (unsigned)f[j] * win / 255;
+          o[j] = v > 255 ? 255 : v;
+        }
+        // 켜야 할 덧칠이 있으면 가장 밝은 채널이 최소 1(밝기 0이면 아무것도 켜지 않는다)
+        if (win > 0 && (f[0] | f[1] | f[2]) && !(o[0] | o[1] | o[2])) {
+          int m = f[0] >= f[1] && f[0] >= f[2] ? 0 : (f[1] >= f[2] ? 1 : 2);
+          o[m] = 1;
+        }
+        changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(o[0], o[1], o[2]));
         continue;
       }
       uint8_t rgb[3];

@@ -8,8 +8,9 @@ void ledsBegin();
 int ledsPoll(uint32_t now);
 // W 줄 그림을 그린다. 깜빡임은 now로 패드가 스스로 한다. 창이 없는('.') 바깥 한 줄만 흰 테두리.
 // ir: 큐브 적외선이 보이는 자리(pad_out.h IrSeen.led, 큐브마다 4 × 4칸). 그 칸은 그림 대신 파랑으로 켠다
+// fx: bloom · grid 덧칠(pad_fx.h, 255 = 전체). 창이 없는('.') 칸의 색에만 더한다
 // borderLevel: 옆 버튼 표시를 반영한 흰 테두리 밝기(pad_out.h PressBlink.level)
-void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borderLevel, uint32_t now);
+void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t fx[PL_CELLS][3], uint8_t borderLevel, uint32_t now);
 // 앱 설정의 패드 LED 밝기(%, 0~100). 창 그림 · 테두리 · 적외선 표시에 모두 건다. 켤 때는 100
 void ledsSetLevel(uint8_t pct);
 void ledsFlashBorder();  // 다시 시작 알림: 테두리 전체 흰색
