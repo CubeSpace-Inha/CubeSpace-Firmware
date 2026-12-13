@@ -117,6 +117,12 @@ int main() {
     }
     assert(hi > lo);
   }
+  // W: 숨쉬지 않는 은은한 흰색(w보다 어둡고 시간에 따라 변하지 않는다)
+  {
+    uint8_t a[3], b[3], full[3];
+    pl_cell_color('W', 0, 255, a); pl_cell_color('W', 400, 255, b); pl_cell_color('w', 800, 255, full);
+    assert(sum(a) > 0 && sum(a) == sum(b) && sum(a) < sum(full));
+  }
   assert(P("W" + std::string(382, '.') + "GR", &c) && c.cells[383] == 'R');
   assert(P("W" + std::string(383, 'g') + "l", &c) && c.cells[383] == 'l');
   assert(!P("W" + std::string(383, '.') + "m", &c));

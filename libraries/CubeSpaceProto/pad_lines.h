@@ -46,7 +46,7 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     if (n != 1 + PL_CELLS) return false;
     for (size_t i = 0; i < PL_CELLS; i++) {
       char ch = line[1 + i];
-      bool ok = ch == '.' || ch == 'r' || ch == 'w' || (ch >= '1' && ch <= '6') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') || (ch >= 'g' && ch <= 'l') || (ch >= 'G' && ch <= 'L') || ch == 'R';
+      bool ok = ch == '.' || ch == 'r' || ch == 'w' || (ch >= '1' && ch <= '6') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') || (ch >= 'g' && ch <= 'l') || (ch >= 'G' && ch <= 'L') || ch == 'R' || ch == 'W';
       if (!ok) return false;
       out->cells[i] = ch;
     }
@@ -247,7 +247,7 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
 // 패드 그림 한 칸의 색. ms는 깜빡임 기준 시각, level은 밝기(255 = 전체)
 // 1~6은 고정색, a~f·w는 느린 숨쉬기, A~F는 빠른 숨쉬기, r은 빨강 알림이다.
 // g~l은 슬롯 1~6 색의 은은한 채움: 느린 숨쉬기를 a~f의 4분의 1 밝기로 낮춘 것(창 안쪽 칸용)이다.
-// G~L은 같은 은은한 채움의 빠른 숨쉬기(0.8초), R은 빨강 은은한 채움(1초)이다.
+// G~L은 같은 은은한 채움의 빠른 숨쉬기(0.8초), R은 빨강 은은한 채움(1초), W는 숨쉬지 않는 은은한 흰색 채움(5분의 1 밝기, 멈춤용)이다.
 static inline void pl_cell_color(char code, uint32_t ms, uint8_t level, uint8_t rgb[3]) {
   static const uint8_t PAL[6][3] = {{0x7c, 0x5c, 0xff}, {0x12, 0xb5, 0xd6}, {0xf0, 0x45, 0x7a},
                                     {0xff, 0x8a, 0x1f}, {0x22, 0xc5, 0x5e}, {0xea, 0xb3, 0x08}};
@@ -260,6 +260,7 @@ static inline void pl_cell_color(char code, uint32_t ms, uint8_t level, uint8_t 
   else if (code >= 'g' && code <= 'l') { memcpy(base, PAL[code - 'g'], 3); period = 1600; level = (uint8_t)((level + 2) / 4); }
   else if (code >= 'G' && code <= 'L') { memcpy(base, PAL[code - 'G'], 3); period = 800; level = (uint8_t)((level + 2) / 4); }
   else if (code == 'R') { base[0] = 255; base[1] = base[2] = 0; period = 1000; level = (uint8_t)((level + 2) / 4); }
+  else if (code == 'W') { base[0] = base[1] = base[2] = 255; level = (uint8_t)((level + 2) / 5); }
   else if (code == 'r') { base[0] = 255; base[1] = base[2] = 0; period = 1000; }
   else if (code == 'w') { base[0] = base[1] = base[2] = 255; period = 1600; }
   else return;
