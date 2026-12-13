@@ -1,5 +1,5 @@
 // 패드(ESP32-S3-Zero) 펌웨어: 센서 77개 → F 줄, PC가 보낸 그림(W 줄)을 LED에, 큐브 최대 6개 BLE 중앙
-// loop(코어 1): 50 ms마다 센서 읽기 → F 줄과 LED 다시 그림, 큐브 사건 → E·C·D·B·A 줄, PC 줄 해석. 시리얼은 loop만 쓴다
+// loop(코어 1): 30 ms마다 센서 읽기 → F 줄과 LED 다시 그림, 큐브 사건 → E·C·D·B·A 줄, PC 줄 해석. 시리얼은 loop만 쓴다
 // PC의 task 줄은 큐브 숨 쉬기로, ring 줄은 패드 둘레 불빛으로 간다(ring은 앱의 큐브 칸 1~6, 큐브 연결과 상관없다)
 // 앱의 ping 줄이 5 s 끊기면 그림을 지우고 큐브 인식을 푼다(pad_out.h PcWatch)
 // 무선(코어 0)은 cubes.cpp. 패드는 문턱값 판정·짝짓기를 하지 않는다(PC가 한다)
@@ -20,7 +20,7 @@ constexpr char FW[] = "pad-1";
 // 이 패드는 180° 돌려 놓고 쓴다: 판의 뒤쪽이 사용자 쪽에 온다. PC가 보는 좌표(첫 줄 = 사용자에게서 먼 쪽, 첫 칸 = 왼쪽)는
 // 그대로 두고 PC와 주고받는 경계에서만 돌린다: 나가는 센서 줄(F)과 들어오는 그림(W). 적외선 표시 · 테두리 · 먹스 영점(H)은 판 그대로다
 constexpr bool ROTATED_180 = true;
-constexpr uint32_t FRAME_MS = 50;
+constexpr uint32_t FRAME_MS = 30;
 const uint8_t BTN = 16;  // 옆 버튼 SW-P1: 내부 풀업, LOW = 눌림. 짧게 = K 줄(모니터 바꾸기), 3 s = 패드 다시 시작
 
 // F 말고 줄(H·C·E·D·B·A·#)은 시리얼 자리가 날 때까지 여기 두었다가 다음 틱에 통째로 쓴다

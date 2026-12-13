@@ -12,7 +12,7 @@
 
 </div>
 
-큐브는 패드에 놓이면 적외선을 켜고 BLE로 사건(놓기 · 두드림 · 다이얼 · 배터리)을 보낸다. 패드는 50 ms마다 센서 77개를 읽어 PC로 보내고, PC가 보낸 그림을 LED에 그린다. 동반 앱 · PC 서비스는 [CubeSpace-Application](https://github.com/CubeSpace-Inha/CubeSpace-Application)에 있다.
+큐브는 패드에 놓이면 적외선을 켜고 BLE로 사건(놓기 · 두드림 · 다이얼 · 배터리)을 보낸다. 패드는 30 ms마다 센서 77개를 읽어 PC로 보내고, PC가 보낸 그림을 LED에 그린다. 동반 앱 · PC 서비스는 [CubeSpace-Application](https://github.com/CubeSpace-Inha/CubeSpace-Application)에 있다.
 
 ## 📦 구조
 
@@ -94,7 +94,7 @@ make -C host_test
 
 | 파일      | 하는 일                            |
 | --------- | ---------------------------------- |
-| `scan.*`  | 50 ms마다 센서를 읽어 USB로 내보냄 |
+| `scan.*`  | 30 ms마다 센서를 읽어 USB로 내보냄 |
 | `leds.*`  | LED 그리기                         |
 | `cubes.*` | 큐브와 BLE 통신                    |
 
