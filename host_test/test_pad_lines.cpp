@@ -102,6 +102,22 @@ int main() {
     }
     assert(hi > lo);
   }
+  // G~L(빠른)·R(빨강)도 같은 규칙: 대응하는 밝은 글자보다 어둡고 숨쉰다
+  for (char code : std::string("GHIJKLR")) {
+    const char bright = code == 'R' ? 'r' : char(code - 'G' + 'A');
+    const unsigned period = code == 'R' ? 1000 : 800;
+    uint8_t soft[3], full[3];
+    int lo = 1 << 30, hi = 0;
+    for (unsigned t = 0; t < period; t += 50) {
+      pl_cell_color(code, t, 255, soft);
+      pl_cell_color(bright, t, 255, full);
+      assert(sum(soft) > 0 && sum(soft) < sum(full));
+      lo = sum(soft) < lo ? sum(soft) : lo;
+      hi = sum(soft) > hi ? sum(soft) : hi;
+    }
+    assert(hi > lo);
+  }
+  assert(P("W" + std::string(382, '.') + "GR", &c) && c.cells[383] == 'R');
   assert(P("W" + std::string(383, 'g') + "l", &c) && c.cells[383] == 'l');
   assert(!P("W" + std::string(383, '.') + "m", &c));
   pl_cell_color('r', 500, 12, rgb); assert(rgb[0] == 9 && rgb[1] == 0 && rgb[2] == 0);
