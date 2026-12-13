@@ -21,7 +21,7 @@ __attribute__((used)) static const char* const otaMarker = OTA_MARKER;
 // 지운다(64 KB 경계면 64 KB 블록, 아니면 4 KB 섹터). 마지막 4 KB 미만은 남은 길이와 같아질 때 쓴다. 첫 16바이트는 end()에서야 써서
 // 덜 쓴 칸은 부팅되지 않는다. end()가 부팅 칸을 바꾼다(esp_ota_set_boot_partition). 그래서 Update 호출은 모두 쓰기 태스크에서만 한다
 
-constexpr uint8_t RX_DEPTH = 64;    // BLE 콜백 → loop
+constexpr uint8_t RX_DEPTH = 72;    // BLE 콜백 → loop(창 8192 B = 64조각 + 패드 쓰기 재시도로 겹친 DATA 여유)
 constexpr uint8_t JOB_DEPTH = 32;   // loop → 쓰기 태스크(차 있으면 loop가 RX 큐를 덜 꺼낸다)
 constexpr uint8_t DONE_DEPTH = 4;   // 쓰기 태스크 → loop
 constexpr uint32_t RESTART_MS = 200;  // OTA_DONE 알림이 무선으로 나갈 시간
@@ -229,9 +229,11 @@ void otaLoop(uint32_t now, bool linkUp, bool lowBatt, uint8_t battPct, bool exte
   if (confirm.expired(now)) {
     Serial.println("OTA: 60 s 안에 배정을 못 받음 → 이전 펌웨어로 되돌림");
     esp_ota_mark_app_invalid_rollback_and_reboot();
-    // 돌아오면 되돌릴 칸이 없다: 확정 대기로 남겨 두면 다음 켜짐에 부트로더가 이 칸마저 버린다. 유일한 이미지라 확정한다
-    Serial.println("OTA: 되돌릴 펌웨어가 없어 지금 펌웨어를 확정");
-    esp_ota_mark_app_valid_cancel_rollback();
+    // 돌아오면(USB로 올린 뒤 첫 OTA라 otadata에 이전 칸 기록이 없음: ESP_ERR_OTA_ROLLBACK_FAILED) 그냥 리셋한다. 절대 확정하지 않는다.
+    // 부트로더가 확정 대기(PENDING_VERIFY)인 칸을 ABORTED로 바꾸고 ota_0 또는 다른 OTA 칸으로 넘어간다(ESP-IDF v5.5.5
+    // bootloader_utility.c 399~417, 608~620). 여기서 확정하면 확인 못 한 새 이미지가 굳어 큐브가 망가질 수 있다
+    Serial.println("OTA: 되돌리기 기록이 없어 리셋(부트로더가 이 이미지를 버린다)");
+    esp_restart();
   }
   // 쓰기 태스크 결과. 지난 받기의 결과는 버린다
   OtaResult r;
