@@ -69,7 +69,7 @@ int main() {
   uint8_t half[3]; pl_cell_color('4', 0, 128, half);
   assert(half[0] == (0xff * 128) / 255 && half[1] == (0x8a * 128) / 255 && half[2] == (0x1f * 128) / 255);
 
-  // 실제 50 ms 프레임에서 꺼지거나 한꺼번에 밝아지지 않고, 가운데 한 번만 가장 밝아진다.
+  // 실제 30 ms 프레임에서 꺼지거나 한꺼번에 밝아지지 않고, 가운데까지 밝아졌다가 어두워진다.
   const char pulsing[] = "abcdefABCDEFrw";
   for (size_t k = 0; k < sizeof(pulsing) - 1; ++k) {
     const char code = pulsing[k];
@@ -78,12 +78,14 @@ int main() {
     const int low = sum(rgb);
     assert(low > 0);
     int previous = low, peak = 0;
-    for (unsigned t = 50; t <= period; t += 50) {
-      pl_cell_color(code, t, 12, rgb);
+    for (unsigned t = 30; t < period + 30; t += 30) {
+      const unsigned at = t < period ? t : period;  // 마지막은 주기 끝
+      pl_cell_color(code, at, 12, rgb);
       const int current = sum(rgb);
-      assert(t <= period / 2 ? current >= previous : current <= previous);
+      if (at <= period / 2) assert(current >= previous);
+      else if (at - 30 >= period / 2) assert(current <= previous);  // 가운데를 넘는 한 칸은 오르내림이 섞인다
       assert(abs(current - previous) <= 4);
-      if (t == period / 2) peak = current;
+      if (current > peak) peak = current;
       previous = current;
     }
     assert(previous == low && peak > low + 2);

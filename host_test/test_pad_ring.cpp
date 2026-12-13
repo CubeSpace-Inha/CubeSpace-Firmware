@@ -42,12 +42,12 @@ static void test_spin() {
   assert(cells[105] == '2' && cells[129] == '2' && cells[153] == '2');
   assert(countNot(cells, '.') == 3);
   fill(cells, '.');
-  pr_paint(rings, 50, false, cells);
+  pr_paint(rings, PR_STEP_MS, false, cells);
   assert(cells[106] == '2' && cells[105] == '2' && cells[129] == '2');
   assert(countNot(cells, '.') == 3);
   char a[384];
   fill(a, '.');
-  pr_paint(rings, 1000, false, a);
+  pr_paint(rings, PR_LEN * PR_STEP_MS, false, a);
   fill(cells, '.');
   pr_paint(rings, 0, false, cells);
   assert(memcmp(a, cells, 384) == 0);
@@ -61,7 +61,7 @@ static void test_spin_edge_keeps_speed() {
   pr_paint(rings, 0, false, cells);
   assert(countNot(cells, '.') == 0);
   fill(cells, '.');
-  pr_paint(rings, 6 * 50, false, cells);
+  pr_paint(rings, 6 * PR_STEP_MS, false, cells);
   assert(cells[4] == '1' && countNot(cells, '.') == 1);
 }
 

@@ -16,7 +16,7 @@ struct Ring {
 };
 
 constexpr uint8_t PR_LEN = 20, PR_SPIN_LIT = 3;
-constexpr uint32_t PR_STEP_MS = 50;  // 돌기 한 칸 = 패드 한 장(50 ms), 한 바퀴 1000 ms
+constexpr uint32_t PR_STEP_MS = 30;  // 돌기 한 칸 = 패드 한 장(30 ms), 한 바퀴 600 ms
 
 // 20자리의 PC 좌표 칸 번호. 위 줄 0~5, 오른쪽 6~9, 아래 줄 10~15, 왼쪽 16~19. 판 밖은 -1
 static inline void pr_positions(uint8_t row, uint8_t col, int16_t out[PR_LEN]) {
