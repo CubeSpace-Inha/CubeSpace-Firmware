@@ -8,7 +8,7 @@
 #include "pad_ring.h"
 #include "pad_light.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO, PC_CBRIGHT };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO, PC_CBRIGHT, PC_BLOOM, PC_GRID };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -22,6 +22,9 @@ struct PadCmd {
   uint8_t step;  // cbright: 큐브 윗면 밝기 단계 1~8
   RingMode ring; // ring
   uint8_t row, col;  // ring: 큐브 아래 4 x 4 칸의 왼쪽 위(행 0~12, 열 0~20)
+  uint8_t r1, c1;    // bloom: 끝 칸(시작은 row · col)
+  int8_t zone;       // grid: 구역 0~8, -1 = 끔
+  bool rest;         // grid: true면 쉼(rest), false면 이동(move)
   CpLed led;
   uint8_t scene;                 // pic 계열
   uint16_t picLen, picCrc, offset;
@@ -77,17 +80,17 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     out->dataLen = (uint8_t)bytes;
     return true;
   }
-  // 쉼표로 나눈다(조각 최대 5개, 길이 제한)
+  // 쉼표로 나눈다(조각 최대 6개, 길이 제한)
   char buf[48];
   if (n >= sizeof buf) return false;
   memcpy(buf, line, n);
   buf[n] = 0;
-  const char* f[5];
+  const char* f[6];
   size_t nf = 0;
   f[nf++] = buf;
   for (size_t i = 0; i < n; i++)
     if (buf[i] == ',') {
-      if (nf == 5) return false;
+      if (nf == 6) return false;
       buf[i] = 0;
       f[nf++] = buf + i + 1;
     }
@@ -157,6 +160,28 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
       return false;
     }
     out->kind = PC_RING;
+    return true;
+  }
+  if (!strcmp(f[0], "bloom")) {  // bloom,<칸>,<행0>,<열0>,<행1>,<열1>: 시작 칸에서 끝 칸까지 퍼짐(행 0~15, 열 0~23)
+    unsigned r0 = 0, c0 = 0, r1 = 0, c1 = 0;
+    if (nf != 6 || !num(f[2], 15, &r0) || !num(f[3], 23, &c0) || !num(f[4], 15, &r1) || !num(f[5], 23, &c1)) return false;
+    if (r1 < r0 || c1 < c0) return false;
+    out->row = (uint8_t)r0; out->col = (uint8_t)c0;
+    out->r1 = (uint8_t)r1; out->c1 = (uint8_t)c1;
+    out->kind = PC_BLOOM;
+    return true;
+  }
+  if (!strcmp(f[0], "grid")) {  // grid,<칸>,off 또는 grid,<칸>,<구역 0~8>,move|rest
+    if (nf == 3 && !strcmp(f[2], "off")) {
+      out->zone = -1;
+      out->rest = false;
+    } else if (nf == 4 && num(f[2], 8, &v) && (!strcmp(f[3], "move") || !strcmp(f[3], "rest"))) {
+      out->zone = (int8_t)v;
+      out->rest = f[3][0] == 'r';
+    } else {
+      return false;
+    }
+    out->kind = PC_GRID;
     return true;
   }
   if (!strcmp(f[0], "ident")) {

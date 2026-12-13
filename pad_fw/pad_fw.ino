@@ -10,6 +10,7 @@
 
 #include "cubes.h"
 #include "leds.h"
+#include "pad_fx.h"
 #include "pad_lines.h"
 #include "pad_out.h"
 #include "pad_motion.h"
@@ -39,6 +40,7 @@ struct Announced {
 bool linksRequested = false;
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
+PadFx fx;              // 앱이 보낸 bloom · grid 덧칠 상태. loop만 읽고 쓴다
 Ring rings[7];         // 앱 큐브 칸(1~6)마다 둘레 불빛. 무선 칸(ann)과 번호가 다를 수 있다. loop만 읽고 쓴다
 PadButton button;
 PressBlink pressBlink;  // 옆 버튼을 누르면 테두리가 두 번 깜빡인다
@@ -139,6 +141,7 @@ void pumpEvents() {
 // hello는 PC가 새로 읽기 시작했다는 뜻이라 쌓여 있던 줄은 버리고 H부터 보낸다
 void sendHello() {
   outCount = 0;
+  fx_clear(fx);
   memset(rings, 0, sizeof rings);  // 새로 읽는 앱에게 옛 둘레 불빛을 남기지 않는다
   uint16_t z[PO_ZEROS];
   scanZeros(z);
@@ -177,6 +180,7 @@ void unlinkCubes() {
 void pcLost() {
   memset(cells, '.', sizeof cells);
   memset(rings, 0, sizeof rings);
+  fx_clear(fx);
   unlinkCubes();
   say("# app quiet %lu ms: frame cleared, cubes unlinked\n", (unsigned long)PO_PC_QUIET_MS);
 }
@@ -245,6 +249,15 @@ void handle(const PadCmd& c) {
   const uint8_t s = c.slot;
   if (c.kind == PC_RING) {  // 앱 칸 번호라 ann 검사 앞에서 받는다
     rings[s] = {(RingMode)c.ring, c.row, c.col};
+    return;
+  }
+  if (c.kind == PC_BLOOM) {  // 앱 칸 번호라 ann 검사 앞
+    fx_bloom(fx, s, c.row, c.col, c.r1, c.c1, millis());
+    return;
+  }
+  if (c.kind == PC_GRID) {
+    if (c.zone < 0) fx_grid_off(fx, s);
+    else fx_grid(fx, s, (uint8_t)c.zone, c.rest, millis());
     return;
   }
   if (!ann[s].up) return;  // PC가 붙었다고 알지 못하는 칸의 명령은 버린다
@@ -359,7 +372,12 @@ void frameTick(uint32_t t0) {
   static char painted[PL_CELLS];  // 스택이 작아 정적으로 둔다. 둘레를 얹은 복사본만 그린다
   memcpy(painted, cells, sizeof painted);
   pr_paint(rings, millis(), ROTATED_180, painted);
-  ledsDraw(painted, irSeen.led, pressBlink.level(millis()), millis());
+  static uint8_t fxBuf[PL_CELLS][3];  // 스택이 작아 정적으로 둔다
+  const uint32_t now = millis();
+  fx_expire(fx, now);
+  if (fx_active(fx, now)) fx_paint(fx, now, ROTATED_180, fxBuf);
+  else memset(fxBuf, 0, sizeof fxBuf);
+  ledsDraw(painted, irSeen.led, fxBuf, pressBlink.level(now), now);
 }
 
 void restartPad() {
