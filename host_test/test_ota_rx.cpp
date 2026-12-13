@@ -173,6 +173,45 @@ static void test_fail_from_sketch() {
   assert(!r.active());
 }
 
+static void test_chunk_too_big() {
+  OtaRx r;
+  Bytes img = image(400, 0);
+  r.begin(400, 100, true, 0);
+  OtaAct a = r.data(0, img.data(), 129, 1);
+  assert(a.kind == OtaAct::FAIL && a.err == OTA_E_SIZE && !r.active());
+}
+
+static void test_marker_every_offset() {
+  for (int at = 0; at <= 400 - 21; at++) {
+    OtaRx r;
+    Bytes img = image(400, at);
+    r.begin(400, 100, true, 0);
+    for (uint32_t off = 0; off < 400; off += 128)
+      send(r, img, off, (uint8_t)(400 - off < 128 ? 400 - off : 128));
+    assert(r.end(0).kind == OtaAct::FINISH);
+  }
+}
+
+static void test_marker_small_chunks() {
+  OtaRx r;
+  Bytes img = image(60, 10);  // 표식 10~30을 7바이트씩 나눠 보냄
+  r.begin(60, 100, true, 0);
+  for (uint32_t off = 0; off < 60; off += 7)
+    send(r, img, off, (uint8_t)(60 - off < 7 ? 60 - off : 7));
+  assert(r.end(0).kind == OtaAct::FINISH);
+}
+
+static void test_clock_wraparound() {
+  OtaRx r;
+  r.begin(300, 100, true, 0xFFFFFFF0u);
+  assert(r.tick(0x26FF, true, false).kind == OtaAct::NONE);
+  assert(r.tick(0x2700, true, false).kind == OtaAct::FAIL);
+  OtaConfirm c;
+  c.start(0xFFFFFFF0u);
+  assert(!c.expired(0xFFFFFFF0u + 59999));
+  assert(c.expired(0xFFFFFFF0u + 60000));
+}
+
 static void test_bar() {
   assert(ota_bar(0, 800) == 0);
   assert(ota_bar(400, 800) == 4);
@@ -212,6 +251,10 @@ int main() {
   test_timeout_link_low();
   test_rebegin_restarts();
   test_fail_from_sketch();
+  test_chunk_too_big();
+  test_marker_every_offset();
+  test_marker_small_chunks();
+  test_clock_wraparound();
   test_bar();
   test_confirm();
   printf("test_ota_rx: ok\n");

@@ -33,6 +33,7 @@ class OtaRx {
 
   OtaAct data(uint32_t off, const uint8_t* d, uint8_t n, uint32_t now) {
     if (!active_ || n == 0) return OtaAct();
+    if (n > OTA_CHUNK) return finish_(fail_(OTA_E_SIZE));  // 조각 하나는 OTA_CHUNK 이하(표식 찾기 버퍼 보호)
     if ((uint64_t)off + n <= got_) { last_ = now; return OtaAct(); }  // 이미 받은 조각(재전송)
     if (off != got_) return finish_(fail_(OTA_E_ORDER));
     if ((uint64_t)off + n > len_) return finish_(fail_(OTA_E_SIZE));
