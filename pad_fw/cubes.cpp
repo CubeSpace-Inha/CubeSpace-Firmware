@@ -42,6 +42,7 @@ constexpr uint8_t OTA_QUEUE = 4;  // 칸마다 결과를 꺼내지 않은 OTA �
 // 올리기 중인 칸만 연결 간격을 7.5 ms로 줄인다(30 ms면 조각 하나에 약 95 ms). OTA 명령을 이만큼 못 쓰면 30 ms로 되돌린다
 constexpr uint16_t OTA_ITVL = 6;
 constexpr uint32_t OTA_ITVL_IDLE_MS = 15000;
+constexpr uint32_t ITVL_RETRY_MS = 2000;  // 간격을 다시 청하는 최소 간격(앞 갱신 절차가 끝나기 전에 또 청하지 않게)
 
 const BLEUUID SVC_UUID(CP_SERVICE_UUID), RX_UUID(CP_RX_UUID), TX_UUID(CP_TX_UUID);
 
@@ -85,7 +86,8 @@ struct Slot {
   bool otaFast = false;
   uint16_t otaGen = 0;
   uint32_t otaMs = 0;  // 이 칸에 마지막으로 OTA 명령을 쓴 시각
-  uint16_t itvl = 0;   // 지금 세대에 적용한 간격(1.25 ms 단위)
+  uint16_t itvl = 0;   // 링크의 실제 간격(1.25 ms 단위, 아직 모르면 0). 연결 태스크가 읽어 적는다
+  uint32_t itvlAskMs = 0;  // 마지막으로 간격을 청한 시각. 연결 태스크만 쓴다
 };
 Slot slots[SLOTS];
 
@@ -243,6 +245,7 @@ bool connectSlot(uint8_t i) {
     dropLink(i);
     return false;
   }
+  s.itvlAskMs = millis();
   if (!s.client->updateConnParams(ITVL, ITVL, LATENCY, SUPERVISION)) paramFails++;
   s.client->getServices();  // 지난 연결의 서비스 캐시를 버리고 다시 찾는다
   BLERemoteService* svc = s.client->getService(SVC_UUID);
@@ -264,7 +267,7 @@ bool connectSlot(uint8_t i) {
   s.gen = gen;
   s.mtu = mtu;
   s.motionInput = {};
-  s.itvl = ITVL;
+  s.itvl = 0;  // 실제 값은 applyItvl이 링크에서 읽는다
   memcpy(s.mac, mac, sizeof mac);
   setup.begin(i + 1, gen);
   portEXIT_CRITICAL(&linkMux);
@@ -345,24 +348,26 @@ int freeSlot() {
   return available;
 }
 
-// 칸마다 바라는 연결 간격을 맞춘다. s.client는 이 태스크만 만지므로 여기서 적용한다. 실패하면 다음 바퀴에 다시 한다
+// 칸마다 링크의 실제 간격을 읽고 바라는 값과 다르면 청한다. s.client는 이 태스크만 만지므로 여기서 한다
+// 큐브가 거절하거나 청하기가 실패하면 ITVL_RETRY_MS 뒤에 다시 청한다
 void applyItvl() {
-  const uint32_t now = millis();
   for (uint8_t i = 0; i < activeSlots; i++) {
     Slot& s = slots[i];
+    if (!s.client) continue;
+    ble_gap_conn_desc d;
+    const uint16_t itvl = ble_gap_conn_find(s.client->getConnId(), &d) == 0 ? d.conn_itvl : 0;
+    const uint32_t now = millis();
     portENTER_CRITICAL(&linkMux);
-    if (s.otaFast && (s.otaGen != s.gen || now - s.otaMs >= OTA_ITVL_IDLE_MS)) s.otaFast = false;  // 큐브가 바뀜 · 스크립트가 멈춤
+    // 부호 있게 비교한다: 그사이 쓰기 태스크(우선순위가 높다)가 otaMs를 now보다 뒤로 적을 수 있다
+    if (s.otaFast && (s.otaGen != s.gen || (int32_t)(now - s.otaMs) >= (int32_t)OTA_ITVL_IDLE_MS))
+      s.otaFast = false;  // 큐브가 바뀜 · 스크립트가 멈춤
     const uint16_t want = s.otaFast ? OTA_ITVL : ITVL;
-    const bool change = s.up && s.itvl != want;
+    s.itvl = itvl;
+    const bool ask = s.up && itvl && itvl != want;
     portEXIT_CRITICAL(&linkMux);
-    if (!change || !s.client) continue;
-    if (!s.client->updateConnParams(want, want, LATENCY, SUPERVISION)) {
-      paramFails++;
-      continue;
-    }
-    portENTER_CRITICAL(&linkMux);
-    s.itvl = want;  // gen은 이 태스크만 올리므로 그사이 바뀌지 않았다
-    portEXIT_CRITICAL(&linkMux);
+    if (!ask || now - s.itvlAskMs < ITVL_RETRY_MS) continue;
+    s.itvlAskMs = now;
+    if (!s.client->updateConnParams(want, want, LATENCY, SUPERVISION)) paramFails++;
   }
 }
 
