@@ -142,6 +142,16 @@ int main() {
   assert(po_notify(b, sizeof b, 1, p, cp_event(p, EV_PLACED, 1, 1), 0) > 0);
   assert(po_notify(b, 5, 1, p, cp_event(p, EV_PLACED, 1, 1), 0) == 0);  // 자리가 모자라면 0
 
+  // 펌웨어 올리기 보고: U 줄(단계 · 값), O 줄(위치는 10진)
+  assert(S(b, po_ota_ev(b, sizeof b, 3, OTA_PROGRESS, 4096)) == "U,3,2,4096\n");
+  assert(S(b, po_ota_ack(b, sizeof b, 1, 256, true)) == "O,1,256,1\n");
+  assert(S(b, po_ota_ack(b, sizeof b, 1, 256, false)) == "O,1,256,0\n");
+  assert(po_ota_ev(b, 5, 3, OTA_PROGRESS, 4096) == 0);  // 자리가 모자라면 0
+  n = po_notify(b, sizeof b, 4, p, cp_ota_ev(p, 9, 0, OTA_FAIL, OTA_E_HASH), 0);  // 패킷 slot은 쓰지 않는다
+  assert(S(b, n) == "U,4,5,7\n");
+  assert(po_notify(b, sizeof b, 4, p, cp_ota_ev(p, 9, 0, OTA_DONE, 0xAC920), 0, false) > 0);  // 끊겨도 전한다
+  assert(po_notify(b, sizeof b, 4, p, 7, 0) == 0);  // 8바이트가 아니면 버린다
+
   // F 줄: 77개 mV, 행 우선
   uint16_t mv[PO_SENSORS];
   for (size_t i = 0; i < PO_SENSORS; i++) mv[i] = (uint16_t)(i * 20);

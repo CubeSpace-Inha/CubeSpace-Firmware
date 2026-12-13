@@ -118,6 +118,33 @@ int main() {
   assert(P("Y2" "0010" + std::string(256, 'A'), &c) && c.dataLen == 128);
   assert(!P("Y2" "0010" + std::string(258, 'A'), &c));
 
+  // 펌웨어 올리기: Q<칸><길이 hex 8><SHA hex 64>, O<칸><위치 hex 8><데이터 hex>, otae · otax
+  {
+    std::string sha;
+    for (int i = 0; i < 32; i++) sha += i == 0 ? "A1" : i == 31 ? "5f" : "00";
+    assert(P("Q1" "000AC920" + sha, &c) && c.kind == PC_OTA_BEGIN && c.slot == 1 && c.otaLen == 0xAC920 && c.sha[0] == 0xA1 && c.sha[31] == 0x5F && c.sha[1] == 0);
+    assert(P("Q6" "000AC920" + sha + "\n", &c) && c.slot == 6);
+    assert(!P("Q1" "000AC920" + sha.substr(0, 62), &c));   // 길이 73
+    assert(!P("Q1" "000AC920" + sha + "0", &c));            // 길이 75
+    assert(!P("Q7" "000AC920" + sha, &c) && !P("Q0" "000AC920" + sha, &c));
+    std::string bad = sha; bad[10] = 'G';
+    assert(!P("Q1" "000AC920" + bad, &c));
+    assert(!P("Q1" "000AC92G" + sha, &c));
+    std::string d;
+    for (int i = 0; i < 128; i++) d += "AB";
+    assert(P("O2" "00000100" + d, &c) && c.kind == PC_OTA_DATA && c.slot == 2 && c.otaOff == 0x100 && c.dataLen == 128 && c.data[0] == 0xAB && c.data[127] == 0xAB);
+    assert(P("O3" "000FFF00" "0102", &c) && c.otaOff == 0xFFF00 && c.dataLen == 1 + 1 && c.data[1] == 2);
+    assert(P("O3" "00000000" "0a", &c) && c.dataLen == 1 && c.data[0] == 0x0A);
+    assert(!P("O2" "00000100" + d + "AB", &c));             // 129바이트
+    assert(!P("O2" "00000100" "ABC", &c));                   // 홀수 길이
+    assert(!P("O2" "00000100", &c));                         // 데이터 없음
+    assert(!P("O2" "00000100" "0G", &c));
+    assert(!P("O7" "00000100" "AB", &c) && !P("O0" "00000100" "AB", &c));
+    assert(P("otae,3", &c) && c.kind == PC_OTA_END && c.slot == 3);
+    assert(P("otax,6\n", &c) && c.kind == PC_OTA_ABORT && c.slot == 6);
+    assert(!P("otae,0", &c) && !P("otax,7", &c) && !P("otae", &c) && !P("otae,3,1", &c));
+  }
+
   // task · ring 줄
   assert(P("task,3,1", &c) && c.kind == PC_TASK && c.slot == 3 && c.task == 1);
   assert(P("task,3,0", &c) && c.task == 0);

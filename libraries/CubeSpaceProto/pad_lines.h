@@ -8,7 +8,7 @@
 #include "pad_ring.h"
 #include "pad_light.h"
 
-enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO, PC_CBRIGHT };
+enum PadCmdKind { PC_NONE, PC_HELLO, PC_ACK, PC_UNLINK, PC_IDENT, PC_LED, PC_FRAME, PC_ERROR, PC_PING, PC_PIC, PC_PIC_DATA, PC_PIC_END, PC_PIC_CLEAR, PC_TASK, PC_RING, PC_SCAN, PC_BRIGHT, PC_ECHO, PC_CBRIGHT, PC_OTA_BEGIN, PC_OTA_DATA, PC_OTA_END, PC_OTA_ABORT };
 
 constexpr size_t PL_CELLS = 384;  // 24 x 16
 
@@ -25,8 +25,10 @@ struct PadCmd {
   CpLed led;
   uint8_t scene;                 // pic 계열
   uint16_t picLen, picCrc, offset;
-  uint8_t data[128];             // Y 줄의 조각
+  uint8_t data[128];             // Y · O 줄의 조각
   uint8_t dataLen;
+  uint32_t otaLen, otaOff;       // ota: Q 줄의 이미지 길이 · O 줄의 위치
+  uint8_t sha[32];               // Q 줄의 이미지 SHA-256
   char cells[PL_CELLS];
 };
 
@@ -75,6 +77,44 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     out->slot = (uint8_t)(line[1] - '0');
     out->offset = (uint16_t)off;
     out->dataLen = (uint8_t)bytes;
+    return true;
+  }
+  if (line[0] == 'Q' || line[0] == 'O') {
+    // Q<칸><길이 16진 8자리><SHA 16진 64자리>: 큐브 펌웨어 올리기 시작
+    // O<칸><위치 16진 8자리><데이터 16진 2~256자>: 조각 하나(1~128바이트). 둘 다 쉼표 줄 제한 밖이라 따로 읽는다
+    const bool begin = line[0] == 'Q';
+    if (begin ? n != 10 + 64 : n < 12 || n > 10 + 2 * OTA_CHUNK || (n - 10) % 2) return false;
+    auto hx = [](char ch) -> int {
+      if (ch >= '0' && ch <= '9') return ch - '0';
+      if (ch >= 'A' && ch <= 'F') return ch - 'A' + 10;
+      if (ch >= 'a' && ch <= 'f') return ch - 'a' + 10;
+      return -1;
+    };
+    if (line[1] < '1' || line[1] > '6') return false;
+    uint32_t v = 0;
+    for (int i = 2; i < 10; i++) {
+      int h = hx(line[i]);
+      if (h < 0) return false;
+      v = v << 4 | (uint32_t)h;
+    }
+    const size_t bytes = (n - 10) / 2;
+    uint8_t tmp[32 > OTA_CHUNK ? 32 : OTA_CHUNK];  // 끝까지 맞을 때만 out에 쓴다
+    for (size_t i = 0; i < bytes; i++) {
+      int h = hx(line[10 + 2 * i]), l = hx(line[11 + 2 * i]);
+      if (h < 0 || l < 0) return false;
+      tmp[i] = (uint8_t)(h << 4 | l);
+    }
+    out->slot = (uint8_t)(line[1] - '0');
+    if (begin) {
+      out->kind = PC_OTA_BEGIN;
+      out->otaLen = v;
+      memcpy(out->sha, tmp, 32);
+    } else {
+      out->kind = PC_OTA_DATA;
+      out->otaOff = v;
+      memcpy(out->data, tmp, bytes);
+      out->dataLen = (uint8_t)bytes;
+    }
     return true;
   }
   // 쉼표로 나눈다(조각 최대 5개, 길이 제한)
@@ -214,6 +254,11 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
       out->picCrc = (uint16_t)crc;
     }
     out->kind = begin ? PC_PIC : clear ? PC_PIC_CLEAR : PC_PIC_END;
+    return true;
+  }
+  if (!strcmp(f[0], "otae") || !strcmp(f[0], "otax")) {  // otae: 다 보냄, otax: 올리기 중단
+    if (nf != 2) return false;
+    out->kind = f[0][3] == 'e' ? PC_OTA_END : PC_OTA_ABORT;
     return true;
   }
   return false;

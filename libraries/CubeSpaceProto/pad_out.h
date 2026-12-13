@@ -89,6 +89,16 @@ static inline int po_pic_result(char* out, size_t cap, uint8_t slot, uint8_t sce
   return po_fit(snprintf(out, cap, "G,%u,%u,%u\n", slot, scene, code), cap);
 }
 
+// U,<칸>,<단계>,<값>: 큐브 펌웨어 올리기 단계(cube_pad_protocol.h OTA_*)
+static inline int po_ota_ev(char* out, size_t cap, uint8_t slot, uint8_t stage, uint32_t val) {
+  return po_fit(snprintf(out, cap, "U,%u,%u,%u\n", slot, stage, (unsigned)val), cap);
+}
+
+// O,<칸>,<위치>,<1|0>: 조각 하나를 큐브에 썼는지(위치는 10진)
+static inline int po_ota_ack(char* out, size_t cap, uint8_t slot, uint32_t off, bool ok) {
+  return po_fit(snprintf(out, cap, "O,%u,%u,%u\n", slot, (unsigned)off, ok ? 1u : 0u), cap);
+}
+
 // 큐브 알림 하나 → E·D·B·A 줄. slot은 패드가 아는 칸(배정 전 큐브는 패킷 slot이 0이라 쓰지 않는다)
 // ms는 패드가 받은 시각으로 A 줄에만 쓴다(F 줄과 같은 시계)
 static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* d, size_t n, uint32_t ms,
@@ -122,6 +132,12 @@ static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* 
     case EV_PIC:
       if (n < 5) return 0;
       return po_pic_result(out, cap, slot, d[3], d[4]);
+    case EV_OTA: {
+      uint8_t stage;
+      uint32_t val;
+      if (!cp_parse_ota_ev(d, (uint8_t)n, &stage, &val)) return 0;
+      return po_ota_ev(out, cap, slot, stage, val);
+    }
     default: return 0;  // EV_TURN_*는 쓰지 않는 번호
   }
   return po_fit(snprintf(out, cap, "E,%u,%u,%s\n", slot, seq, ev), cap);
