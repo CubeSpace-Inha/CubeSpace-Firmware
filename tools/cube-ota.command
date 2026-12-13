@@ -178,7 +178,29 @@ def wait_link(pad, slot):
     return up
 
 
+def window_ok(next_off, chunk_len, progress):
+    """다음 조각의 끝이 마지막 진행 보고보다 MAX_AHEAD 넘게 앞서지 않는가(큐브 큐는 8192바이트)."""
+    return next_off + chunk_len - progress <= MAX_AHEAD
+
+
+def cube_fail(ctx, reason):
+    ctx['cube_aborted'] = True  # 큐브가 이미 중단했으니 otax는 필요 없다
+    return fail(reason_text(reason))
+
+
 def upload(pad, slot, data):
+    """BEGIN 뒤의 실패(큐브가 먼저 알린 것 제외)에는 otax를 보내 큐브가 바로 중단하게 한다."""
+    ctx = {'began': False, 'cube_aborted': False}
+    code = _upload(pad, slot, data, ctx)
+    if code and ctx['began'] and not ctx['cube_aborted']:
+        try:
+            pad.send(b'otax,%d\n' % slot)
+        except OSError:
+            pass
+    return code
+
+
+def _upload(pad, slot, data, ctx):
     sha4 = int.from_bytes(hashlib.sha256(data).digest()[:4], 'little')
     total = len(data)
 
@@ -188,6 +210,7 @@ def upload(pad, slot, data):
         print(f'알림: 칸 {slot} 큐브 연결 MTU({pad.mtu[slot]})가 {OTA_MTU_MIN}보다 작습니다. 올리기가 실패할 수 있습니다')
 
     # 시작: O 결과(위치 0)와 U 1을 모두 기다린다
+    ctx['began'] = True
     pad.send(begin_line(slot, data))
     acked = ready = False
     end = time.monotonic() + ACK_TIMEOUT + 10.0
@@ -203,7 +226,7 @@ def upload(pad, slot, data):
             if ev[2] == 1:
                 ready = True
             elif ev[2] == 5:
-                return fail(reason_text(ev[3]))
+                return cube_fail(ctx, ev[3])
         elif ev[0] == 'C' and ev[1] == str(slot) and ev[2] == 'down':
             return fail('큐브 연결이 끊겼습니다')
 
@@ -216,7 +239,7 @@ def upload(pad, slot, data):
     last_move = time.monotonic()
     while nxt or pending:
         now = time.monotonic()
-        if nxt and len(pending) < MAX_PENDING and nxt[0] - progress <= MAX_AHEAD:
+        if nxt and len(pending) < MAX_PENDING and window_ok(nxt[0], (len(nxt[1]) - 11) // 2, progress):
             pad.send(nxt[1])
             pending[nxt[0]] = now
             nxt = next(it, None)
@@ -225,18 +248,18 @@ def upload(pad, slot, data):
             ev = pad.event(0.05)
         now = time.monotonic()
         if ev:
-            if ev[0] == 'O' and ev[1] == slot and ev[2] in pending:
+            if ev[0] == 'O' and ev[1] == slot and ev[2] < total:
                 if not ev[3]:
                     return fail(f'패드가 조각(위치 {ev[2]})을 거절했습니다')
-                del pending[ev[2]]
-                last_move = now
+                if pending.pop(ev[2], None) is not None:
+                    last_move = now
             elif ev[0] == 'U' and ev[1] == slot:
                 if ev[2] == 2:
                     progress = max(progress, ev[3])
                     last_move = now
                     print(f'\r{progress * 100 // total:3d}% ({progress}/{total}) {now - t0:5.1f}s', end='', flush=True)
                 elif ev[2] == 5:
-                    return fail(reason_text(ev[3]))
+                    return cube_fail(ctx, ev[3])
             elif ev[0] == 'C' and ev[1] == str(slot) and ev[2] == 'down':
                 return fail('큐브 연결이 끊겼습니다')
         if any(now - t > ACK_TIMEOUT for t in pending.values()):
@@ -266,7 +289,7 @@ def upload(pad, slot, data):
                     return 0
                 return fail(f'확정된 이미지가 다릅니다(받은 {ev[3]:08X}, 기대 {sha4:08X})')
             elif ev[2] == 5:
-                return fail(reason_text(ev[3]))
+                return cube_fail(ctx, ev[3])
         elif ev[0] == 'C' and ev[1] == str(slot) and ev[2] == 'down' and not (done or end_acked):
             return fail('큐브 연결이 끊겼습니다')
 
