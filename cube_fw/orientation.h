@@ -22,12 +22,12 @@ class CubeOrientation {
   void forgetMotion() {
     for (auto& a : anchors_) a.valid = false;
     quiet_ = ready_ = launched_ = false;
-    aligned_ = false;
   }
 
   void contact(bool onSurface, bool dock) {
     const bool active = onSurface && !dock;
     if (active != active_) forgetMotion();
+    if (active && !active_) degrees_ = quarter_ * 90;  // 놓일 때 지금 보이는 방향이 정면이다(남은 각도는 버린다)
     active_ = active;
     if (dock) {
       faceQuarter_ = quarter_ = 2;
@@ -35,8 +35,9 @@ class CubeOrientation {
     }
   }
 
+  // 지금은 패드 보정 없이 자이로만 쓴다: 패드 위에 놓인 동안 돌린 만큼 그림을 반대로 돌린다(명세 맨 위 절)
   void turn(float rate, float dt) {
-    if (!active_ || !aligned_ || fabsf(rate) < 1 || dt <= 0 || dt > 0.05f) return;
+    if (!active_ || fabsf(rate) < 1 || dt <= 0 || dt > 0.05f) return;
     setDegrees(degrees_ - rate * dt);
   }
 
@@ -99,7 +100,6 @@ class CubeOrientation {
       const float pad = atan2f(m.dy, m.dx), body = atan2f(sy_, sx_);
       setDegrees((body - pad) * 57.29578f);
       faceQuarter_ = nearestQuarter(degrees_, faceQuarter_);
-      aligned_ = true;
       launched_ = false;
       for (auto& anchor : anchors_) anchor.valid = false;
       return true;
@@ -120,6 +120,6 @@ class CubeOrientation {
   struct Anchor { uint32_t ms; uint8_t seq; bool valid; } anchors_[8] = {};
   uint8_t next_ = 0, quarter_ = 2, faceQuarter_ = 2;
   float degrees_ = 180, sx_ = 0, sy_ = 0;
-  bool active_ = false, aligned_ = false, quiet_ = false, ready_ = false, launched_ = false;
+  bool active_ = false, quiet_ = false, ready_ = false, launched_ = false;
   uint32_t quietSince_ = 0, launchMs_ = 0, lastSample_ = 0;
 };

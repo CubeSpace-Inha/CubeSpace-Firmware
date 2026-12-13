@@ -83,7 +83,59 @@ static void pastStrokeAndClockWrap() {
   assert(cube.rotation() == 0);
 }
 
+// 자이로만: 패드 보정 없이 패드 위 접촉 동안 돌림을 따라간다. deg dps로 1 s = deg°
+static void spin(CubeOrientation& o, float deg) { for (int i = 0; i < 50; ++i) o.turn(deg, 0.02f); }
+
+static void gyroOnlyFollowsTurn() {  // 보정 없이 놓자마자 따라간다
+  CubeOrientation o; o.contact(true, false);
+  spin(o, 60);  assert(o.rotation() == 1);  // 시계 60° → 그림은 반시계 한 칸
+  spin(o, -60); assert(o.rotation() == 2);
+  spin(o, -60); assert(o.rotation() == 3);
+  spin(o, 60);  spin(o, 360); assert(o.rotation() == 2);  // 한 바퀴 돌면 제자리
+}
+
+static void boundaryNoFlicker() {  // 50°(바뀌기 전) → 54°에서 한 번 바뀐 뒤 50~54° 왕복에는 그대로
+  CubeOrientation o; o.contact(true, false);
+  spin(o, 50); assert(o.rotation() == 2);
+  for (int k = 0; k < 20; ++k) { spin(o, 4); assert(o.rotation() == 1); spin(o, -4); assert(o.rotation() == 1); }
+}
+
+static void slowTwistCounts() {  // 밀다 천천히 틀어짐: 5 dps로 12 s = 60°
+  CubeOrientation o; o.contact(true, false);
+  for (int i = 0; i < 600; ++i) o.turn(5, 0.02f);
+  assert(o.rotation() == 1);
+}
+
+static void placeDropsResidual() {
+  CubeOrientation o; o.contact(true, false);
+  spin(o, 40); o.contact(false, false);
+  spin(o, 200); assert(o.rotation() == 2);  // 공중 돌림은 세지 않는다
+  o.contact(true, false); spin(o, 40);
+  assert(o.rotation() == 2);  // 남은 40°를 버렸으면 80°가 아니다
+  spin(o, 20); assert(o.rotation() == 1);  // 새 정면에서 60°
+  o.contact(false, false); o.contact(true, false);
+  assert(o.rotation() == 1);  // 들었다 놓아도 보이는 방향 유지
+}
+
+static void dropKeepsTracking() {  // BLE 끊김(handleDrop의 forgetMotion)에도 계속 따라간다
+  CubeOrientation o; o.contact(true, false);
+  o.forgetMotion(); spin(o, 60);
+  assert(o.rotation() == 1);
+}
+
+static void dockThenPlace() {
+  CubeOrientation o; o.contact(true, false); spin(o, 60);
+  o.contact(false, true); assert(o.rotation() == 2);
+  o.contact(true, false); spin(o, -60); assert(o.rotation() == 3);
+}
+
 int main() {
+  gyroOnlyFollowsTurn();
+  boundaryNoFlicker();
+  slowTwistCounts();
+  placeDropsResidual();
+  dropKeepsTracking();
+  dockThenPlace();
   pastStrokeAndClockWrap();
   smoothSlide();
   rejectBrakeAndDelay();
@@ -125,6 +177,6 @@ int main() {
     assert(o.rotation() == 2 && o.faceRotation() == 2 && !o.correct(motion, 380));
     o.contact(true, false);
     for (int i = 0; i < 50; ++i) o.turn(90, 0.02f);
-    assert(o.rotation() == 2);
+    assert(o.rotation() == 1);  // 자이로만: 도크에서 나와 놓은 방향(180°)에서 시계 90° → 한 칸
   }
 }
