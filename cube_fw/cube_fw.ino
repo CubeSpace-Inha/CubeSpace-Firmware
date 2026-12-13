@@ -15,6 +15,7 @@
 #include "dial.h"
 #include "orientation.h"
 #include "display.h"
+#include "ota.h"
 #include "eyes.h"
 #include "face.h"
 #include "pic_rx.h"
@@ -388,6 +389,7 @@ class RxCb : public BLECharacteristicCallbacks {
   void onWrite(BLECharacteristic* c) override {
     String v = c->getValue();
     size_t n = v.length();
+    if (otaOnWrite((const uint8_t*)v.c_str(), n)) return;  // 펌웨어 조각(최대 133바이트)은 크기 검사 전에 OTA 큐로
     uint8_t next = (rxHead + 1) % 16;
     if (n == 0 || n > sizeof(rxQ[0].d) || next == rxTail) return;  // 빈 패킷 · 너무 큼 · 큐가 가득 참
     rxQ[rxHead].receivedMs = millis();
@@ -510,10 +512,19 @@ void pollBattery() {
   }
 }
 
+// 펌웨어 올리기 진행을 패드로 알린다(ota.h)
+void otaEvent(uint8_t stage, uint32_t val) {
+  Serial.printf("OTA 단계 %u 값 %lu\n", stage, (unsigned long)val);
+  if (!txChar || !bleConnected) return;
+  uint8_t pkt[8];
+  bleSend(pkt, cp_ota_ev(pkt, ++evSeq, mySlot, stage, val));
+}
+
 void bleBegin() {
   char name[16];
   snprintf(name, sizeof(name), "CUBE-%04X", (unsigned)(ESP.getEfuseMac() >> 32 & 0xFFFF));
   BLEDevice::init(name);
+  BLEDevice::setMTU(247);  // 펌웨어 조각(133바이트)이 패킷 하나에 들어가게. 실제 값은 패드와의 협상 결과
   BLEServer* srv = BLEDevice::createServer();
   srv->setCallbacks(new SrvCb());
   BLEService* svc = srv->createService(CP_SERVICE_UUID);
@@ -618,6 +629,7 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       if (out.s1 && out.onPad) bleEvent(EV_PLACED);  // 패드가 연결되기 전에 이미 놓여 있었다면 다시 알린다
       assignPending = true;  // 책상 5 s로 꺼 둔 적외선을 다시 켠다(PC가 늦게 켜짐)
       battOnAssign = true;
+      otaOnAssign();  // 새 펌웨어 첫 부팅이면 여기서 확정한다
       break;
     case CMD_ACK:
       if (n < 3) return;
@@ -775,7 +787,8 @@ void drawNow(uint32_t now) {
   const FaceOut o = face.step(f);  // 끊김 · 인식된 순간을 놓치지 않게 매 틱 부른다
   if (now - lastDraw < 33) return;
   lastDraw = now;
-  displayFace(o, now);
+  if (const uint8_t bar = otaBar()) displayOtaBar(bar);  // 펌웨어 받는 동안은 다른 그림 대신 진행 막대
+  else displayFace(o, now);
 }
 
 // 배터리 그림을 보이기 시작한다(도크 위 3 s, 평소 2 s). docked: 도크 위에서 띄움
@@ -823,6 +836,8 @@ void handleSleep(uint32_t now) {
 }
 
 void tick(uint32_t now) {
+  // 펌웨어 받기: 배터리 %와 외부 전원(도크 · USB)은 sendBatt와 같은 규칙, 저전압은 CubeLogic의 끄기 요청
+  otaLoop(now, bleConnected, out.sleepReq == 3, toPercent(vbatMv / 1000.0f), dockPinLow() || vbatMv > USB_V * 1000);
   CubeIn in;
   in.now = now;
   in.s1Raw = digitalRead(S1_PIN) == LOW;
@@ -842,6 +857,7 @@ void tick(uint32_t now) {
   in.tap2Raw = tap2Pending;
   in.tap3Raw = tap3Pending;
   in.dialLevel = dialLevel;
+  in.otaHold = otaHoldSleep();
   ackPending = assignPending = tap1Pending = tap2Pending = tap3Pending = false;
 
   const bool wasS1 = out.s1;
@@ -908,6 +924,7 @@ void setup() {
   // USB가 PC에 꽂혀 있는데 시리얼을 읽는 프로그램이 없으면 출력이 버퍼가 빌 때까지 loop를 붙잡아
   // S1 · 두드림 반응이 늦어진다. 기다리지 않고 버리게 한다
   Serial.setTxTimeoutMs(0);
+  otaSetup();
   displayBegin();
   sceneStoreBegin();
   sceneStoreLoad(putScene);
@@ -943,6 +960,10 @@ void setup() {
   // loop가 5 s 멈추면(sdkconfig CONFIG_ESP_TASK_WDT_TIMEOUT_S 5, 패닉 리셋) 다시 시작한다. loop의 가장 긴 막힘은 cal 영점 약 0.7 s
   enableLoopWDT();
 }
+
+// 새 펌웨어 첫 부팅은 시작할 때 바로 확정하지 않는다(esp32-hal-misc.c initArduino). 패드 배정을 받으면 otaOnAssign이 확정한다.
+// 코어는 이 함수를 C(.c)에서 약한 심볼로 두므로 C 이름으로 정의해야 덮어쓴다
+extern "C" bool verifyRollbackLater() { return true; }
 
 // SW2 4 s: 화면 · 적외선을 끄고 아무것도 보내지 않고 전원을 끈다. 누르는 동안은 SW2가 전원 문을 열어 두어 뗄 때 꺼진다.
 // USB로 전원이 남으면 뗀 뒤 1 s까지 아무것도 하지 않다가 평소대로 돌아간다(끄기를 되풀이하지 않고, loop를 막지 않아 워치독도 그대로).

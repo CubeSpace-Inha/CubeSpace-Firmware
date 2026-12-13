@@ -17,3 +17,4 @@ void displayFace(const FaceOut& f, uint32_t now);
 void displayOff();
 // 도크 위 배터리 그림(face.h battIcon). pct 255 = 모름. 배터리 장면을 올렸으면 그것(elapsed = 보이기 시작한 뒤 ms)
 void displayBatt(uint8_t pct, uint32_t elapsed);
+void displayOtaBar(uint8_t cols);  // 펌웨어 받는 중의 진행 막대(cols 1~8칸)

@@ -149,6 +149,20 @@ void displayBatt(uint8_t pct, uint32_t elapsed) {
   capAndPush(level, color, false);
 }
 
+// 펌웨어 받는 중: 가운데 두 줄에 8칸 막대. cols칸까지 파랗게, 나머지는 어둡게
+void displayOtaBar(uint8_t cols) {
+  constexpr uint32_t OTA_BAR = 0x0080FF, OTA_TRACK = 0xFFFFFF;
+  constexpr uint8_t OTA_TRACK_LEVEL = 40;
+  uint8_t level[64] = {};
+  uint32_t color[64] = {};
+  for (uint8_t y = 3; y <= 4; y++)
+    for (uint8_t x = 0; x < 8; x++) {
+      const bool on = x < cols;
+      level[y * 8 + x] = on ? 255 : OTA_TRACK_LEVEL;
+      color[y * 8 + x] = on ? OTA_BAR : OTA_TRACK;
+    }
+  capAndPush(level, color, false);
+}
 
 void displayFace(const FaceOut& f, uint32_t now) {
   using namespace cube_eyes;
