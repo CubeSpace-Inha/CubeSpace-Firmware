@@ -47,6 +47,8 @@ void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene);
 bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code);
 // 칸에 붙은 큐브와 협상한 MTU(붙은 적 없으면 0). 진단용
 uint16_t cubesMtu(uint8_t slot);
+// 칸에 적용한 연결 간격(ms, 7.5는 7). 올리기 중이면 7, 아니면 30. 붙어 있지 않으면 0. 진단용
+uint16_t cubesItvlMs(uint8_t slot);
 // 펌웨어 올리기 패킷(BEGIN · DATA · END · ABORT)을 칸 쓰기 차례에 넣는다(응답 있는 쓰기). off는 결과에 그대로 돌려준다
 // 칸마다 결과를 아직 꺼내지 않은 명령이 4개면 받지 않고 false(→ 바로 O,…,0)
 bool cubesOtaSend(uint8_t slot, uint16_t gen, const uint8_t* p, uint8_t n, uint32_t off);

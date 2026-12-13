@@ -39,6 +39,9 @@ constexpr uint8_t RES_MAX = 8;         // 결과 우편함: 세대가 바뀌면 
 // 펌웨어 올리기: DATA 패킷(머리 5 + 조각 128)과 ATT 머리 3이 들어가야 한다. 기존 명령은 20바이트 이하라 MTU와 상관없다
 constexpr uint16_t OTA_MTU = 247, OTA_MTU_MIN = 3 + 5 + OTA_CHUNK;
 constexpr uint8_t OTA_QUEUE = 4;  // 칸마다 결과를 꺼내지 않은 OTA 명령 상한(스크립트는 처음엔 한 조각씩 기다린다)
+// 올리기 중인 칸만 연결 간격을 7.5 ms로 줄인다(30 ms면 조각 하나에 약 95 ms). OTA 명령을 이만큼 못 쓰면 30 ms로 되돌린다
+constexpr uint16_t OTA_ITVL = 6;
+constexpr uint32_t OTA_ITVL_IDLE_MS = 15000;
 
 const BLEUUID SVC_UUID(CP_SERVICE_UUID), RX_UUID(CP_RX_UUID), TX_UUID(CP_TX_UUID);
 
@@ -78,6 +81,11 @@ struct Slot {
   volatile uint16_t mtu = 0;  // linkMux. 연결 태스크가 새 세대와 함께 쓴다
   QueueHandle_t otaQ = nullptr;  // 펌웨어 올리기 패킷. Cmd보다 커서 따로 둔다
   uint8_t otaOut = 0;            // 넣었지만 결과를 아직 꺼내지 않은 OTA 명령 수. loop만 읽고 쓴다
+  // 연결 간격(linkMux). 쓰기 태스크 · 알림 콜백이 otaFast를 정하고, s.client를 쥔 연결 태스크가 적용해 itvl에 적는다
+  bool otaFast = false;
+  uint16_t otaGen = 0;
+  uint32_t otaMs = 0;  // 이 칸에 마지막으로 OTA 명령을 쓴 시각
+  uint16_t itvl = 0;   // 지금 세대에 적용한 간격(1.25 ms 단위)
 };
 Slot slots[SLOTS];
 
@@ -256,6 +264,7 @@ bool connectSlot(uint8_t i) {
   s.gen = gen;
   s.mtu = mtu;
   s.motionInput = {};
+  s.itvl = ITVL;
   memcpy(s.mac, mac, sizeof mac);
   setup.begin(i + 1, gen);
   portEXIT_CRITICAL(&linkMux);
@@ -289,6 +298,8 @@ bool connectSlot(uint8_t i) {
       s.motionInput.contact = d[0];
       s.motionInput.contactMs = received;
       s.motionInput.accel = false;
+    } else if (d[0] == EV_OTA && n == 8 && d[3] == OTA_FAIL) {
+      s.otaFast = false;  // 큐브가 올리기를 그만뒀다(재시작 없음)
     }
     if (preparing) {
       if (!setup.hold(e)) evDropped++;
@@ -334,6 +345,27 @@ int freeSlot() {
   return available;
 }
 
+// 칸마다 바라는 연결 간격을 맞춘다. s.client는 이 태스크만 만지므로 여기서 적용한다. 실패하면 다음 바퀴에 다시 한다
+void applyItvl() {
+  const uint32_t now = millis();
+  for (uint8_t i = 0; i < activeSlots; i++) {
+    Slot& s = slots[i];
+    portENTER_CRITICAL(&linkMux);
+    if (s.otaFast && (s.otaGen != s.gen || now - s.otaMs >= OTA_ITVL_IDLE_MS)) s.otaFast = false;  // 큐브가 바뀜 · 스크립트가 멈춤
+    const uint16_t want = s.otaFast ? OTA_ITVL : ITVL;
+    const bool change = s.up && s.itvl != want;
+    portEXIT_CRITICAL(&linkMux);
+    if (!change || !s.client) continue;
+    if (!s.client->updateConnParams(want, want, LATENCY, SUPERVISION)) {
+      paramFails++;
+      continue;
+    }
+    portENTER_CRITICAL(&linkMux);
+    s.itvl = want;  // gen은 이 태스크만 올리므로 그사이 바뀌지 않았다
+    portEXIT_CRITICAL(&linkMux);
+  }
+}
+
 void connectTask(void*) {
   BLEDevice::init("");
   BLEDevice::setMTU(OTA_MTU);  // 연결마다 이 값으로 MTU를 교환한다(실제 값은 큐브와의 협상 결과)
@@ -347,6 +379,7 @@ void connectTask(void*) {
   scan->setActiveScan(false);  // 서비스 UUID는 광고에 있다
   scan->setInterval(ScanBackoff::INTERVAL_MS);
   for (;;) {
+    applyItvl();  // 스캔(1 s)·연결 사이마다라 늦어도 몇 초 안에 적용된다
     const bool requested = rescanRequested.exchange(false);
     int i = freeSlot();
     if (i >= 0) {
@@ -518,6 +551,16 @@ bool writeOta(Slot& s, const OtaCmd& c) {
   return false;
 }
 
+// BEGIN을 쓰면 짧은 간격을 켜고, ABORT면(못 써도) 끈다. 쓴 명령마다 멈춤 시계를 새로 잰다
+void otaWritten(Slot& s, const OtaCmd& c, bool ok) {
+  const uint32_t now = millis();
+  portENTER_CRITICAL(&linkMux);
+  if (c.d[0] == CMD_OTA_BEGIN && ok) s.otaFast = true, s.otaGen = c.gen, s.otaMs = now;
+  else if (c.gen == s.otaGen && c.d[0] == CMD_OTA_ABORT) s.otaFast = false;
+  else if (c.gen == s.otaGen && ok) s.otaMs = now;
+  portEXIT_CRITICAL(&linkMux);
+}
+
 void writeTask(void* arg) {
   const uint8_t i = (uint8_t)(uintptr_t)arg;
   Slot& s = slots[i];
@@ -530,6 +573,7 @@ void writeTask(void* arg) {
     }
     if (xQueueReceive(s.otaQ, &o, 0) == pdTRUE) {  // 바로 쓸 명령 다음, 에러 · LED · 그림보다 먼저
       const OtaAck a = {(uint8_t)(i + 1), o.off, writeOta(s, o)};
+      otaWritten(s, o, a.ok);
       xQueueSend(otaAckQ, &a, 0);  // 자리는 cubesOtaSend가 보장한다
       continue;
     }
@@ -712,6 +756,15 @@ uint16_t cubesMtu(uint8_t slot) {
   const uint16_t mtu = slots[slot - 1].mtu;
   portEXIT_CRITICAL(&linkMux);
   return mtu;
+}
+
+uint16_t cubesItvlMs(uint8_t slot) {
+  if (!slotOk(slot)) return 0;
+  Slot& s = slots[slot - 1];
+  portENTER_CRITICAL(&linkMux);
+  const uint16_t itvl = s.up ? s.itvl : 0;
+  portEXIT_CRITICAL(&linkMux);
+  return itvl * 5 / 4;
 }
 
 bool cubesOtaSend(uint8_t slot, uint16_t gen, const uint8_t* p, uint8_t n, uint32_t off) {

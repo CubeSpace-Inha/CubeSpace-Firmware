@@ -39,6 +39,7 @@ struct Announced {
 bool linksRequested = false;
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 uint32_t otaLen[7];  // 칸마다 마지막 Q 줄의 이미지 길이(otae 결과 줄의 위치)
+uint16_t itvlSaid[7];  // 칸마다 마지막으로 본 연결 간격(ms)
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
 Ring rings[7];         // 앱 큐브 칸(1~6)마다 둘레 불빛. 무선 칸(ann)과 번호가 다를 수 있다. loop만 읽고 쓴다
 PadButton button;
@@ -195,6 +196,16 @@ void pumpOtaAcks() {
   OtaAck a;
   char b[OUT_LEN];
   while (outCount < OUT_LINES && cubesOtaPoll(&a)) queueLine(b, po_ota_ack(b, sizeof b, a.slot, a.off, a.ok));
+}
+
+// 연결 간격이 바뀌면 # 줄 하나(올리기 중인 칸만 7.5 ms). 새로 붙은 칸의 첫 값은 알리지 않는다
+void reportItvl() {
+  for (uint8_t s = 1; s <= cubesSlots() && outCount < OUT_LINES; s++) {
+    const uint16_t ms = cubesItvlMs(s);
+    if (!ms || ms == itvlSaid[s]) continue;
+    if (itvlSaid[s]) say("# cube %u itvl %u\n", s, ms);
+    itvlSaid[s] = ms;
+  }
 }
 
 // 펌웨어 올리기 줄 → 패킷 → 칸 쓰기 차례. 큐브가 없는 칸이거나 차례가 차면 바로 O,…,0
@@ -449,6 +460,7 @@ void loop() {
   pumpEvents();
   pumpPicResults();
   pumpOtaAcks();
+  reportItvl();
   reconcile();
   flushOut();
   delay(1);
