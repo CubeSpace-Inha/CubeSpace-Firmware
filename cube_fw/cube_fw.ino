@@ -632,11 +632,9 @@ void handlePacket(const uint8_t* d, uint8_t n, uint8_t link) {
       aiTask = 0;
       ackPending = false;  // 같은 묶음에서 ACK 뒤에 온 UNLINK가 이긴다(안 지우면 그 틱에 다시 인식돼 적외선을 계속 켠다)
       break;
-    case CMD_PAD_MOTION: {
-      CpMotion m;
-      if (bleConnected && link == bleLink && cp_parse_motion(d, n, m)) orientation.correct(m, millis());
+    case CMD_PAD_MOTION:
+      // 받기만 하고 방향에 쓰지 않는다: 패드 대조로 그림이 엉뚱하게 돌았다. IMU 축을 실측하기 전까지 자이로만 쓴다
       break;
-    }
     case CMD_TASK:
       if (n >= 2 && d[1] <= 2 && aiTask != d[1]) {
         aiTask = d[1];
@@ -847,7 +845,8 @@ void tick(uint32_t now) {
   const bool wasS1 = out.s1;
   out = logic.step(in);
   orientation.contact(out.s1 && out.onPad, out.dockFacing);
-  displayRotation(orientation.rotation(), orientation.faceRotation());
+  // 표정 · 아이콘 모두 놓은 정면을 지킨다: 패드 위에서 돌아간 만큼 90도 단위로 되돌린다(자이로만). 도크는 180도
+  displayRotation(orientation.rotation(), orientation.rotation());
   rtcDockPinBad = out.dockPinBad;
   // 놓는 쿵 동안 · S1 확정 뗌에 세던 두드림을 버린다(CubeOut.tapClear). 원값은 보지 않는다: 세게 두드릴 때 1~5 ms 떨려 두 번이 사라지지 않게
   if (out.tapClear) taps.clear();
