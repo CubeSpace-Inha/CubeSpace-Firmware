@@ -97,6 +97,55 @@ class CubeOtaTest(unittest.TestCase):
         self.assertEqual(ota.upload(pad, 1, data), 2)
         self.assertEqual(pad.sent, [])
 
+    def test_upload_confirm_after_restart(self):
+        class FakePad:
+            def __init__(self, events):
+                self.events, self.sent, self.mtu = list(events), [], {}
+            def send(self, line):
+                self.sent.append(line)
+            def event(self, timeout):
+                return self.events.pop(0) if self.events else None
+        data = b'\xE9' + MARKER
+        total = len(data)
+        sha4 = int.from_bytes(hashlib.sha256(data).digest()[:4], 'little')
+        orig = ota.wait_link
+        self.addCleanup(setattr, ota, 'wait_link', orig)
+        ota.wait_link = lambda pad, slot: True
+        start = [('O', 1, 0, True), ('U', 1, 1, 0), ('O', 1, 0, True)]  # 시작 결과 · 준비됨 · 조각 결과
+        ended = start + [('O', 1, total, True), ('U', 1, 3, 0)]
+
+        def run(events):
+            pad, out, err = FakePad(events), io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = ota.upload(pad, 1, data)
+            return code, out.getvalue(), err.getvalue()
+
+        # 같은 칸 확정
+        code, out, _ = run(ended + [('U', 1, 4, sha4)])
+        self.assertEqual(code, 0)
+        self.assertNotIn('다시 붙었습니다', out)
+        # 다른 칸으로 다시 붙어 확정: 받고 새 칸을 알린다
+        code, out, _ = run(ended + [('C', '3', 'up', 'AA:BB'), ('U', 3, 4, sha4)])
+        self.assertEqual(code, 0)
+        self.assertIn('칸 3', out)
+        # 다른 칸의 다른 이미지 확정은 무시 → 시간이 지나 되돌아감 보고
+        code, _, err = run(ended + [('U', 3, 4, sha4 ^ 1)])
+        self.assertEqual(code, 1)
+        self.assertIn('이전 펌웨어로 돌아간', err)
+        self.assertIn('60 s', err)
+        # 끝 명령 결과 전의 다른 칸 확정은 받지 않는다
+        code, _, _ = run(start + [('U', 3, 4, sha4)])
+        self.assertEqual(code, 1)
+        # 다시 붙었지만 확정이 없음
+        code, _, err = run(ended + [('C', '2', 'up', 'AA:BB')])
+        self.assertEqual(code, 1)
+        self.assertIn('다시 붙었지만 확정이 오지 않았습니다', err)
+        self.assertIn('이전 펌웨어로 돌아간', err)
+        # 끝 명령 결과 전에 시간이 지남: 되돌아감이 아니다
+        code, _, err = run(start)
+        self.assertEqual(code, 1)
+        self.assertIn('90초', err)
+
     def test_port_busy_message(self):
         path = '/nonexistent/cube-ota-test-port'
         with self.assertRaises(SystemExit) as cm:

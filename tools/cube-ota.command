@@ -27,7 +27,6 @@ ACK_TIMEOUT = 5.0        # 줄마다 O 결과를 기다리는 시간(s)
 STALL_TIMEOUT = 15.0     # 진행이 이 시간 없으면 포기
 CONFIRM_TIMEOUT = 90.0   # U 3 이후 U 4 대기(s)
 PING_EVERY = 2.0
-LAST_POS = 4294967295    # otax의 O 결과 위치
 
 REASONS = {
     1: '큐브 배터리가 모자랍니다. 도크에 올리거나 충전하세요',
@@ -270,16 +269,27 @@ def _upload(pad, slot, data, ctx):
 
     # 끝: otae의 O 결과, U 3, U 4
     pad.send(b'otae,%d\n' % slot)
-    end_acked = done = False
+    end_acked = done = relinked = False
     deadline = time.monotonic() + CONFIRM_TIMEOUT
     while True:
         ev = pad.event(max(0.0, deadline - time.monotonic()))
         if ev is None:
+            if relinked:
+                return fail('큐브가 다시 붙었지만 확정이 오지 않았습니다 → 이전 펌웨어로 돌아간 것으로 보입니다')
+            if done or end_acked:
+                return fail('확정이 오지 않았습니다. 새 펌웨어가 60 s 안에 패드와 다시 붙지 못해 '
+                            '큐브가 이전 펌웨어로 돌아간 것으로 보입니다')
             return fail('확정 보고를 기다리다 시간이 지났습니다(90초)')
         if ev[0] == 'O' and ev[1] == slot and ev[2] == total:
             if not ev[3]:
                 return fail('패드가 끝 명령을 거절했습니다')
             end_acked = True
+        elif ev[0] == 'U' and ev[1] != slot and ev[2] == 4 and ev[3] == sha4 and (done or end_acked):
+            # 다시 시작한 큐브는 패드의 빈 칸 중 가장 낮은 칸을 받는다: 다른 칸에서 온 확정도 이 이미지면 받는다
+            print(f'큐브가 칸 {ev[1]}(으)로 다시 붙었습니다')
+            return 0
+        elif ev[0] == 'C' and ev[2] == 'up' and (done or end_acked):
+            relinked = True
         elif ev[0] == 'U' and ev[1] == slot:
             if ev[2] == 3 and not done:
                 done = True
