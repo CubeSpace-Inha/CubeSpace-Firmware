@@ -261,6 +261,52 @@ static void test_lowbatt() {
   assert(q.n(EV_LOWBATT) == 0 && q.last.sleepReq == 0);
 }
 
+// 펌웨어를 받는 동안(otaHold)에는 유휴 · 도크 잠에 들지 않는다. 저전압 끄기만 앞선다.
+static void test_ota_hold_idle() {
+  Rig r;
+  CubeIn in = base(); in.otaHold = true;
+  for (int i = 0; i < 300; i++) {
+    r.run(1000, in);
+    assert(r.last.sleepReq == 0 && !r.last.sleepAnim);
+  }
+  assert(r.n(EV_SLEEP) == 0);
+  in.otaHold = false;  // 풀리면 유휴 시간을 처음부터 다시 센다
+  r.run(CubeLogic::IDLE_SLEEP_MS - 1000, in);
+  assert(r.last.sleepReq == 0 && !r.last.sleepAnim);
+  r.run(CubeLogic::IDLE_SLEEP_MS, in);
+  assert(r.last.sleepReq == 1 && r.n(EV_SLEEP) == 1);
+}
+
+static void test_ota_hold_dock() {
+  Rig r;
+  CubeIn in = base(); in.vbatMv = 4000; in.dockPin = true; in.otaHold = true;
+  r.run(10000, in);
+  assert(r.n(EV_DOCK) == 1 && r.last.sleepReq == 0 && !r.last.sleepAnim);
+  in.otaHold = false;
+  r.run(CubeLogic::SLEEP_ANIM_MS + 10, in);
+  assert(r.last.sleepReq == 2);
+}
+
+// 새 이미지 첫 부팅 확정 전: 부팅부터 도크 위여도 잠들지 않고, 확정 뒤 평소 도크 잠
+static void test_ota_hold_until_confirm() {
+  Rig r;
+  CubeIn in = base(); in.vbatMv = 4000; in.dockPin = true; in.otaHold = true;
+  r.run(600, in);
+  assert(r.last.sleepReq == 0 && !r.last.sleepAnim);
+  r.run(9400, in);
+  assert(r.last.sleepReq == 0 && !r.last.sleepAnim);
+  in.otaHold = false;
+  r.run(CubeLogic::SLEEP_ANIM_MS + 10, in);
+  assert(r.last.sleepReq == 2);
+}
+
+static void test_ota_hold_lowbatt_wins() {
+  Rig r;
+  CubeIn in = base(); in.vbatMv = 3500; in.otaHold = true;
+  r.run(12000, in);
+  assert(r.n(EV_LOWBATT) == 1 && r.last.sleepReq == 3);
+}
+
 static void test_landing_shock() {
   Rig r;
   r.run(30 + 1, pressed());  // 눌림 확정
@@ -850,5 +896,6 @@ int main() {
   test_place_reaction_tick_after_dock(); test_dock_pin_stuck_low_on_pad(); test_pin_dock_releases_below_off_mv();
   test_no_tap_at_or_after_release(); test_tap_clear_only_on_confirmed_release();
   test_desk_moving_relights_ir(); test_desk_beacon(); test_dock_pin_stuck_low_in_hand(); test_dock_pin_bad_restored();
+  test_ota_hold_idle(); test_ota_hold_dock(); test_ota_hold_until_confirm(); test_ota_hold_lowbatt_wins();
   puts("cube_logic OK");
 }

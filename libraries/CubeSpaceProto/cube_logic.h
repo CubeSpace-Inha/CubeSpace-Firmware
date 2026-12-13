@@ -19,6 +19,7 @@ struct CubeIn {
   bool tap2Raw = false;      // 두 번 두드림 사건(한 틱)
   bool tap3Raw = false;      // 세 번 두드림 사건(한 틱)
   int8_t dialLevel = 0;      // 지금 다이얼 단계(매 틱 현재값, 바뀐 것은 여기서 찾는다)
+  bool otaHold = false;      // 펌웨어 받는 중이거나 새 이미지 확정 대기 중: 유휴 · 도크 잠을 막는다(저전압 끄기는 그대로)
 };
 
 struct CubeOut {
@@ -201,7 +202,7 @@ class CubeLogic {
     // S1은 책상에서도 눌린다. 이번 놓임을 패드가 인식했을 때만 패드 위로 보고 유휴 시간을 세지 않는다.
     // 무선 연결 상태와는 별개다. 뗌 유예가 지나거나 패드가 인식을 풀면 그때부터 2분을 센다.
     const bool onRecognisedPad = onPad && ackSince_;
-    const bool active = in.moving || pressedNow || releasedNow || in.tap1Raw || in.tap2Raw || in.tap3Raw || in.workActive;
+    const bool active = in.moving || pressedNow || releasedNow || in.tap1Raw || in.tap2Raw || in.tap3Raw || in.workActive || in.otaHold;
     if (onRecognisedPad || dockish || active) {
       idleSince_ = now;
       if (sleepKind_ == 1 && !idleSent_) sleepKind_ = 0;
@@ -211,8 +212,9 @@ class CubeLogic {
       idleSent_ = false;
     }
 
+    // otaHold 중에는 유휴 · 도크 잠을 미룬다(sleepKind_는 남겨 두어 풀리면 평소 규칙대로 이어진다). 저전압은 그대로 앞선다
     if (lowSent_) o.sleepReq = 3;
-    else if (sleepKind_) {
+    else if (sleepKind_ && !in.otaHold) {
       if (skipAnim_ || now - animStart_ >= SLEEP_ANIM_MS) {
         // EV_SLEEP는 화면이 끝나 잠이 정해질 때 보낸다. 앱은 이걸 받으면 끊김으로 보므로 취소될 수 있는 동안에는 보내지 않는다
         if (sleepKind_ == 1 && !idleSent_) { idleSent_ = true; add(o, EV_SLEEP); }
