@@ -129,7 +129,14 @@ static void dockThenPlace() {
   o.contact(true, false); spin(o, -60); assert(o.rotation() == 3);
 }
 
+static void longGapStillCounts() {  // loop가 막혀(그림 받기 · 플래시) 샘플 사이가 길어도 다이얼처럼 센다
+  CubeOrientation o; o.contact(true, false);
+  for (int i = 0; i < 3; ++i) o.turn(100, 0.2f);  // 0.2 s 간격 3번 = 60°
+  assert(o.rotation() == 1);
+}
+
 int main() {
+  longGapStillCounts();
   gyroOnlyFollowsTurn();
   boundaryNoFlicker();
   slowTwistCounts();

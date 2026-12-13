@@ -37,7 +37,7 @@ class CubeOrientation {
 
   // 지금은 패드 보정 없이 자이로만 쓴다: 패드 위에 놓인 동안 돌린 만큼 그림을 반대로 돌린다(명세 맨 위 절)
   void turn(float rate, float dt) {
-    if (!active_ || fabsf(rate) < 1 || dt <= 0 || dt > 0.05f) return;
+    if (!active_ || fabsf(rate) < 1 || dt <= 0) return;  // 긴 간격도 센다: 다이얼(Dial::step)과 같은 규칙이라 둘이 어긋나지 않는다
     setDegrees(degrees_ - rate * dt);
   }
 
