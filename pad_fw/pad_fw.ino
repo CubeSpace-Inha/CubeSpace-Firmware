@@ -413,7 +413,7 @@ void restartPad() {
 
 void setup() {
   esp_log_level_set("*", ESP_LOG_NONE);  // 코어 로그가 줄에 섞이지 않게
-  Serial.setRxBufferSize(1024);          // W 줄(386 B)이 센서를 읽는 동안 와도 넘치지 않게. begin 전에
+  Serial.setRxBufferSize(2048);          // W 줄(386 B) · 연달은 O 줄 4개(267 B씩)가 센서를 읽는 동안 와도 넘치지 않게. begin 전에
   Serial.setTxBufferSize(2048);          // 기본 256 B로는 F 줄(약 400 B)이 통째로 들어갈 자리가 없다
   Serial.begin(115200);
   Serial.setTxTimeoutMs(0);  // PC가 읽지 않아도 loop가 멈추지 않게
