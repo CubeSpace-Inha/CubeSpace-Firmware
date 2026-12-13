@@ -847,7 +847,7 @@ void tick(uint32_t now) {
   const bool wasS1 = out.s1;
   out = logic.step(in);
   orientation.contact(out.s1 && out.onPad, out.dockFacing);
-  displayRotation(orientation.rotation(), orientation.faceRotation());
+  displayRotation(2, 2);  // 화면 방향 고정: 얼굴 · 아이콘 모두 180도. 큐브를 돌리거나 밀어도 따라 돌지 않는다
   rtcDockPinBad = out.dockPinBad;
   // 놓는 쿵 동안 · S1 확정 뗌에 세던 두드림을 버린다(CubeOut.tapClear). 원값은 보지 않는다: 세게 두드릴 때 1~5 ms 떨려 두 번이 사라지지 않게
   if (out.tapClear) taps.clear();
