@@ -36,6 +36,9 @@ constexpr uint8_t WRITE_TRIES = 4;     // 처음 한 번 + 다시 3번(같은 �
 constexpr uint32_t RETRY_MS = 30;      // 연결 간격 하나
 constexpr uint8_t CLR_MAX = 4;         // 칸마다 기다리는 지우기 수(차면 받지 않고 바로 9)
 constexpr uint8_t RES_MAX = 8;         // 결과 우편함: 세대가 바뀌면 전송 하나와 지우기 모두가 한꺼번에 9를 낸다
+// 펌웨어 올리기: DATA 패킷(머리 5 + 조각 128)과 ATT 머리 3이 들어가야 한다. 기존 명령은 20바이트 이하라 MTU와 상관없다
+constexpr uint16_t OTA_MTU = 247, OTA_MTU_MIN = 3 + 5 + OTA_CHUNK;
+constexpr uint8_t OTA_QUEUE = 4;  // 칸마다 결과를 꺼내지 않은 OTA 명령 상한(스크립트는 처음엔 한 조각씩 기다린다)
 
 const BLEUUID SVC_UUID(CP_SERVICE_UUID), RX_UUID(CP_RX_UUID), TX_UUID(CP_TX_UUID);
 
@@ -72,6 +75,9 @@ struct Slot {
   // 패드가 직접 내는 그림 결과. 사건 큐는 loop의 세대 거름에 버려질 수 있어 따로 둔다(한 번에 여럿 쌓일 수 있어 작은 고리)
   struct { uint8_t scene, code; } res[RES_MAX];
   uint8_t resHead = 0, resCount = 0;
+  volatile uint16_t mtu = 0;  // linkMux. 연결 태스크가 새 세대와 함께 쓴다
+  QueueHandle_t otaQ = nullptr;  // 펌웨어 올리기 패킷. Cmd보다 커서 따로 둔다
+  uint8_t otaOut = 0;            // 넣었지만 결과를 아직 꺼내지 않은 OTA 명령 수. loop만 읽고 쓴다
 };
 Slot slots[SLOTS];
 
@@ -85,7 +91,15 @@ struct Cmd {
   uint32_t observedMs = 0;
 };
 
+struct OtaCmd {
+  uint16_t gen;
+  uint8_t n;
+  uint32_t off;  // 결과에 돌려줄 위치
+  uint8_t d[5 + OTA_CHUNK];
+};
+
 QueueHandle_t evQ;
+QueueHandle_t otaAckQ;  // 칸마다 otaOut ≤ OTA_QUEUE라 SLOTS × OTA_QUEUE면 넘치지 않는다
 SemaphoreHandle_t writePermits;
 uint8_t activeSlots = 0;  // 쓰기 태스크를 만든 칸 수(cubesBegin 뒤로는 바뀌지 않음)
 portMUX_TYPE pendMux = portMUX_INITIALIZER_UNLOCKED, linkMux = portMUX_INITIALIZER_UNLOCKED;
@@ -237,8 +251,10 @@ bool connectSlot(uint8_t i) {
   char mac[18];
   strlcpy(mac, foundAddr.toString().c_str(), sizeof mac);
   const uint16_t gen = s.gen + 1;
+  const uint16_t mtu = s.client->getMTU();  // 연결 때 교환한 값
   portENTER_CRITICAL(&linkMux);  // 구독(알림) 전에 새 세대로 올려 둔다
   s.gen = gen;
+  s.mtu = mtu;
   s.motionInput = {};
   memcpy(s.mac, mac, sizeof mac);
   setup.begin(i + 1, gen);
@@ -320,6 +336,7 @@ int freeSlot() {
 
 void connectTask(void*) {
   BLEDevice::init("");
+  BLEDevice::setMTU(OTA_MTU);  // 연결마다 이 값으로 MTU를 교환한다(실제 값은 큐브와의 협상 결과)
   BLEDevice::setPower(ESP_PWR_LVL_P9);
   for (uint8_t i = 0; i < activeSlots; i++) {
     slots[i].cb = new SlotCb(i);
@@ -481,12 +498,42 @@ void writeCmd(const Cmd& c) {
   if (tried) cmdDropped++;
 }
 
+// OTA 패킷 하나를 쓴다. 옛 세대 · MTU 부족이면 쓰지 않고 실패. 실패는 writeCmd처럼 같은 큐브가 붙어 있는 동안만 다시 한다
+bool writeOta(Slot& s, const OtaCmd& c) {
+  for (uint8_t t = 0; t < WRITE_TRIES; t++) {
+    if (t) vTaskDelay(pdMS_TO_TICKS(RETRY_MS));
+    xSemaphoreTake(s.mx, portMAX_DELAY);
+    const bool current = s.up && s.gen == c.gen && s.rx && s.mtu >= OTA_MTU_MIN;
+    bool ok = false;
+    if (current) {
+      xSemaphoreTake(writePermits, portMAX_DELAY);
+      ok = s.rx->writeValue((uint8_t*)c.d, c.n, true);
+      xSemaphoreGive(writePermits);
+    }
+    xSemaphoreGive(s.mx);
+    if (ok) return true;
+    if (!current) return false;
+  }
+  cmdDropped++;
+  return false;
+}
+
 void writeTask(void* arg) {
   const uint8_t i = (uint8_t)(uintptr_t)arg;
   Slot& s = slots[i];
   for (;;) {
     Cmd c;
-    if (xQueueReceive(s.hiQ, &c, 0) == pdTRUE || takePending(i, &c)) {
+    OtaCmd o;
+    if (xQueueReceive(s.hiQ, &c, 0) == pdTRUE) {
+      writeCmd(c);
+      continue;
+    }
+    if (xQueueReceive(s.otaQ, &o, 0) == pdTRUE) {  // 바로 쓸 명령 다음, 에러 · LED · 그림보다 먼저
+      const OtaAck a = {(uint8_t)(i + 1), o.off, writeOta(s, o)};
+      xQueueSend(otaAckQ, &a, 0);  // 자리는 cubesOtaSend가 보장한다
+      continue;
+    }
+    if (takePending(i, &c)) {
       writeCmd(c);
       continue;
     }
@@ -505,9 +552,11 @@ bool cubesBegin() {
   for (auto& s : slots) {
     s.mx = xSemaphoreCreateMutex();
     s.hiQ = xQueueCreate(8, sizeof(Cmd));
+    s.otaQ = xQueueCreate(OTA_QUEUE, sizeof(OtaCmd));
     s.wake = xSemaphoreCreateBinary();
   }
   evQ = xQueueCreate(64, sizeof(CubeEv));
+  otaAckQ = xQueueCreate(SLOTS * OTA_QUEUE, sizeof(OtaAck));
   esp_timer_create_args_t t = {};
   t.callback = cancelConnect;
   t.name = "cube_conn";
@@ -655,4 +704,30 @@ bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code) {
     portEXIT_CRITICAL(&pendMux);
   }
   return got;
+}
+
+uint16_t cubesMtu(uint8_t slot) {
+  if (!slotOk(slot)) return 0;
+  portENTER_CRITICAL(&linkMux);
+  const uint16_t mtu = slots[slot - 1].mtu;
+  portEXIT_CRITICAL(&linkMux);
+  return mtu;
+}
+
+bool cubesOtaSend(uint8_t slot, uint16_t gen, const uint8_t* p, uint8_t n, uint32_t off) {
+  if (!slotOk(slot) || n > sizeof(OtaCmd::d)) return false;
+  Slot& s = slots[slot - 1];
+  if (s.otaOut >= OTA_QUEUE) return false;
+  OtaCmd c = {gen, n, off, {}};
+  memcpy(c.d, p, n);
+  if (xQueueSend(s.otaQ, &c, 0) != pdTRUE) return false;  // otaOut이 상한 아래면 자리가 있다
+  s.otaOut++;
+  xSemaphoreGive(s.wake);
+  return true;
+}
+
+bool cubesOtaPoll(OtaAck* a) {
+  if (xQueueReceive(otaAckQ, a, 0) != pdTRUE) return false;
+  slots[a->slot - 1].otaOut--;
+  return true;
 }

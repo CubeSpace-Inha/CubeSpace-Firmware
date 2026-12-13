@@ -38,6 +38,7 @@ struct Announced {
 } ann[7];
 bool linksRequested = false;
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
+uint32_t otaLen[7];  // 칸마다 마지막 Q 줄의 이미지 길이(otae 결과 줄의 위치)
 char cells[PL_CELLS];  // 마지막 W 그림. loop만 읽고 쓴다
 Ring rings[7];         // 앱 큐브 칸(1~6)마다 둘레 불빛. 무선 칸(ann)과 번호가 다를 수 있다. loop만 읽고 쓴다
 PadButton button;
@@ -92,6 +93,7 @@ bool announceLink(uint8_t s, bool up, uint16_t g, const char* mac) {
     a.up = true;
     a.gen = g;
     memcpy(a.mac, mac, sizeof a.mac);
+    say("# cube %u mtu %u\n", s, cubesMtu(s));  // 펌웨어 올리기에는 136 이상이 필요하다
   }
   return true;
 }
@@ -188,6 +190,41 @@ void pumpPicResults() {
   while (outCount < OUT_LINES && cubesPicResult(&s, &scene, &code)) queueLine(b, po_pic_result(b, sizeof b, s, scene, code));
 }
 
+// 큐브가 쓴 OTA 패킷마다 O 줄. 줄 대기열이 차면 우편함에 남긴다
+void pumpOtaAcks() {
+  OtaAck a;
+  char b[OUT_LEN];
+  while (outCount < OUT_LINES && cubesOtaPoll(&a)) queueLine(b, po_ota_ack(b, sizeof b, a.slot, a.off, a.ok));
+}
+
+// 펌웨어 올리기 줄 → 패킷 → 칸 쓰기 차례. 큐브가 없는 칸이거나 차례가 차면 바로 O,…,0
+void handleOta(const PadCmd& c) {
+  const uint8_t s = c.slot;
+  uint8_t p[5 + OTA_CHUNK], n = 1;
+  uint32_t off = 0;
+  switch (c.kind) {
+    case PC_OTA_BEGIN:
+      otaLen[s] = c.otaLen;
+      n = cp_ota_begin(p, c.otaLen, c.sha);
+      break;
+    case PC_OTA_DATA:
+      n = cp_ota_data(p, c.otaOff, c.data, c.dataLen);
+      off = c.otaOff;
+      break;
+    case PC_OTA_END:
+      p[0] = CMD_OTA_END;
+      off = otaLen[s];
+      break;
+    default:
+      p[0] = CMD_OTA_ABORT;
+      off = 0xFFFFFFFF;
+      break;
+  }
+  if (ann[s].up && cubesOtaSend(s, ann[s].gen, p, n, off)) return;
+  char b[OUT_LEN];
+  queueLine(b, po_ota_ack(b, sizeof b, s, off, false));
+}
+
 void handlePic(const PadCmd& c) {
   const uint8_t s = c.slot;
   char b[OUT_LEN];
@@ -242,6 +279,7 @@ void handle(const PadCmd& c) {
     return;
   }
   if (c.kind >= PC_PIC && c.kind <= PC_PIC_CLEAR) return handlePic(c);  // 그림 줄은 이어진 번호, task·ring은 그 뒤라 빼야 한다
+  if (c.kind >= PC_OTA_BEGIN && c.kind <= PC_OTA_ABORT) return handleOta(c);
   const uint8_t s = c.slot;
   if (c.kind == PC_RING) {  // 앱 칸 번호라 ann 검사 앞에서 받는다
     rings[s] = {(RingMode)c.ring, c.row, c.col};
@@ -410,6 +448,7 @@ void loop() {
   }
   pumpEvents();
   pumpPicResults();
+  pumpOtaAcks();
   reconcile();
   flushOut();
   delay(1);

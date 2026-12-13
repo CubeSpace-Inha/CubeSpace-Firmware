@@ -45,3 +45,15 @@ void cubesSendPic(uint8_t slot, uint16_t gen, uint8_t scene, const uint8_t* d, u
 void cubesClearPic(uint8_t slot, uint16_t gen, uint8_t scene);
 // 패드가 직접 내는 그림 결과(4 · 9)를 하나 꺼낸다. 사건 큐를 거치지 않으므로 세대로 걸러지지 않는다
 bool cubesPicResult(uint8_t* slot, uint8_t* scene, uint8_t* code);
+// 칸에 붙은 큐브와 협상한 MTU(붙은 적 없으면 0). 진단용
+uint16_t cubesMtu(uint8_t slot);
+// 펌웨어 올리기 패킷(BEGIN · DATA · END · ABORT)을 칸 쓰기 차례에 넣는다(응답 있는 쓰기). off는 결과에 그대로 돌려준다
+// 칸마다 결과를 아직 꺼내지 않은 명령이 4개면 받지 않고 false(→ 바로 O,…,0)
+bool cubesOtaSend(uint8_t slot, uint16_t gen, const uint8_t* p, uint8_t n, uint32_t off);
+// 넣은 명령마다 결과가 꼭 하나 나온다. 큐브가 바뀌었거나 MTU가 모자라거나 쓰기가 끝내 안 되면 ok=false
+struct OtaAck {
+  uint8_t slot;
+  uint32_t off;
+  bool ok;
+};
+bool cubesOtaPoll(OtaAck* a);
