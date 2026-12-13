@@ -59,6 +59,27 @@ static inline bool fx_active(const PadFx& fx, uint32_t now) {
   return false;
 }
 
+// 끝난 bloom을 끈다(millis가 한 바퀴 돌아도 옛 bloom이 다시 살아나지 않게)
+static inline void fx_expire(PadFx& fx, uint32_t now) {
+  for (int s = 1; s <= 6; s++)
+    if (fx.bloom[s].on && (uint32_t)(now - fx.bloom[s].start) >= FX_BLOOM_MS) fx.bloom[s].on = false;
+}
+
+// 한 칸의 최종 색: out = base + f * win / 255(채널마다 255로 자름).
+// 켜야 할 덧칠(f != 0)이 있는데 win > 0이라도 전부 0이 되면, f가 가장 큰 채널(동률이면 모두)을 1로 올린다.
+static inline void fx_mix(const uint8_t base[3], const uint8_t f[3], uint8_t win, uint8_t out[3]) {
+  for (int j = 0; j < 3; j++) {
+    unsigned v = base[j] + (unsigned)f[j] * win / 255;
+    out[j] = v > 255 ? 255 : (uint8_t)v;
+  }
+  if (win > 0 && (f[0] | f[1] | f[2]) && !(out[0] | out[1] | out[2])) {
+    uint8_t mx = f[0] > f[1] ? f[0] : f[1];
+    if (f[2] > mx) mx = f[2];
+    for (int j = 0; j < 3; j++)
+      if (f[j] == mx) out[j] = 1;
+  }
+}
+
 // (1 - cos pi x) / 2, x는 0~1로 자른다
 static inline float fx_ease(float x) {
   if (x <= 0) return 0;

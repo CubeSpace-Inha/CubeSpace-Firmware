@@ -121,6 +121,59 @@ static void test_rotated_edges() {
   }
 }
 
+// 비대칭 bloom(가장자리 쪽 직사각형)을 물결 구간에서 돌려 견준다
+static void test_rotated_asymmetric_bloom() {
+  PadFx fx;
+  fx_clear(fx);
+  fx_bloom(fx, 4, 0, 16, 4, 23, 0);
+  static uint8_t a[384][3], b[384][3];
+  bool wave = false;
+  for (uint32_t t = 850; t < 1900; t += 100) {
+    fx_paint(fx, t, false, a);
+    fx_paint(fx, t, true, b);
+    for (int i = 0; i < 384; i++) {
+      assert(!memcmp(a[i], b[383 - i], 3));
+      if (a[i][0] | a[i][1] | a[i][2]) wave = true;
+    }
+  }
+  assert(wave);
+  fx_paint(fx, 1350, false, a);
+  assert(a[10 * 24 + 20][0] | a[10 * 24 + 20][1] | a[10 * 24 + 20][2]);  // 사각형 밖 물결
+}
+
+// 낮은 밝기(win 7)에서도 흰 테두리는 흰색으로 남는다
+static void test_mix_low_brightness() {
+  uint8_t out[3];
+  const uint8_t z[3] = {0, 0, 0}, w[3] = {33, 33, 33}, c[3] = {124, 92, 255};
+  fx_mix(z, w, 7, out);
+  assert(out[0] == 1 && out[1] == 1 && out[2] == 1);
+  fx_mix(z, c, 7, out);  // 124*7/255=3 이라 0이 아니면 규칙은 건드리지 않는다
+  assert(out[0] == 3 && out[1] == 2 && out[2] == 7);
+  const uint8_t d[3] = {20, 10, 30};  // 모두 0이 되는 win 1: 가장 밝은 채널만 1
+  fx_mix(z, d, 1, out);
+  assert(out[0] == 0 && out[1] == 0 && out[2] == 1);
+  fx_mix(z, w, 0, out);
+  assert(!out[0] && !out[1] && !out[2]);
+  const uint8_t nz[3] = {0, 0, 0};
+  fx_mix(z, nz, 7, out);
+  assert(!out[0] && !out[1] && !out[2]);
+  const uint8_t e[3] = {22, 22, 22}, big[3] = {255, 255, 255};
+  fx_mix(e, big, 255, out);  // 22+255가 255로 잘린다
+  assert(out[0] == 255 && out[1] == 255 && out[2] == 255);
+  fx_mix(e, big, 100, out);  // 22+100
+  assert(out[0] == 122);
+}
+
+static void test_expire() {
+  PadFx fx;
+  fx_clear(fx);
+  fx_bloom(fx, 1, 2, 2, 5, 5, 1000);
+  fx_expire(fx, 2899);
+  assert(fx.bloom[1].on);
+  fx_expire(fx, 2900);
+  assert(!fx.bloom[1].on);
+}
+
 int main() {
   test_bloom_fill_rises();
   test_bloom_wave_moves_out();
@@ -130,6 +183,9 @@ int main() {
   test_grid_rest_progress();
   test_grid_off_only_owner();
   test_rotated_edges();
+  test_rotated_asymmetric_bloom();
+  test_mix_low_brightness();
+  test_expire();
   puts("test_pad_fx ok");
   return 0;
 }

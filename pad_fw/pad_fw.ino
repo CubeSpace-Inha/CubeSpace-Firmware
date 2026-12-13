@@ -374,6 +374,7 @@ void frameTick(uint32_t t0) {
   pr_paint(rings, millis(), ROTATED_180, painted);
   static uint8_t fxBuf[PL_CELLS][3];  // 스택이 작아 정적으로 둔다
   const uint32_t now = millis();
+  fx_expire(fx, now);
   if (fx_active(fx, now)) fx_paint(fx, now, ROTATED_180, fxBuf);
   else memset(fxBuf, 0, sizeof fxBuf);
   ledsDraw(painted, irSeen.led, fxBuf, pressBlink.level(now), now);

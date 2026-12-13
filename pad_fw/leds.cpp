@@ -1,5 +1,6 @@
 // 패드 LED와 어댑터 감지. 핀·배치·켜고 끄는 순서
 #include "leds.h"
+#include "pad_fx.h"
 
 #include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
@@ -98,17 +99,10 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t
       char ch = cells[k * ROW_LEDS + i];
       if (ch == '.') {
         const uint8_t* f = fx[k * ROW_LEDS + i];
-        const uint8_t base = onEdge(k, i) ? b : 0;  // 흰 테두리면 세 채널 모두 b
+        const uint8_t e = onEdge(k, i) ? b : 0;  // 흰 테두리면 세 채널 모두 b
+        const uint8_t base[3] = {e, e, e};
         uint8_t o[3];
-        for (int j = 0; j < 3; j++) {
-          unsigned v = base + (unsigned)f[j] * win / 255;
-          o[j] = v > 255 ? 255 : v;
-        }
-        // 켜야 할 덧칠이 있으면 가장 밝은 채널이 최소 1(밝기 0이면 아무것도 켜지 않는다)
-        if (win > 0 && (f[0] | f[1] | f[2]) && !(o[0] | o[1] | o[2])) {
-          int m = f[0] >= f[1] && f[0] >= f[2] ? 0 : (f[1] >= f[2] ? 1 : 2);
-          o[m] = 1;
-        }
+        fx_mix(base, f, win, o);
         changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(o[0], o[1], o[2]));
         continue;
       }
