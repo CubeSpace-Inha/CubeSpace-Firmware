@@ -143,6 +143,12 @@ class Pad:
                 m = re.match(rb'# cube (\d+) mtu (\d+)', raw)
                 if m:
                     self.mtu[int(m.group(1))] = int(m.group(2))
+                    print(f'\n[패드] 칸 {m.group(1).decode()} MTU {m.group(2).decode()}', flush=True)
+                    continue
+                # 패드가 알리는 실제 연결 간격(ms). 7.5 ms는 정수로 잘려 7로 온다
+                m = re.match(rb'# cube (\d+) itvl (\d+)', raw)
+                if m:
+                    print(f'\n[패드] 칸 {m.group(1).decode()} 연결 간격 {m.group(2).decode()} ms', flush=True)
                     continue
                 ev = parse_line(raw)
                 if ev:
