@@ -123,9 +123,25 @@ int main() {
     pl_cell_color('W', 0, 255, a); pl_cell_color('W', 400, 255, b); pl_cell_color('w', 800, 255, full);
     assert(sum(a) > 0 && sum(a) == sum(b) && sum(a) < sum(full));
   }
+  // m~q: 알림 빛. m(머리)이 가장 밝고 n o p q로 어두워지며, 시간이 지나도 변하지 않는다
+  {
+    uint8_t m0[3], m1[3], prev = 255, lv[5][3];
+    pl_cell_color('m', 0, 12, m0); pl_cell_color('m', 500, 12, m1);
+    assert(m0[0] == m1[0] && m0[0] == 18 && m0[1] == 18 && m0[2] == 18);  // 12 x 1.5
+    const char* L = "mnopq";
+    for (int i = 0; i < 5; i++) {
+      pl_cell_color(L[i], 0, 12, lv[i]);
+      assert(lv[i][0] > 0 && lv[i][0] == lv[i][1] && lv[i][1] == lv[i][2]);
+      assert(lv[i][0] < prev);
+      prev = lv[i][0];
+    }
+    pl_cell_color('m', 0, 255, m0); assert(m0[0] == 255);  // 255를 넘지 않는다
+  }
   assert(P("W" + std::string(382, '.') + "GR", &c) && c.cells[383] == 'R');
   assert(P("W" + std::string(383, 'g') + "l", &c) && c.cells[383] == 'l');
-  assert(!P("W" + std::string(383, '.') + "m", &c));
+  assert(!P("W" + std::string(383, '.') + "z", &c));   // 모르는 글자는 여전히 거부
+  assert(P("W" + std::string(383, 'm') + "q", &c) && c.cells[0] == 'm' && c.cells[383] == 'q');  // 알림 빛 m~q
+  assert(!P("W" + std::string(383, '.') + "s", &c));
   pl_cell_color('r', 500, 12, rgb); assert(rgb[0] == 9 && rgb[1] == 0 && rgb[2] == 0);
   pl_cell_color('w', 800, 12, rgb); assert(rgb[0] == 9 && rgb[1] == 9 && rgb[2] == 9);
 

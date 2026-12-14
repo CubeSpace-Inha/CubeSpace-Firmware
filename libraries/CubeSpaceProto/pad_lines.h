@@ -46,7 +46,7 @@ static inline bool pl_parse(const char* line, size_t n, PadCmd* out) {
     if (n != 1 + PL_CELLS) return false;
     for (size_t i = 0; i < PL_CELLS; i++) {
       char ch = line[1 + i];
-      bool ok = ch == '.' || ch == 'r' || ch == 'w' || (ch >= '1' && ch <= '6') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') || (ch >= 'g' && ch <= 'l') || (ch >= 'G' && ch <= 'L') || ch == 'R' || ch == 'W';
+      bool ok = ch == '.' || ch == 'r' || ch == 'w' || (ch >= '1' && ch <= '6') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F') || (ch >= 'g' && ch <= 'l') || (ch >= 'G' && ch <= 'L') || ch == 'R' || ch == 'W' || (ch >= 'm' && ch <= 'q');
       if (!ok) return false;
       out->cells[i] = ch;
     }
@@ -261,6 +261,13 @@ static inline void pl_cell_color(char code, uint32_t ms, uint8_t level, uint8_t 
   else if (code >= 'G' && code <= 'L') { memcpy(base, PAL[code - 'G'], 3); period = 800; level = (uint8_t)((level + 2) / 4); }
   else if (code == 'R') { base[0] = 255; base[1] = base[2] = 0; period = 1000; level = (uint8_t)((level + 2) / 4); }
   else if (code == 'W') { base[0] = base[1] = base[2] = 255; level = (uint8_t)((level + 2) / 5); }
+  // 알림 빛(m~q): 창 테두리를 도는 흰 빛. m = 머리(창 칸 밝기의 1.5배), n o p q = 꼬리(머리에서 멀수록 어둡다). 숨쉬지 않는 고정 밝기
+  else if (code >= 'm' && code <= 'q') {
+    static const uint8_t TAIL[5] = {255, 178, 115, 71, 41};  // 255 기준 100 · 70 · 45 · 28 · 16 %
+    base[0] = base[1] = base[2] = 255;
+    const uint32_t head = level * 3 / 2 > 255 ? 255 : level * 3 / 2;
+    level = (uint8_t)((head * TAIL[code - 'm'] + 127) / 255);
+  }
   else if (code == 'r') { base[0] = 255; base[1] = base[2] = 0; period = 1000; }
   else if (code == 'w') { base[0] = base[1] = base[2] = 255; period = 1600; }
   else return;
