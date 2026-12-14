@@ -33,17 +33,23 @@ static void test_bloom_fill_rises() {
   assert(zero(3, 16));
 }
 
-static void test_bloom_wave_moves_out() {
+// 바깥으로 퍼지지 않는다: 사각형 밖은 어느 때도 켜지지 않고, 1500 ms에 끝난다
+static void test_bloom_stays_inside() {
   PadFx fx;
   fx_clear(fx);
   fx_bloom(fx, 2, 6, 11, 14, 22, 0);
-  fx_paint(fx, 1350, false, px);
-  assert(sum(0, 16) > sum(4, 16));
-  assert(sum(0, 16) > 0);
-  assert(fx_active(fx, 1899));
-  fx_paint(fx, 1900, false, px);
+  for (uint32_t t = 0; t < 2000; t += 50) {
+    fx_paint(fx, t, false, px);
+    for (int r = 0; r < 16; r++)
+      for (int c = 0; c < 24; c++)
+        if (r < 6 || r > 14 || c < 11 || c > 22) assert(zero(r, c));
+  }
+  fx_paint(fx, 1150, false, px);
+  assert(sum(10, 16) > 0);
+  assert(fx_active(fx, 1499));
+  fx_paint(fx, 1500, false, px);
   for (int i = 0; i < 384; i++) assert(!px[i][0] && !px[i][1] && !px[i][2]);
-  assert(!fx_active(fx, 1900));
+  assert(!fx_active(fx, 1500));
 }
 
 static void test_bloom_restart_same_slot() {
@@ -71,9 +77,15 @@ static void test_grid_zones() {
   fx_grid(fx, 1, 4, false, 0);
   assert(fx_active(fx, 0));
   fx_paint(fx, 0, false, px);
-  assert(is_color(5, 8, 1, 0.5));
+  // 고른 칸은 선 없이 칸 전체가 같은 색
+  assert(is_color(5, 8, 1, 0.25));
   assert(is_color(7, 10, 1, 0.25));
-  assert(near(px[0][0], 33) && near(px[0][1], 33) && near(px[0][2], 33));
+  assert(is_color(10, 15, 1, 0.25));
+  // 나머지는 체크무늬 흰색: 칸 0(짝) 10 %, 칸 1(홀) 25 %. 칸 안은 모두 같은 값(선 없음)
+  assert(near(px[0][0], 26) && near(px[0][1], 26) && near(px[0][2], 26));
+  assert(!memcmp(px[0], px[2 * 24 + 3], 3) && !memcmp(px[0], px[4 * 24 + 7], 3));
+  assert(near(px[8][0], 64) && near(px[8][1], 64) && near(px[8][2], 64));
+  assert(!memcmp(px[8], px[2 * 24 + 12], 3));
 }
 
 static void test_grid_rest_progress() {
@@ -81,12 +93,12 @@ static void test_grid_rest_progress() {
   fx_clear(fx);
   fx_grid(fx, 1, 4, false, 0);
   fx_grid(fx, 1, 4, true, 100);
-  fx_paint(fx, 600, false, px);
+  fx_paint(fx, 1100, false, px);  // 2000 ms의 절반
   assert(is_color(7, 10, 1, 0.425));
-  fx_grid(fx, 1, 4, true, 700);  // 같은 rest를 다시 받아도 진행 유지
-  fx_paint(fx, 1100, false, px);
+  fx_grid(fx, 1, 4, true, 1500);  // 같은 rest를 다시 받아도 진행 유지
+  fx_paint(fx, 2100, false, px);
   assert(is_color(7, 10, 1, 0.60));
-  assert(is_color(5, 8, 1, 0.90));
+  assert(is_color(5, 8, 1, 0.60));
   fx_paint(fx, 5000, false, px);
   assert(is_color(7, 10, 1, 0.60));
   fx_grid(fx, 1, 4, false, 5000);
@@ -101,7 +113,7 @@ static void test_grid_off_only_owner() {
   fx_grid_off(fx, 2);
   assert(fx_active(fx, 0));
   fx_paint(fx, 0, false, px);
-  assert(is_color(5, 8, 1, 0.5));
+  assert(is_color(5, 8, 1, 0.25));
   fx_grid_off(fx, 1);
   assert(!fx_active(fx, 0));
   fx_paint(fx, 0, false, px);
@@ -121,24 +133,22 @@ static void test_rotated_edges() {
   }
 }
 
-// 비대칭 bloom(가장자리 쪽 직사각형)을 물결 구간에서 돌려 견준다
+// 비대칭 bloom(가장자리 쪽 직사각형)을 돌려 견준다
 static void test_rotated_asymmetric_bloom() {
   PadFx fx;
   fx_clear(fx);
   fx_bloom(fx, 4, 0, 16, 4, 23, 0);
   static uint8_t a[384][3], b[384][3];
-  bool wave = false;
-  for (uint32_t t = 850; t < 1900; t += 100) {
+  bool lit = false;
+  for (uint32_t t = 50; t < 1500; t += 100) {
     fx_paint(fx, t, false, a);
     fx_paint(fx, t, true, b);
     for (int i = 0; i < 384; i++) {
       assert(!memcmp(a[i], b[383 - i], 3));
-      if (a[i][0] | a[i][1] | a[i][2]) wave = true;
+      if (a[i][0] | a[i][1] | a[i][2]) lit = true;
     }
   }
-  assert(wave);
-  fx_paint(fx, 1350, false, a);
-  assert(a[10 * 24 + 20][0] | a[10 * 24 + 20][1] | a[10 * 24 + 20][2]);  // 사각형 밖 물결
+  assert(lit);
 }
 
 // 낮은 밝기(win 7)에서도 흰 테두리는 흰색으로 남는다
@@ -168,15 +178,15 @@ static void test_expire() {
   PadFx fx;
   fx_clear(fx);
   fx_bloom(fx, 1, 2, 2, 5, 5, 1000);
-  fx_expire(fx, 2899);
+  fx_expire(fx, 2499);
   assert(fx.bloom[1].on);
-  fx_expire(fx, 2900);
+  fx_expire(fx, 2500);
   assert(!fx.bloom[1].on);
 }
 
 int main() {
   test_bloom_fill_rises();
-  test_bloom_wave_moves_out();
+  test_bloom_stays_inside();
   test_bloom_restart_same_slot();
   test_two_blooms_independent();
   test_grid_zones();
