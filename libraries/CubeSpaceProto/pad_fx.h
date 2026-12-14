@@ -13,7 +13,7 @@ constexpr uint32_t FX_FILL_RISE_MS = 600;    // 안쪽 0 -> 45 %
 constexpr uint32_t FX_FILL_HOLD_END = 800;   // 45 % 유지 끝
 constexpr uint32_t FX_FILL_FALL_END = 1500;  // 45 % -> 0 끝
 constexpr uint32_t FX_BLOOM_MS = FX_FILL_FALL_END;  // bloom 끝(바깥으로 퍼지지 않는다)
-constexpr uint32_t FX_GRID_REST_MS = 3000;   // rest 뒤 고른 칸 25 -> 60 %. 앱의 확정 시간(PICK_CONFIRM_MS)과 맞춘다
+constexpr uint32_t FX_GRID_REST_MS = 2000;   // rest 뒤 고른 칸 25 -> 60 %. 앱의 확정 시간(PICK_CONFIRM_MS)과 맞춘다
 
 struct FxBloom {
   bool on = false;

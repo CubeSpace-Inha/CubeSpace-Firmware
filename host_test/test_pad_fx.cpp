@@ -93,10 +93,10 @@ static void test_grid_rest_progress() {
   fx_clear(fx);
   fx_grid(fx, 1, 4, false, 0);
   fx_grid(fx, 1, 4, true, 100);
-  fx_paint(fx, 1600, false, px);  // 3000 ms의 절반
+  fx_paint(fx, 1100, false, px);  // 2000 ms의 절반
   assert(is_color(7, 10, 1, 0.425));
-  fx_grid(fx, 1, 4, true, 2000);  // 같은 rest를 다시 받아도 진행 유지
-  fx_paint(fx, 3100, false, px);
+  fx_grid(fx, 1, 4, true, 1500);  // 같은 rest를 다시 받아도 진행 유지
+  fx_paint(fx, 2100, false, px);
   assert(is_color(7, 10, 1, 0.60));
   assert(is_color(5, 8, 1, 0.60));
   fx_paint(fx, 5000, false, px);
