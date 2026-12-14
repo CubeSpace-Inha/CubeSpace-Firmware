@@ -152,6 +152,16 @@ int main() {
   assert(po_notify(b, sizeof b, 4, p, cp_ota_ev(p, 9, 0, OTA_DONE, 0xAC920), 0, false) > 0);  // 끊겨도 전한다
   assert(po_notify(b, sizeof b, 4, p, 7, 0) == 0);  // 8바이트가 아니면 버린다
 
+  // V 줄: 빌드 해시 16 hex 소문자
+  const uint8_t vh[8] = {1, 2, 3, 4, 5, 6, 7, 8}, vx[8] = {0xAB, 0xCD, 0xEF, 0, 0xFF, 0x10, 0x0A, 0xF0};
+  assert(S(b, po_version(b, sizeof b, 0, vh)) == "V,0,0102030405060708\n");
+  assert(S(b, po_version(b, sizeof b, 6, vx)) == "V,6,abcdef00ff100af0\n");
+  assert(po_version(b, 10, 0, vh) == 0);  // 자리가 모자라면 0
+  n = po_notify(b, sizeof b, 3, p, cp_version(p, 4, 0, vh), 0);  // 패킷 slot은 쓰지 않는다
+  assert(S(b, n) == "V,3,0102030405060708\n");
+  assert(po_notify(b, sizeof b, 3, p, cp_version(p, 4, 0, vh), 0, false) > 0);  // 끊겨도 전한다
+  assert(po_notify(b, sizeof b, 3, p, 10, 0) == 0);  // 11바이트가 아니면 버린다
+
   // F 줄: 77개 mV, 행 우선
   uint16_t mv[PO_SENSORS];
   for (size_t i = 0; i < PO_SENSORS; i++) mv[i] = (uint16_t)(i * 20);

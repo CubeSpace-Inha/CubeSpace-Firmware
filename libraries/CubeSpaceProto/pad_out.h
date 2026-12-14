@@ -99,6 +99,12 @@ static inline int po_ota_ack(char* out, size_t cap, uint8_t slot, uint32_t off, 
   return po_fit(snprintf(out, cap, "O,%u,%u,%u\n", slot, (unsigned)off, ok ? 1u : 0u), cap);
 }
 
+// V,<칸>,<해시 16 hex 소문자>: 큐브 빌드 해시(칸 0은 패드)
+static inline int po_version(char* out, size_t cap, uint8_t slot, const uint8_t hash[8]) {
+  return po_fit(snprintf(out, cap, "V,%u,%02x%02x%02x%02x%02x%02x%02x%02x\n", slot, hash[0], hash[1], hash[2],
+                         hash[3], hash[4], hash[5], hash[6], hash[7]), cap);
+}
+
 // 큐브 알림 하나 → E·D·B·A 줄. slot은 패드가 아는 칸(배정 전 큐브는 패킷 slot이 0이라 쓰지 않는다)
 // ms는 패드가 받은 시각으로 A 줄에만 쓴다(F 줄과 같은 시계)
 static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* d, size_t n, uint32_t ms,
@@ -137,6 +143,11 @@ static inline int po_notify(char* out, size_t cap, uint8_t slot, const uint8_t* 
       uint32_t val;
       if (!cp_parse_ota_ev(d, (uint8_t)n, &stage, &val)) return 0;
       return po_ota_ev(out, cap, slot, stage, val);
+    }
+    case EV_VERSION: {
+      const uint8_t* hash;
+      if (!cp_parse_version(d, (uint8_t)n, &hash)) return 0;
+      return po_version(out, cap, slot, hash);
     }
     default: return 0;  // EV_TURN_*는 쓰지 않는 번호
   }

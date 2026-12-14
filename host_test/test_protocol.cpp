@@ -36,10 +36,23 @@ static void test_ota_ev_roundtrip() {
   assert(!cp_parse_ota_ev(b, 7, &st, &v));
 }
 
+static void test_version_roundtrip() {
+  uint8_t b[11];
+  const uint8_t h[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  assert(cp_version(b, 7, 3, h) == 11);
+  const uint8_t want[11] = {0x90, 0x07, 0x03, 1, 2, 3, 4, 5, 6, 7, 8};
+  for (uint8_t i = 0; i < 11; i++) assert(b[i] == want[i]);
+  const uint8_t* g = nullptr;
+  assert(cp_parse_version(b, 11, &g) && g == b + 3 && g[7] == 8);
+  assert(!cp_parse_version(b, 10, &g));
+  assert(!cp_parse_version(b, 12, &g));
+}
+
 int main() {
   test_ota_begin_roundtrip();
   test_ota_data_roundtrip();
   test_ota_ev_roundtrip();
+  test_version_roundtrip();
   uint8_t b[20];
   const uint8_t rows[8] = {0x18, 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C, 0x18};
   assert(cp_led(b, 255, 220, 0, true, rows) == 13 && b[0] == 0x09 && b[4] == 1 && b[5] == 0x18 && b[12] == 0x18);

@@ -54,6 +54,7 @@ enum : uint8_t {
   EV_SLEEP = 0x8D,    // [8D][seq][slot]  유휴로 잠듦
   EV_PIC = 0x8E,      // [8E][seq][slot][장면][결과]  그림 올리기 결과(pic.h의 PIC_OK 등)
   EV_OTA = 0x8F,      // [8F][seq][slot][단계][값 u32]  8바이트. 펌웨어 올리기 진행(값은 리틀 엔디언)
+  EV_VERSION = 0x90,  // [90][seq][slot][빌드 해시 8바이트]  11바이트. esp_app_desc_t.app_elf_sha256 앞 8바이트
 };
 
 // 펌웨어 올리기
@@ -243,5 +244,17 @@ static inline uint8_t cp_ota_ev(uint8_t* out, uint8_t seq, uint8_t slot, uint8_t
 static inline bool cp_parse_ota_ev(const uint8_t* p, uint8_t n, uint8_t* stage, uint32_t* val) {
   if (n != 8 || p[0] != EV_OTA) return false;
   *stage = p[3]; *val = cp_get32(p + 4);
+  return true;
+}
+
+static inline uint8_t cp_version(uint8_t* out, uint8_t seq, uint8_t slot, const uint8_t hash[8]) {
+  out[0] = EV_VERSION; out[1] = seq; out[2] = slot;
+  for (uint8_t i = 0; i < 8; i++) out[3 + i] = hash[i];
+  return 11;
+}
+
+static inline bool cp_parse_version(const uint8_t* p, uint8_t n, const uint8_t** hash) {
+  if (n != 11 || p[0] != EV_VERSION) return false;
+  *hash = p + 3;
   return true;
 }
