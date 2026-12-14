@@ -7,12 +7,13 @@ class PadMotion {
   static constexpr int SLOTS = 6, NEAR = 23;
   static constexpr uint32_t PAIR_MS = 180;  // BLE 놓임과 점 출현의 최대 허용 차이
   static constexpr uint32_t KEEP_MS = 2*PAIR_MS + 50;
+  static constexpr uint32_t PROBE_RETRY_MS = 20000;  // 식별해도 짝지어지지 않는 큐브를 다시 식별하기까지(두드릴 때마다 적외선이 꺼지지 않게)
   struct Slot {
     uint16_t gen = 0;
-    uint32_t placedMs = 0, accelMs = 0;
+    uint32_t placedMs = 0, accelMs = 0, probeAt = 0;
     uint8_t seq = 0;
     bool placed = false, anchor = false, pending = false, onSurface = false, probeWanted = false;
-    bool acknowledged = false;
+    bool acknowledged = false, probed = false;
     CpMotion motion = {};
   } slots_[SLOTS+1];
   struct Track {
@@ -93,6 +94,7 @@ class PadMotion {
 
   // 점보다 늦게 연결된 큐브도 찾는다. 앱이 동작 중이면 앱의 슬롯 인식 뒤에 시도한다.
   // 놓임 또는 실제 움직임 뒤 한 번만 시도해 책상 위 큐브를 반복해서 깨우지 않는다.
+  // 한 번 식별했는데도 짝지어지지 않은 큐브는 PROBE_RETRY_MS 동안 다시 식별하지 않는다(새로 놓으면 바로 시도한다).
   uint8_t probe(uint32_t now, bool appActive = false) {
     if (identBusy_ || (probeSent_ && now - probeMs_ < 1500)) return 0;
     bool unbound = false;
@@ -102,7 +104,10 @@ class PadMotion {
     for (uint8_t k = 1; k <= SLOTS; ++k) {
       auto& s = slots_[k];
       if ((appActive && !s.acknowledged) || !s.probeWanted || bound(k) || now - s.placedMs < 250) continue;
+      if (s.probed && now - s.probeAt < PROBE_RETRY_MS) continue;
       s.probeWanted = false;
+      s.probed = true;
+      s.probeAt = now;
       probeSent_ = true;
       probeMs_ = now;
       return k;

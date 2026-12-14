@@ -66,6 +66,32 @@ static void identifyExistingPoint() {
   assert(pad.take(2,1,m) && m.dy == 10);
 }
 
+// 식별해도 점이 짝지어지지 않는 큐브(예: 빛점이 하나 더 보임)는 두드릴 때마다 적외선을 끄지 않고, 간격을 두고 다시 시도한다.
+static void probeBackoff() {
+  PadMotion pad;
+  IrPoint p[] = {{32,32},{150,100}};
+  for (int t=0; t<=400; t+=50) pad.frame(p,2,t);
+  pad.placed(2,1,410);
+  pad.ack(2,1);
+  for (int t=450; t<=800; t+=50) pad.frame(p,2,t);
+  assert(pad.probe(800, true) == 2);  // 첫 식별
+  pad.identify(2,1,810,150);
+  for (int t=850; t<=1100; t+=50) pad.frame(p,2,t);  // 두 점 모두 그대로: 짝짓지 못했다
+  pad.accel(2,1,1,1200);
+  assert(pad.probe(2400, true) == 0);  // 두드렸어도 1.5 s가 지나도 바로 다시 끄지 않는다
+  pad.accel(2,1,2,5000);
+  assert(pad.probe(5000, true) == 0);
+  pad.accel(2,1,3,9000);
+  assert(pad.probe(9000, true) == 0);
+  pad.accel(2,1,4,21000);
+  assert(pad.probe(21000, true) == 2);  // 한참 뒤에는 다시 시도한다
+  // 새로 놓으면 바로 식별할 수 있다
+  pad.placed(2,2,23000);
+  pad.ack(2,2);
+  pad.frame(p,2,23100);
+  assert(pad.probe(23300, true) == 2);
+}
+
 static void overlappingPlacements() {
   // 첫 칸의 알림이 먼저 도착하지만 먼저 보인 점은 다른 큐브다.
   PadMotion pad;
@@ -107,6 +133,7 @@ int main() {
   crossing();
   overlappingPlacements();
   identifyExistingPoint();
+  probeBackoff();
   repeatedPlaced();
   staleDeparture();
   wrongBlink();
