@@ -9,6 +9,7 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <Wire.h>
+#include <esp_app_desc.h>
 
 #include "cube_logic.h"
 #include "cube_pad_protocol.h"
@@ -473,6 +474,13 @@ void sendBatt() {
   bleSend(pkt, cp_batt(pkt, ++evSeq, mySlot, mv, pct, state));
 }
 
+// 빌드 해시(app_elf_sha256 앞 8바이트)를 패드로 알린다. PC가 큐브에 든 펌웨어를 알아보는 데 쓴다
+void sendVersion() {
+  if (!txChar || !bleConnected) return;
+  uint8_t pkt[11];
+  bleSend(pkt, cp_version(pkt, ++evSeq, mySlot, esp_app_get_description()->app_elf_sha256));
+}
+
 void pollBattery() {
   static uint32_t lastMs = 0;
   static bool wasConn = false;
@@ -500,6 +508,7 @@ void pollBattery() {
   if (battOnAssign) {
     battOnAssign = false;
     now = true;
+    sendVersion();  // 빌드 해시도 같은 까닭으로 배정을 받은 뒤 보낸다
   }
   if (dock != lastDock && lastDock != -1) now = true;  // 도크에 꽂거나 뺌
   wasConn = bleConnected;

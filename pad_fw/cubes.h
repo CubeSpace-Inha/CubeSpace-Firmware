@@ -6,7 +6,7 @@
 // 큐브 알림 하나. gen은 칸 세대: 칸에 큐브가 새로 붙을 때마다 1씩 큼
 struct CubeEv {
   uint8_t slot, n;  // slot 1 ~ 6, n = 바이트 수
-  uint8_t d[8];
+  uint8_t d[12];  // 가장 긴 알림은 EV_VERSION 11바이트
   uint16_t gen;
   uint32_t ms;  // 패드가 받은 시각(millis)
 };

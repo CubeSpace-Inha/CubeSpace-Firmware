@@ -4,6 +4,7 @@
 // 앱의 ping 줄이 5 s 끊기면 그림을 지우고 큐브 인식을 푼다(pad_out.h PcWatch)
 // 무선(코어 0)은 cubes.cpp. 패드는 문턱값 판정·짝짓기를 하지 않는다(PC가 한다)
 #include <Arduino.h>
+#include <esp_app_desc.h>
 #include <esp_log.h>
 #include <esp_mac.h>
 #include <stdarg.h>
@@ -37,6 +38,9 @@ struct Announced {
   uint16_t gen;
   char mac[18];
 } ann[7];
+// 칸마다 큐브가 EV_VERSION으로 알린 빌드 해시. 칸의 큐브가 바뀌면 지운다(announceLink)
+uint8_t verHash[7][8];
+bool verKnown[7];
 bool linksRequested = false;
 PicAsm picAsm[7];  // 칸마다 PC가 보낸 그림을 모은다
 uint32_t otaLen[7];  // 칸마다 마지막 Q 줄의 이미지 길이(otae 결과 줄의 위치)
@@ -90,13 +94,16 @@ bool announceLink(uint8_t s, bool up, uint16_t g, const char* mac) {
   if (a.up && (!up || g != a.gen)) {
     if (!queueLine(b, po_link(b, sizeof b, s, nullptr))) return false;
     a.up = false;
+    verKnown[s] = false;
   }
   if (up && !a.up) {
     if (!queueLine(b, po_link(b, sizeof b, s, mac))) return false;
+    if (g != a.gen) verKnown[s] = false;  // hello 뒤(C,down 없이) 다른 큐브가 붙었다
     a.up = true;
     a.gen = g;
     memcpy(a.mac, mac, sizeof a.mac);
     say("# cube %u mtu %u\n", s, cubesMtu(s));  // 펌웨어 올리기에는 136 이상이 필요하다
+    if (verKnown[s]) queueLine(b, po_version(b, sizeof b, s, verHash[s]));  // hello 뒤 다시 알림
   }
   return true;
 }
@@ -136,11 +143,16 @@ void pumpEvents() {
     }
     cubesPoll(&e);
     if (!linked && e.gen != a.gen) continue;  // 알리기 전에 떠난 큐브. 끊긴 큐브의 마지막 사건(sleep 등)은 낸다
+    const uint8_t* hash;
+    if (linked && cp_parse_version(e.d, e.n, &hash)) {
+      memcpy(verHash[e.slot], hash, 8);
+      verKnown[e.slot] = true;
+    }
     queueLine(b, po_notify(b, sizeof b, e.slot, e.d, e.n, e.ms, linked));
   }
 }
 
-// 부팅·hello: H 줄, 붙어 있는 큐브마다 C,up(reconcile이 다시 냄)과 CMD_ASSIGN(놓여 있으면 큐브가 placed를 다시 보낸다)
+// 부팅·hello: H · V,0 줄, 붙어 있는 큐브마다 C,up(reconcile이 다시 냄)과 CMD_ASSIGN(놓여 있으면 큐브가 placed를 다시 보낸다)
 // hello는 PC가 새로 읽기 시작했다는 뜻이라 쌓여 있던 줄은 버리고 H부터 보낸다
 void sendHello() {
   outCount = 0;
@@ -153,6 +165,7 @@ void sendHello() {
   char mac[18], b[OUT_LEN];
   snprintf(mac, sizeof mac, "%02x:%02x:%02x:%02x:%02x:%02x", m[0], m[1], m[2], m[3], m[4], m[5]);
   queueLine(b, po_hello(b, sizeof b, FW, mac, z));
+  queueLine(b, po_version(b, sizeof b, 0, esp_app_get_description()->app_elf_sha256));  // 패드 빌드 해시. 큐브 칸은 C,up 뒤에(announceLink)
   for (uint8_t k = 0; k < PO_ZEROS; k++)
     if (z[k] > ZERO_MAX_MV) say("# selfcheck mux%u zero %u mV FAIL\n", k, z[k]);
   for (uint8_t s = 1; s <= cubesSlots(); s++) {
