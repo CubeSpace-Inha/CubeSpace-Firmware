@@ -156,6 +156,17 @@ int main() {
   assert(!P("ring,2,spin,13,0", &c) && !P("ring,2,spin,0,21", &c) && !P("ring,2,off,1,1", &c));
   assert(!P("ring,2,spin,5", &c) && !P("ring,2,turn,5,10", &c) && !P("ring,0,off", &c));
 
+  // bloom · grid 줄
+  assert(P("bloom,2,3,4,9,12", &c) && c.kind == PC_BLOOM && c.slot == 2 && c.row == 3 && c.col == 4 && c.r1 == 9 && c.c1 == 12);
+  assert(P("bloom,1,0,0,15,23", &c));
+  assert(!P("bloom,1,16,0,15,23", &c) && !P("bloom,1,0,24,0,23", &c) && !P("bloom,1,5,5,4,5", &c));
+  assert(!P("bloom,1,5,5,5,4", &c) && !P("bloom,7,0,0,1,1", &c) && !P("bloom,2,3,4,9", &c));
+  assert(P("grid,3,4,move", &c) && c.kind == PC_GRID && c.slot == 3 && c.zone == 4 && !c.rest);
+  assert(P("grid,3,8,rest", &c) && c.zone == 8 && c.rest);
+  assert(P("grid,3,off", &c) && c.kind == PC_GRID && c.zone == -1);
+  assert(!P("grid,3,9,move", &c) && !P("grid,3,4,stop", &c) && !P("grid,3", &c) && !P("grid,3,off,move", &c));
+  assert(P("led,1,FFDC00,1,183C7EFFFF7E3C18", &c) && c.kind == PC_LED);  // 5조각 줄은 그대로
+
   std::puts("test_pad_lines ok");
   return 0;
 }

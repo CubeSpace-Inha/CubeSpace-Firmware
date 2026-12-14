@@ -1,5 +1,6 @@
 // 패드 LED와 어댑터 감지. 핀·배치·켜고 끄는 순서
 #include "leds.h"
+#include "pad_fx.h"
 
 #include <Adafruit_NeoPixel.h>
 #include <Arduino.h>
@@ -85,10 +86,9 @@ int ledsPoll(uint32_t now) {
   return 0;
 }
 
-void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borderLevel, uint32_t now) {
+void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], const uint8_t fx[PL_CELLS][3], uint8_t borderLevel, uint32_t now) {
   if (!ready) return;
   const uint8_t b = pad_dim(borderLevel, levelPct), win = pad_dim(WIN_LEVEL, levelPct);
-  const uint32_t edge = Adafruit_NeoPixel::Color(b, b, b);
   bool changed[CHAINS] = {};
   for (int k = 0; k < ROWS; k++)
     for (int i = 0; i < ROW_LEDS; i++) {
@@ -98,7 +98,12 @@ void ledsDraw(const char cells[PL_CELLS], const bool ir[PL_CELLS], uint8_t borde
       }
       char ch = cells[k * ROW_LEDS + i];
       if (ch == '.') {
-        changed[k / 4] |= setLed(k, i, onEdge(k, i) ? edge : 0);
+        const uint8_t* f = fx[k * ROW_LEDS + i];
+        const uint8_t e = onEdge(k, i) ? b : 0;  // 흰 테두리면 세 채널 모두 b
+        const uint8_t base[3] = {e, e, e};
+        uint8_t o[3];
+        fx_mix(base, f, win, o);
+        changed[k / 4] |= setLed(k, i, Adafruit_NeoPixel::Color(o[0], o[1], o[2]));
         continue;
       }
       uint8_t rgb[3];
